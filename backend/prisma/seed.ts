@@ -1,4 +1,5 @@
 import {
+  checklistTemplateItemSchema,
   formatRegNrForDisplay,
   isNonStandardPlate,
   normalisePhone,
@@ -306,6 +307,36 @@ const SEED_SERVICE_RULES = [
   },
 ] as const;
 
+/**
+ * The one checklist template the Playwright suite reads instead of creating.
+ *
+ * Every other E2E fixture is written by the test that needs it, with a
+ * timestamp in its name, so the suite is reproducible on any machine. This
+ * one could not follow that rule: F11.5's template editor is not built, so
+ * there is no screen a test could create a template through, and
+ * `quotes-and-protocols.spec.ts` simply expects a row to be there. It existed
+ * only in one developer's dev database, which made that spec quietly
+ * machine-dependent — it fails on a fresh clone and in CI, and it did fail
+ * the moment the PostgreSQL 18 switch recreated the dev volume. Seeding it is
+ * what makes the test honest; it is not a stand-in for F11.5.
+ *
+ * Two items, because the spec asserts "2 punkter saknar svar.". The labels
+ * are deliberately unaccented: the spec locates them with
+ * `getByRole('group', { name: 'Oljeniva' })`, which compares the whole
+ * accessible name, so "Oljenivå" would not match.
+ */
+const SEED_CHECKLIST_TEMPLATES = [
+  {
+    id: '01900000-0000-7000-8000-0000000f0001',
+    serviceType: 'SERVICE_A',
+    name: 'E2E Liten service',
+    items: [
+      { key: 'oljeniva', label: 'Oljeniva' },
+      { key: 'bromsar', label: 'Bromsar' },
+    ],
+  },
+] as const;
+
 function toDateColumn(value: string): Date {
   return new Date(`${value}T00:00:00.000Z`);
 }
@@ -483,6 +514,25 @@ try {
     });
   }
 
+  for (const template of SEED_CHECKLIST_TEMPLATES) {
+    // `parse`, not a cast: `itemsJson` is an untyped `Json` column, so the
+    // shared schema is the only thing that can state what belongs in it. If
+    // `ChecklistTemplateItem` ever gains a field, this fails here rather than
+    // writing a row the protocol screen cannot read.
+    const shared = {
+      serviceType: template.serviceType,
+      name: template.name,
+      itemsJson: template.items.map((item) =>
+        checklistTemplateItemSchema.parse(item),
+      ),
+    };
+    await prisma.checklistTemplate.upsert({
+      where: { id: template.id },
+      update: shared,
+      create: { id: template.id, ...shared },
+    });
+  }
+
   // B9.4.2: recomputing now is exactly what an odometer update or a work
   // order completion would trigger in normal use — running it here means a
   // fresh install shows real advice instead of an empty table.
@@ -501,9 +551,10 @@ try {
       vehicles: SEED_VEHICLES.length,
       articles: SEED_ARTICLES.length,
       serviceRules: SEED_SERVICE_RULES.length,
+      checklistTemplates: SEED_CHECKLIST_TEMPLATES.length,
     },
-    'Seed complete — staff, settings, customers, vehicles, articles and ' +
-      'service rules ready (B2–B4, B9).',
+    'Seed complete — staff, settings, customers, vehicles, articles, ' +
+      'service rules and checklist templates ready (B2–B4, B9).',
   );
 } finally {
   await prisma.$disconnect();

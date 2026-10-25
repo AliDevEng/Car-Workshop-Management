@@ -54,7 +54,7 @@ flowchart LR
     Caddy --> Web[Next.js 16]
     Caddy -->|/api/*| API[Fastify 5]
     Web -->|server-side requests| API
-    API --> DB[(PostgreSQL 16)]
+    API --> DB[(PostgreSQL 18)]
     API --> Files[(PDF storage)]
     API --> Provider[Vehicle-data provider]
 ```
@@ -72,7 +72,7 @@ containers run in UTC, and Swedish local-time conversion happens explicitly.
 | Area | Stack |
 |---|---|
 | Frontend | Next.js 16, React 19, Tailwind CSS 4, shadcn/ui, TanStack Query, React Hook Form, Motion |
-| Backend | Node.js 22, Fastify 5, Prisma 7, PostgreSQL 16, Zod, Pino |
+| Backend | Node.js 24, Fastify 5, Prisma 7, PostgreSQL 18, Zod, Pino |
 | Documents | `@react-pdf/renderer`, committed fonts, SHA-256 verification |
 | Testing | Vitest, Testcontainers, Playwright, strict type coverage |
 | Operations | Docker Compose, Caddy, scheduled jobs, backup and restore scripts |

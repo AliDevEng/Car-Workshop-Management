@@ -78,5 +78,13 @@ describe('user-facing copy', () => {
     }
 
     expect(offenders).toEqual([]);
-  });
+    // 30s, not the 5s default. This case is the only filesystem-bound test in
+    // the frontend suite: it walks every `.tsx` under `src/components` and
+    // `src/app` and reads each one. Alone that takes well under a second, but
+    // `pnpm test` runs this suite's 23 isolated workers alongside the
+    // backend's Postgres containers, and on a contended Windows filesystem
+    // the walk has crossed 5s — failing on machine load rather than on a
+    // milestone id, which is the one thing a guard like this must never do.
+    // The ceiling is for a hang, not a budget; the assertion is unchanged.
+  }, 30_000);
 });

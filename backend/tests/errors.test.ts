@@ -135,10 +135,25 @@ describe('error envelope', () => {
     });
   });
 
+  /*
+   * The agent is bootstrapped into a variable *before* the request is built,
+   * not awaited inline as an argument to `withAgent`.
+   *
+   * `createTestApp` never calls `listen`, so supertest owns the server's
+   * lifecycle: it binds an ephemeral port on the first request and closes the
+   * server again once its pending count drops back to zero. Building the
+   * `Test` first registers that pending-zero server, and `anonymousAgent`'s
+   * own CSRF request then starts, finishes and *closes* it — leaving the
+   * already-built request to resolve its URL against a server whose
+   * `address()` is now `null` (`TypeError: Cannot read properties of null`,
+   * supertest 7.3). Every other test file in this suite already hoists the
+   * agent; these three were the only ones relying on argument order.
+   */
   it('reports Zod request-validation failures per field', async () => {
+    const agent = await anonymousAgent(harness);
     const response = await withAgent(
       supertest(harness.app.server).post('/test/validate'),
-      await anonymousAgent(harness),
+      agent,
     )
       .send({ email: 'not-an-email', age: -1 })
       .expect(400);
@@ -154,9 +169,10 @@ describe('error envelope', () => {
   });
 
   it('accepts a body that satisfies the schema', async () => {
+    const agent = await anonymousAgent(harness);
     await withAgent(
       supertest(harness.app.server).post('/test/validate'),
-      await anonymousAgent(harness),
+      agent,
     )
       .send({ email: 'anna@example.se', age: 42 })
       .expect(200, { ok: true });
@@ -173,9 +189,10 @@ describe('error envelope', () => {
   });
 
   it('returns the envelope for a malformed JSON body', async () => {
+    const agent = await anonymousAgent(harness);
     const response = await withAgent(
       supertest(harness.app.server).post('/test/validate'),
-      await anonymousAgent(harness),
+      agent,
     )
       .set('content-type', 'application/json')
       .send('{"email":')

@@ -13,7 +13,7 @@ services:
     # Debian-based, not Alpine. The repository-wide rule is glibc images
     # (argon2 and Prisma ship glibc binaries); keeping the database on the same
     # libc also keeps its collation behaviour identical to production.
-    image: postgres:16
+    image: postgres:18
     container_name: verkstad-postgres-dev
     restart: unless-stopped
     environment:
@@ -24,6 +24,15 @@ services:
       # machine sorts differently on another, and `ORDER BY name` quietly
       # disagrees between a developer laptop and the VPS.
       POSTGRES_INITDB_ARGS: '--encoding=UTF8 --locale=C'
+      # Declared, not inherited. PostgreSQL 18's image moved its default
+      # PGDATA from /var/lib/postgresql/data to /var/lib/postgresql/18/docker
+      # — outside the volume mounted below, which would leave the database in
+      # the container's writable layer and discard it on every recreate.
+      # Naming the path here keeps the data where this file says it is, on 18
+      # and on whatever the image does next. The extra `pgdata` subdirectory
+      # is the image's own long-standing advice for a mounted volume: initdb
+      # wants an empty directory, and a volume root can carry `lost+found`.
+      PGDATA: /var/lib/postgresql/data/pgdata
     ports:
       # Bound to loopback: this database holds customer personal data and must
       # never be reachable from the network the laptop happens to be on.

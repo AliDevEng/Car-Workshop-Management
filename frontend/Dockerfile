@@ -10,7 +10,7 @@
 # here needs a native binary the way argon2/Prisma do, but one base image
 # across both production containers is one fewer thing to keep in sync.
 
-ARG NODE_VERSION=22.23.2
+ARG NODE_VERSION=24.22.1
 
 FROM node:${NODE_VERSION}-bookworm-slim AS base
 RUN corepack enable

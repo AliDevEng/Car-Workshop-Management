@@ -12,7 +12,7 @@
 # Node version matches `.nvmrc` (B0.1.3) so the image runs the same runtime a
 # developer machine was verified against.
 
-ARG NODE_VERSION=22.23.2
+ARG NODE_VERSION=24.22.1
 
 FROM node:${NODE_VERSION}-bookworm-slim AS base
 # Prisma's engine postinstall otherwise defaults to guessing an OpenSSL

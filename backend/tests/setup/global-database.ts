@@ -35,7 +35,7 @@ declare module 'vitest' {
 
 const execFileAsync = promisify(execFile);
 
-const POSTGRES_IMAGE = 'postgres:16';
+const POSTGRES_IMAGE = 'postgres:18';
 const TEMPLATE_DATABASE = 'verkstad_template';
 
 const backendDir = path.resolve(
@@ -58,6 +58,12 @@ async function startContainer(): Promise<string> {
       POSTGRES_USER: 'verkstad_test',
       POSTGRES_PASSWORD: 'verkstad_test',
       POSTGRES_DB: 'postgres',
+      // Declared rather than inherited, matching both Compose files:
+      // PostgreSQL 18's image defaults PGDATA to /var/lib/postgresql/18/docker,
+      // which would land the cluster on the container's overlay filesystem
+      // instead of the tmpfs mounted below — silently trading this suite's
+      // biggest speed-up for disk writes it never needs.
+      PGDATA: '/var/lib/postgresql/data/pgdata',
     })
     .withExposedPorts(5432)
     // The data directory is thrown away with the container, so durability buys
