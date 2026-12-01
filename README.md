@@ -142,7 +142,7 @@ As of **2026-10-01**:
 
 ### Prerequisites
 
-- Node.js 22 (`.nvmrc` pins the tested version)
+- Node.js 24 (`.nvmrc` pins the tested version)
 - pnpm 12
 - Docker with Docker Compose
 

@@ -42,8 +42,14 @@ overrides:
   # GHSA-xjj6-f33q-929c — shadcn, its registry and dotenvx use undici 7.
   # Leave the already-patched undici 8 under testcontainers unchanged.
   'undici@>=7.18.0 <7.30.1': 7.30.1
-  # GHSA-587h-7wmj-h5pm — vitest 5.0.5 still resolves a vulnerable vite.
+  # GHSA-587h-7wmj-h5pm — vitest 5.1.2 still accepts a vulnerable vite.
   'vite@<8.2.4': 8.2.4
+  # GHSA-7589-6fvf-x4pw — @prisma/config 7.10.1 pins effect to exactly 3.20.0.
+  # Same major; remove once Prisma bumps its pin.
+  'effect@>=3.0.0 <3.22.1': 3.22.4
+  # GHSA-3f7j-7jwc-fxfj — shadcn → @dotenvx/dotenvx → systeminformation.
+  # Development tooling only; never reaches a container image.
+  'systeminformation@<5.33.16': 5.33.16
 
 # GHSA-vfj7-8cjw-p6xm (braces ≤3.0.3) has no patched release at all: 3.0.3 is
 # the newest version published. It arrives only through development tooling —

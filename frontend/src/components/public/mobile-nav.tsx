@@ -3,7 +3,7 @@
 import { Menu, Phone, X } from 'lucide-react';
 import { BookingButton } from '@/components/public/booking-provider';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { PublicNavLink } from '@/components/public/public-nav-link';
 import { BOOKING_ACTION_LABEL } from '@/lib/public/booking-copy';
 
@@ -30,6 +30,13 @@ export interface MobileNavItem {
  * render the route change has already paid for once.
  *
  * Escape closes it too, which `<details>` does not do on its own.
+ *
+ * The route it was opened on is read when the summary is *clicked*, not when
+ * `toggle` arrives. The browser queues `toggle` as a task, and from Next
+ * 16.4.6 a back navigation commits inside `popstate` — so opening the menu and
+ * pressing Back at once delivered `toggle` to a render that already showed
+ * the previous page, and the menu reopened there. A `toggle` that arrives on a
+ * different route than its click closes the element instead.
  */
 export function MobileNav({
   items,
@@ -42,6 +49,7 @@ export function MobileNav({
 }) {
   const pathname = usePathname();
   const [openedOn, setOpenedOn] = useState<string | null>(null);
+  const clickedOn = useRef<string | null>(null);
   const open = openedOn === pathname;
 
   function close(): void {
@@ -53,7 +61,18 @@ export function MobileNav({
       className="mobile-nav shrink-0 lg:hidden"
       open={open}
       onToggle={(event) => {
-        setOpenedOn(event.currentTarget.open ? pathname : null);
+        const details = event.currentTarget;
+        // No click means it was opened before hydration, on this route.
+        const route = clickedOn.current ?? pathname;
+        clickedOn.current = null;
+        if (!details.open) {
+          setOpenedOn(null);
+        } else if (route === pathname) {
+          setOpenedOn(route);
+        } else {
+          // React's `open` is already false, so it would not write it again.
+          details.open = false;
+        }
       }}
       onKeyDown={(event) => {
         if (event.key === 'Escape') {
@@ -61,7 +80,13 @@ export function MobileNav({
         }
       }}
     >
-      <summary className="site-icon-button" aria-label="Öppna eller stäng meny">
+      <summary
+        className="site-icon-button"
+        aria-label="Öppna eller stäng meny"
+        onClick={() => {
+          clickedOn.current = pathname;
+        }}
+      >
         <Menu aria-hidden="true" className="mobile-nav-open-icon size-5" />
         <X aria-hidden="true" className="mobile-nav-close-icon size-5" />
       </summary>

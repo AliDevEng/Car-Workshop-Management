@@ -130,7 +130,7 @@ timezone bug until the day it is deployed somewhere else.
 | Password hashing | argon2id (`@node-rs/argon2`) | — | Current best practice; no native build pain |
 | PDF | `@react-pdf/renderer` | — | See §8.3 |
 | Logging | Pino | 10 | Structured JSON logs, low overhead |
-| Testing | Vitest 5 + Supertest 7 + Playwright 1.64 | — | Unit, API, and E2E respectively |
+| Testing | Vitest 5 + Supertest 7 + Playwright 1.65 | — | Unit, API, and E2E respectively |
 | Frontend | Next.js (App Router) | 16 | SSR for public SEO, one codebase for two UIs |
 | UI | React 19 + Tailwind CSS 4 | — | Known to the developer |
 | Components | shadcn/ui | — | Copied into the repo, so fully editable |
