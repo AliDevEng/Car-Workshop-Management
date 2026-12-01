@@ -14,9 +14,11 @@ import {
   userRosterResponseSchema,
   userSchema,
 } from 'shared';
+import { hashPassword } from '../src/lib/password.js';
+import { createFirstAdmin } from '../src/modules/users/service.js';
 import { createTestApp, type TestApp } from './helpers/app.js';
 import { jsonBody } from './helpers/http.js';
-import { loginAs, seedUser, withAgent } from './helpers/auth.js';
+import { login, loginAs, seedUser, withAgent } from './helpers/auth.js';
 
 /**
  * B2.6 — staff account management (PROJECT_SPEC.md §4.3, §5.3).
@@ -231,9 +233,7 @@ describe('staff roster (F8.2.2)', () => {
       .expect(200);
 
     const roster = userRosterResponseSchema.parse(jsonBody(response));
-    expect(roster.data.some((user) => user.id === mechanic.userId)).toBe(
-      true,
-    );
+    expect(roster.data.some((user) => user.id === mechanic.userId)).toBe(true);
     // Never a password hash, whatever the field is named.
     expect(response.text).not.toContain('password');
   });
@@ -375,5 +375,75 @@ describe('the last active admin (B2.6.3)', () => {
       ),
       admin,
     ).expect(409);
+  });
+});
+
+describe('the first admin of a fresh installation (create-admin)', () => {
+  // A database per test, for the same reason as the block above: the rule is
+  // "no active admin anywhere in the table".
+  let harness: TestApp;
+
+  beforeEach(async () => {
+    harness = await createTestApp();
+  });
+
+  afterEach(async () => {
+    await harness.close();
+  });
+
+  it('creates an admin who can sign in, audited with no actor', async () => {
+    const created = await createFirstAdmin(harness.app.prisma, {
+      email: 'forsta@verkstaden.se',
+      name: 'Första Admin',
+      passwordHash: await hashPassword('first-admin-password'),
+    });
+
+    expect(created.role).toBe('ADMIN');
+    expect(created.isActive).toBe(true);
+
+    const agent = await login(
+      harness,
+      'forsta@verkstaden.se',
+      'first-admin-password',
+    );
+    await supertest(harness.app.server)
+      .get('/api/users')
+      .set('cookie', agent.cookies.join('; '))
+      .expect(200);
+
+    const audit = await harness.app.prisma.auditLog.findFirst({
+      where: { action: 'user.created', entityId: created.id },
+    });
+    expect(audit?.userId).toBeNull();
+  });
+
+  it('refuses once an active admin exists', async () => {
+    await seedUser(harness, { role: 'ADMIN' });
+
+    await expect(
+      createFirstAdmin(harness.app.prisma, {
+        email: 'andra@verkstaden.se',
+        name: 'Andra Admin',
+        passwordHash: await hashPassword('second-admin-password'),
+      }),
+    ).rejects.toThrow('Det finns redan en aktiv administratör');
+
+    const admins = await harness.app.prisma.user.count({
+      where: { role: 'ADMIN' },
+    });
+    expect(admins).toBe(1);
+  });
+
+  it('is allowed when the only admins are deactivated', async () => {
+    // The recovery case: every admin was deactivated directly in the
+    // database, and nobody can sign in to create another.
+    await seedUser(harness, { role: 'ADMIN', isActive: false });
+
+    const created = await createFirstAdmin(harness.app.prisma, {
+      email: 'ny@verkstaden.se',
+      name: 'Ny Admin',
+      passwordHash: await hashPassword('a-new-admin-password'),
+    });
+    expect(created.isActive).toBe(true);
   });
 });

@@ -14,14 +14,14 @@ workspace's `shared` package.
 
 ## 🚦 Status
 
-**66/96 milestones complete · 8/14 iterations done**
+**67/96 milestones complete · 8/14 iterations done**
 
 | Remaining area | Progress | Blocker or next step |
 |---|---:|---|
 | [F2 — Public site](IMPLEMENTATION_PLAN.md#f2) | 5/6 | Add real workshop-owner photographs |
 | [F8 — Calendar](IMPLEMENTATION_PLAN.md#f8) | 6/8 | Complete remaining booking acceptance work |
 | [F10 — Documents](IMPLEMENTATION_PLAN.md#f10) | 5/6 | Add vehicle-scoped document listing |
-| [F11 — Settings](IMPLEMENTATION_PLAN.md#f11) | 0/6 | Build settings, users, rules and partner-link screens |
+| [F11 — Settings](IMPLEMENTATION_PLAN.md#f11) | 1/6 | Users done; build settings, rules and partner-link screens |
 | [F13 — Admin redesign](IMPLEMENTATION_PLAN.md#f13) | 0/12 | Visual system, shell and dashboard built; the workflow milestones in the [design brief](ADMIN_PANEL_REDESIGN.md) remain |
 | [F12 — Polish](IMPLEMENTATION_PLAN.md#f12) | 0/8 | Accessibility, performance and production acceptance |
 

@@ -33,7 +33,9 @@ export const queryKeys = {
     articleId: string,
     params: Readonly<Params>,
   ) => [...queryKeys.stockMovementsRoot(articleId), params] as const,
-  userRoster: () => ['users', 'roster'] as const,
+  usersRoot: () => ['users'] as const,
+  users: () => [...queryKeys.usersRoot(), 'list'] as const,
+  userRoster: () => [...queryKeys.usersRoot(), 'roster'] as const,
   bookingRequestsRoot: () => ['booking-requests'] as const,
   bookingRequests: <Params extends object>(params: Readonly<Params>) =>
     [...queryKeys.bookingRequestsRoot(), params] as const,

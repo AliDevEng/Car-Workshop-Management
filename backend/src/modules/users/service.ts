@@ -130,6 +130,57 @@ export async function createUser(
   });
 }
 
+/**
+ * Creates the first administrator of a fresh installation, for the
+ * `create-admin` command (`src/cli/create-admin.ts`).
+ *
+ * Every other account is created by an admin through `POST /api/users`, and
+ * the seed refuses to run in production — so without this a new deployment
+ * has no account that can create the first one.
+ *
+ * Refused once any active admin exists: from then on, accounts belong in the
+ * admin panel, where the actor is recorded. The table lock makes the check and
+ * the insert one step, so two runs at once cannot both find "no admin yet".
+ * The audit row has no actor, the same as a scheduled job's (§8.4).
+ */
+export async function createFirstAdmin(
+  db: Database,
+  data: Omit<CreateUserData, 'role'>,
+): Promise<UserDto> {
+  return db.$transaction(async (tx) => {
+    await tx.$executeRaw`LOCK TABLE "User" IN SHARE ROW EXCLUSIVE MODE`;
+
+    const activeAdmins = await tx.user.count({
+      where: { role: 'ADMIN', isActive: true },
+    });
+    if (activeAdmins > 0) {
+      throw new ConflictError(
+        'Det finns redan en aktiv administratör. Skapa nya konton i adminpanelen.',
+      );
+    }
+
+    const created = await tx.user.create({
+      data: {
+        email: data.email,
+        name: data.name,
+        role: 'ADMIN',
+        passwordHash: data.passwordHash,
+      },
+      select: userFields,
+    });
+
+    await writeAuditLog(tx, {
+      userId: null,
+      action: 'user.created',
+      entityType: 'User',
+      entityId: created.id,
+      after: auditSnapshot(created),
+    });
+
+    return toUserDto(created);
+  });
+}
+
 export type UpdateUserData = {
   readonly email?: string | undefined;
   readonly name?: string | undefined;

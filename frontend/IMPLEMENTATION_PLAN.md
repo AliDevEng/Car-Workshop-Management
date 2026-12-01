@@ -41,7 +41,12 @@ from milestone completions only. Keep existing task IDs when adding new work.
 
 ## Status
 
-**Overall: 66/96 milestones complete; 8/14 iterations Done.**
+**Overall: 67/96 milestones complete; 8/14 iterations Done.**
+
+**2026-12-01 — F11.2 staff accounts built ahead of F11.1, at the user's
+request,** so the workshop can go live with its own accounts: the first admin
+from the backend's `create-admin` command, every later one from
+Inställningar → Personal. F11.1's workshop settings remain the next step.
 
 **2026-09-23 — F13 admin redesign added, then partly built: 0/12 milestones.**
 The user accepted the browser review's direction, supplied a reference
@@ -2833,10 +2838,10 @@ forms. If a planned preview/import endpoint is missing from the backend plan,
 record that dependency before building the UI; do not substitute a client-only
 success state.
 
-**Milestone checklist — 0/6 complete:**
+**Milestone checklist — 1/6 complete:**
 
 - [ ] **[F11.1](#f11-1)** — Workshop settings
-- [ ] **[F11.2](#f11-2)** — Users
+- [x] **[F11.2](#f11-2)** — Users
 - [ ] **[F11.3](#f11-3)** — Service rules
 - [ ] **[F11.4](#f11-4)** — Partner links
 - [ ] **[F11.5](#f11-5)** — Checklist templates
@@ -2860,12 +2865,20 @@ success state.
 **Acceptance:** Staff accounts and role limits are manageable without invitation
 emails.
 
-- [ ] **F11.2.1** List with role and status
-- [ ] **F11.2.2** Create staff users, edit their roles and deactivate accounts
+- [x] **F11.2.1** List with role and status. The `Personal` section of
+      `/admin/installningar` (`staff-section.tsx`), shown to an `ADMIN` only.
+- [x] **F11.2.2** Create staff users, edit their roles and deactivate accounts
       using B2.6. Provide credentials through the existing manual workflow; v1
-      has no invitation-email infrastructure.
-- [ ] **F11.2.3** The last active admin cannot be deactivated, explained in the
-      UI rather than only rejected by the API
+      has no invitation-email infrastructure. `Nytt konto`
+      (`create-user-dialog.tsx`) takes name, email, role and a repeated
+      password; the email is stored lower-cased because sign-in matches it
+      exactly. The very first admin of a production install, which no one can
+      yet create in the panel, comes from the backend's `create-admin` command
+      (root README, "Production stack").
+- [x] **F11.2.3** The last active admin cannot be deactivated, explained in the
+      UI rather than only rejected by the API. Its role and deactivate buttons
+      are disabled with the reason written beside them.
+      `e2e/staff-accounts.spec.ts` covers create → sign in → deactivate.
 
 <a id="f11-3"></a>
 

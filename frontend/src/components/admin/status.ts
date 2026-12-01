@@ -162,6 +162,17 @@ export function serviceProtocolStatus(
 }
 
 /**
+ * A staff account (F11.2.1). Deactivated is `neutral`, not `error`: it is a
+ * deliberate, reversible state — the same reading a rejected booking request
+ * gets — rather than something that went wrong.
+ */
+export function userAccountStatus(isActive: boolean): StatusDescriptor {
+  return isActive
+    ? { label: 'Aktiv', meaning: 'done' }
+    : { label: 'Inaktiverad', meaning: 'neutral' };
+}
+
+/**
  * A vehicle's inspection due date, coloured by the same fixed map (F6.4.3).
  *
  * §9.2's palette table names `hivis` for "overdue inspections" explicitly —

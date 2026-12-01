@@ -127,7 +127,8 @@ As of **2026-10-01**:
   frontend ones found by driving the running stack across phone, tablet and
   desktop — among them a partial article update that silently reset VAT. No
   milestone counts change; see the backend and frontend implementation plans.
-- Frontend: **66/96 milestones**, with **8/14 iterations done**. The twelve F13
+- Frontend: **67/96 milestones**, with **8/14 iterations done**. F11.2's
+  staff accounts (Inställningar → Personal) were built on 2026-12-01. The twelve F13
   admin-redesign milestones are still open: its visual system, navigation shell
   and dashboard are built, and every milestone retains tasks that are not.
 - The full backend, frontend and UI/UX audit records are linked under
@@ -201,6 +202,20 @@ The production composition starts PostgreSQL, a one-shot migration service,
 the backend, the frontend and Caddy. Only Caddy publishes ports to the host.
 Before deployment, replace all development secrets, set the real `DOMAIN`,
 configure persistent storage and choose an off-site backup destination.
+
+The development seed refuses to run in production, so the first
+administrator is created once, interactively, on the server. The password is
+typed at a prompt with echo off, never passed as an argument:
+
+```bash
+docker compose -f infra/docker-compose.yml --project-directory . \
+  exec backend node dist/cli/create-admin.js
+```
+
+It refuses once an active administrator exists. Every later account — admin
+or mechanic — is created by an administrator under **Inställningar →
+Personal → Nytt konto**. Locally, the same command is
+`pnpm --filter backend user:create-admin`.
 
 ```bash
 infra/scripts/backup.sh

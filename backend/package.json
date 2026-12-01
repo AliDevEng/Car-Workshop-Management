@@ -16,6 +16,7 @@
     "prisma:deploy": "prisma migrate deploy",
     "prisma:studio": "prisma studio",
     "prisma:seed": "prisma db seed",
+    "user:create-admin": "tsx src/cli/create-admin.ts",
     "perf:seed": "tsx perf/seed.ts",
     "perf:explain": "tsx perf/explain.ts",
     "perf:budgets": "tsx perf/run-budgets.ts",
