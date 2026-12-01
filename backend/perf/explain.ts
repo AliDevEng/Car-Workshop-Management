@@ -94,7 +94,7 @@ async function explain(
     return null;
   }
 
-  let params: unknown[] = [];
+  let params: unknown[];
   try {
     const parsed: unknown = JSON.parse(query.params);
     params = Array.isArray(parsed) ? parsed : [];

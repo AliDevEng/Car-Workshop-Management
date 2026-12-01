@@ -98,18 +98,21 @@ describe('assertQuoteTransition', () => {
   });
 
   it('reports what the quote could do instead', () => {
+    let thrown: unknown;
     try {
       assertQuoteTransition('SENT', 'DRAFT');
     } catch (error) {
-      if (!isDomainError(error)) {
-        throw new Error('expected a DomainError');
-      }
-      expect(error.details).toEqual({
-        from: 'SENT',
-        to: 'DRAFT',
-        allowed: ['ACCEPTED', 'DECLINED', 'EXPIRED'],
-      });
+      thrown = error;
     }
+
+    if (!isDomainError(thrown)) {
+      throw new Error('expected a DomainError');
+    }
+    expect(thrown.details).toEqual({
+      from: 'SENT',
+      to: 'DRAFT',
+      allowed: ['ACCEPTED', 'DECLINED', 'EXPIRED'],
+    });
   });
 });
 

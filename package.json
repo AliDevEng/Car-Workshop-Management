@@ -5,7 +5,7 @@
   "type": "module",
   "packageManager": "pnpm@12.15.0",
   "engines": {
-    "node": ">=24.22.0 <25.0.0",
+    "node": ">=26.13.0 <27.0.0",
     "pnpm": ">=12.0.0"
   },
   "scripts": {
@@ -24,13 +24,14 @@
     "db:studio": "pnpm --filter backend exec prisma studio"
   },
   "devDependencies": {
-    "@eslint/js": "9.39.5",
-    "@types/node": "24.19.4",
-    "eslint": "9.39.5",
+    "@eslint/js": "10.0.1",
+    "@types/node": "26.6.11",
+    "@typescript/native": "npm:typescript@7.0.2",
+    "eslint": "10.16.0",
     "eslint-config-prettier": "10.1.9",
     "prettier": "3.10.1",
     "type-coverage": "2.31.2",
-    "typescript": "6.0.3",
+    "typescript": "npm:@typescript/typescript6@6.0.2",
     "typescript-eslint": "8.74.0"
   },
   "typeCoverage": {

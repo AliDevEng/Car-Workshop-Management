@@ -72,7 +72,7 @@ containers run in UTC, and Swedish local-time conversion happens explicitly.
 | Area | Stack |
 |---|---|
 | Frontend | Next.js 16, React 19, Tailwind CSS 4, shadcn/ui, TanStack Query, React Hook Form, Motion |
-| Backend | Node.js 24, Fastify 5, Prisma 7, PostgreSQL 18, Zod, Pino |
+| Backend | Node.js 26, Fastify 5, Prisma 7, PostgreSQL 18, Zod, Pino |
 | Documents | `@react-pdf/renderer`, committed fonts, SHA-256 verification |
 | Testing | Vitest, Testcontainers, Playwright, strict type coverage |
 | Operations | Docker Compose, Caddy, scheduled jobs, backup and restore scripts |
@@ -142,8 +142,9 @@ As of **2026-10-01**:
 
 ### Prerequisites
 
-- Node.js 24 (`.nvmrc` pins the tested version)
-- pnpm 12
+- Node.js 26 (`.nvmrc` pins the tested version)
+- pnpm 12 through Corepack — Node 26 no longer bundles it:
+  `npm install --global corepack@0.36.0 && corepack enable`
 - Docker with Docker Compose
 
 ### First run

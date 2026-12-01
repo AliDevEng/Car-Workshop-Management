@@ -1,6 +1,6 @@
 # Frontend — Implementation Plan
 
-Next.js 16 · React 19 · TypeScript 6 strict · Tailwind CSS 4 · Zod 4 · shadcn/ui
+Next.js 16 · React 19 · TypeScript 7 strict · Tailwind CSS 4 · Zod 4 · shadcn/ui
 · TanStack Query 5 · Motion 13
 
 > Package architecture, routes, local setup and conventions are summarized in

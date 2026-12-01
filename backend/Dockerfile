@@ -12,7 +12,7 @@
 # Node version matches `.nvmrc` (B0.1.3) so the image runs the same runtime a
 # developer machine was verified against.
 
-ARG NODE_VERSION=24.22.1
+ARG NODE_VERSION=26.13.1
 
 FROM node:${NODE_VERSION}-bookworm-slim AS base
 # Prisma's engine postinstall otherwise defaults to guessing an OpenSSL
@@ -21,7 +21,10 @@ FROM node:${NODE_VERSION}-bookworm-slim AS base
 RUN apt-get update \
     && apt-get install -y --no-install-recommends openssl ca-certificates \
     && rm -rf /var/lib/apt/lists/*
-RUN corepack enable
+# Node 25 stopped bundling Corepack, so it is installed from npm at a pinned
+# version. Corepack, not a global pnpm, so the pnpm version still comes from
+# `packageManager` in the root package.json — one place, as in CI.
+RUN npm install --global corepack@0.36.0 && corepack enable
 # Created early so both the runtime and migration stages below share one
 # definition. A regular (non `--system`) user: `--system` on Debian expects a
 # uid under 1000, and a fixed uid/gid the workshop can also chown a bind-mount

@@ -118,8 +118,8 @@ timezone bug until the day it is deployed somewhere else.
 
 | Layer | Choice | Version | Why |
 |---|---|---|---|
-| Runtime | Node.js | 24 LTS (Krypton) | Security support through April 2028; native test runner and fetch |
-| Language | TypeScript | 6.0, `strict` | Required by brief; `any` is banned (§3). **Not 7.x** — see the decision log |
+| Runtime | Node.js | 26 LTS (Lithium) | Security support through April 2029; native test runner and fetch |
+| Language | TypeScript | 7.0 `tsc`, `strict`; 6.0 API for tooling | Required by brief; `any` is banned (§3). TS 7 ships no compiler API, so `typescript` is aliased to `@typescript/typescript6` for typescript-eslint, `type-coverage`, tsup and Next, while `@typescript/native` provides the 7.0 `tsc` — see the decision log |
 | Package manager | pnpm | 12 | Workspaces without hoisting surprises |
 | API framework | Fastify | 5 | First-class TS types, schema-driven validation, fast |
 | ORM | Prisma | 7 | Generated types, honest migrations, good beginner ergonomics |
