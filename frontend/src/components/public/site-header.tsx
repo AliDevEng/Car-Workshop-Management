@@ -1,4 +1,4 @@
-import { Phone } from 'lucide-react';
+import { ArrowUpRight, Phone } from 'lucide-react';
 import Link from 'next/link';
 import { BrandMark } from '@/components/public/brand-mark';
 import { BookingButton } from '@/components/public/booking-provider';
@@ -24,7 +24,7 @@ export function SiteHeader({
 }) {
   return (
     <header className="site-header">
-      <div className="site-container flex h-20 min-w-0 items-center justify-between gap-3 sm:h-22 sm:gap-6">
+      <div className="site-container flex h-16 min-w-0 items-center justify-between gap-3 sm:h-[4.5rem] sm:gap-6">
         <Link
           href="/"
           className="group flex min-w-0 items-center gap-2.5 font-sans text-lg font-bold tracking-[-0.02em] sm:gap-3 sm:text-xl"
@@ -50,12 +50,13 @@ export function SiteHeader({
         </nav>
 
         <div className="hidden items-center gap-3 sm:flex">
-          <a className="site-phone-link hidden md:inline-flex" href={phoneHref}>
+          <a className="site-phone-link hidden xl:inline-flex" href={phoneHref}>
             <Phone aria-hidden="true" className="size-4" />
             {phone}
           </a>
           <BookingButton className="site-button site-button-primary">
-            {BOOKING_ACTION_LABEL}
+            {BOOKING_ACTION_LABEL}{' '}
+            <ArrowUpRight aria-hidden="true" className="size-4" />
           </BookingButton>
         </div>
 

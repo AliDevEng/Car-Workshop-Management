@@ -1,6 +1,7 @@
 import { ArrowUpRight, Clock3, Mail, MapPin, Phone } from 'lucide-react';
 import Link from 'next/link';
 import type { PublicWorkshopInfo } from 'shared';
+import { WhatsAppButton } from '@/components/public/whatsapp-button';
 import { BrandMark } from '@/components/public/brand-mark';
 import {
   formatOpeningHours,
@@ -15,7 +16,7 @@ export function SiteFooter({ info }: { readonly info: PublicWorkshopInfo }) {
   const phones = getWorkshopPhones(info.workshop);
 
   return (
-    <footer className="bg-steel text-concrete-2">
+    <footer className="workshop-footer bg-steel text-concrete-2">
       <div className="site-container py-10 sm:py-14 lg:py-20">
         <div className="grid gap-8 border-b border-white/15 pb-8 sm:grid-cols-2 lg:grid-cols-[1.2fr_0.8fr_0.8fr] lg:gap-12 lg:pb-14">
           <div className="sm:col-span-2 lg:col-span-1">
@@ -24,12 +25,13 @@ export function SiteFooter({ info }: { readonly info: PublicWorkshopInfo }) {
               className="inline-flex max-w-full items-center"
               aria-label={`${info.workshop.name}, startsida`}
             >
-              <BrandMark size="feature" surface="dark" />
+              <BrandMark size="feature" surface="transparent" />
             </Link>
             <p className="mt-6 max-w-md text-lg leading-relaxed text-concrete/75">
-              Modern teknik. Gammald hederlighet. Vi tar hand om bilen och
-              berättar precis vad den behöver.
+              Din oberoende bilverkstad i {info.workshop.city}. Service,
+              reparation och diagnostik.
             </p>
+            <WhatsAppButton phone={info.workshop.phone} />
           </div>
           <div>
             <h2 className="font-sans text-sm font-bold">Hitta hit</h2>
@@ -80,12 +82,20 @@ export function SiteFooter({ info }: { readonly info: PublicWorkshopInfo }) {
             © {new Date().getFullYear()} {info.workshop.name} · Org.nr{' '}
             <span className="tabular-nums">{info.workshop.orgNumber}</span>
           </p>
-          <Link
-            className="inline-flex min-h-11 items-center py-3 underline underline-offset-4 hover:text-white"
-            href="/integritetspolicy"
+          <nav
+            aria-label="Sidfotsmeny"
+            className="flex flex-wrap items-center gap-x-6"
           >
-            Integritetspolicy
-          </Link>
+            <Link href="/tjanster">Tjänster</Link>
+            <Link href="/om-oss">Om oss</Link>
+            <Link href="/kontakt">Kontakt</Link>
+            <Link
+              className="inline-flex min-h-11 items-center py-3 underline underline-offset-4 hover:text-white"
+              href="/integritetspolicy"
+            >
+              Integritetspolicy
+            </Link>
+          </nav>
         </div>
       </div>
     </footer>

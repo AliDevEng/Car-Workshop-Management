@@ -23,23 +23,25 @@ export default async function ContactPage() {
 
   return (
     <main id="main-content">
-      <header className="page-hero">
-        <div className="site-container">
-          <p className="section-kicker">Kontakt</p>
-          <h1 className="page-title max-w-5xl">Raka vägen till verkstaden.</h1>
-          <p className="page-lead">
-            Ring om det är bråttom. Skicka en bokningsförfrågan när det passar.
-            Du hittar oss enkelt i Eslöv, mitt i Skåne.
-          </p>
+      <header className="site-container editorial-heading">
+        <div>
+          <p className="eyebrow">Kontakt</p>
+          <h1 className="page-title max-w-5xl">
+            Raka vägen <em>till verkstaden.</em>
+          </h1>
         </div>
+        <p className="page-lead">
+          Ring om det är bråttom. Skicka en bokningsförfrågan när det passar. Du
+          hittar oss enkelt i Eslöv, mitt i Skåne.
+        </p>
       </header>
       <section className="site-container pb-12 sm:pb-16 lg:pb-24">
-        <div className="grid overflow-hidden rounded-soft bg-steel lg:grid-cols-[1.05fr_0.95fr]">
-          <div className="p-7 text-white sm:p-12">
+        <div className="contact-grid">
+          <div className="contact-panel">
             <h2 className="type-display text-3xl font-bold sm:text-4xl">
               Prata med oss
             </h2>
-            <div className="mt-10 grid gap-8 sm:grid-cols-2">
+            <div className="contact-items">
               <ContactItem icon={Phone} label="Telefon och WhatsApp">
                 <div className="grid gap-3">
                   {phones.map((phone) => (
@@ -51,7 +53,7 @@ export default async function ContactPage() {
                         {phone}
                       </a>
                       <a
-                        className="inline-flex min-h-11 items-center gap-2 font-sans text-sm font-semibold text-hivis underline underline-offset-4"
+                        className="inline-flex min-h-11 items-center gap-2 font-sans text-sm font-semibold text-white underline underline-offset-4"
                         href={getWhatsAppUrl(phone)}
                         target="_blank"
                         rel="noreferrer"
@@ -98,7 +100,7 @@ export default async function ContactPage() {
               Öppna vägbeskrivning
             </a>
           </div>
-          <div className="bg-[#d8e8f5] p-7 sm:p-12">
+          <div className="hours-panel">
             <h2 className="flex items-center gap-3 type-display text-3xl font-bold sm:text-4xl">
               <Clock3 aria-hidden="true" className="size-7 text-signal" />{' '}
               Öppettider
@@ -137,9 +139,9 @@ function ContactItem({
 }) {
   return (
     <div className="flex gap-4">
-      <Icon aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-hivis" />
+      <Icon aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-white" />
       <div className="min-w-0">
-        <h3 className="font-sans text-sm font-semibold text-white/55">
+        <h3 className="font-sans text-sm font-semibold text-white/75">
           {label}
         </h3>
         <div className="mt-2 leading-relaxed">{children}</div>

@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import { SiteFooter } from '@/components/public/site-footer';
 import { SiteHeader } from '@/components/public/site-header';
 import { BookingProvider } from '@/components/public/booking-provider';
-import { WhatsAppButton } from '@/components/public/whatsapp-button';
 import {
   getTelephoneHref,
   getWorkshopInfo,
@@ -48,7 +47,7 @@ export default async function PublicLayout({
       workshopPhone={info.workshop.phone}
       telephoneHref={getTelephoneHref(info.workshop.phone)}
     >
-      <div className="public-scope min-h-screen bg-concrete font-body-public text-steel">
+      <div className="public-scope min-h-screen">
         <a href="#main-content" className="skip-link">
           Hoppa till innehållet
         </a>
@@ -59,7 +58,6 @@ export default async function PublicLayout({
         />
         {children}
         <SiteFooter info={info} />
-        <WhatsAppButton phone={info.workshop.phone} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: serialiseJsonLd(localBusiness) }}

@@ -16,12 +16,12 @@ export default async function BookingThanksPage() {
   const telephoneHref = getTelephoneHref(info.workshop.phone);
 
   return (
-    <main id="main-content" className="bg-steel text-white">
-      <div className="site-container grid min-h-[calc(100svh-76px)] items-center py-16">
+    <main id="main-content" className="result-page">
+      <div className="site-container result-wrap">
         <div className="max-w-3xl">
-          <p className="hero-kicker">Förfrågan mottagen</p>
-          <h1 className="type-display mt-7 text-[clamp(3.3rem,8vw,7rem)] leading-[0.88] font-bold tracking-[-0.045em]">
-            Tack. Vi ringer tillbaka.
+          <p className="eyebrow">Förfrågan mottagen</p>
+          <h1 className="page-title">
+            Tack. <em>Vi ringer tillbaka.</em>
           </h1>
           <p className="mt-7 max-w-2xl text-xl leading-relaxed text-concrete/70">
             {BOOKING_CONFIRMATION} Vi går igenom din förfrågan och återkommer

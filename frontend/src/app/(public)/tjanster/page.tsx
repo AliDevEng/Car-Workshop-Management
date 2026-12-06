@@ -1,12 +1,9 @@
-import type { Metadata } from 'next';
+﻿import type { Metadata } from 'next';
+import { ArrowUpRight } from 'lucide-react';
 import { BookingButton } from '@/components/public/booking-provider';
-import { ArrowRight } from 'lucide-react';
 import { ServiceCard } from '@/components/public/service-card';
 import { services } from '@/lib/public/services';
-import {
-  BOOKING_ACTION_LABEL,
-  BOOKING_EXPLANATION,
-} from '@/lib/public/booking-copy';
+import { BOOKING_ACTION_LABEL } from '@/lib/public/booking-copy';
 
 export const metadata: Metadata = {
   title: 'Tjänster',
@@ -18,40 +15,42 @@ export const metadata: Metadata = {
 export default function ServicesPage() {
   return (
     <main id="main-content">
-      <header className="page-hero">
-        <div className="site-container">
-          <p className="section-kicker">Tjänster</p>
-          <h1 className="page-title max-w-5xl">
-            Allt bilen behöver. Inget den inte behöver.
+      <header className="site-container editorial-heading">
+        <div>
+          <p className="eyebrow">Tjänster</p>
+          <h1 className="page-title">
+            Allt bilen behöver. <em>Inget den inte behöver.</em>
           </h1>
-          <p className="page-lead">
-            Vi kombinerar modern diagnos med mekaniskt hantverk. Priserna är
-            vägledande – du får alltid ett tydligt besked innan arbetet börjar.
-          </p>
         </div>
+        <p className="page-lead">
+          Från oljebyte till avancerad felsökning. Se vad som ingår, hur lång
+          tid det brukar ta och våra vägledande priser.
+        </p>
       </header>
-      <section className="site-container pb-12 sm:pb-16 lg:pb-24">
-        <div className="grid gap-5 md:grid-cols-2">
-          {services.map((service, index) => (
-            <ServiceCard key={service.slug} service={service} index={index} />
+      <section
+        aria-label="Alla verkstadstjänster"
+        className="site-container catalogue catalogue-list"
+      >
+        <div className="service-grid">
+          {services.map((service) => (
+            <ServiceCard key={service.slug} service={service} />
           ))}
         </div>
-        <div className="mt-10 flex flex-col items-start justify-between gap-6 rounded-soft bg-steel p-6 text-white sm:p-8 lg:mt-16 lg:flex-row lg:items-center lg:p-12">
+      </section>
+      <section className="booking-band">
+        <div className="site-container">
           <div>
-            <h2 className="type-display text-3xl font-bold sm:text-4xl">
-              Osäker på vad bilen behöver?
-            </h2>
-            <p className="mt-3 max-w-2xl text-concrete/70">
-              Berätta vad du ser, hör eller känner. Vi börjar med att ta reda på
-              orsaken. {BOOKING_EXPLANATION}
+            <h2>Osäker på vad bilen behöver?</h2>
+            <p>
+              Beskriv vad du ser, hör eller känner så hjälper vi dig vidare.
             </p>
           </div>
           <BookingButton
             selectedServiceSlug="felsokning"
-            className="site-button site-button-hivis shrink-0"
+            className="site-button site-button-dark"
           >
-            {BOOKING_ACTION_LABEL}{' '}
-            <ArrowRight aria-hidden="true" className="size-4" />
+            {BOOKING_ACTION_LABEL}
+            <ArrowUpRight aria-hidden="true" />
           </BookingButton>
         </div>
       </section>

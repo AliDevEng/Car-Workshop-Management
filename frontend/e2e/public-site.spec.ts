@@ -88,6 +88,34 @@ test.describe('public routes', () => {
     }
   });
 
+  test('the workshop gallery cycles in both directions using the keyboard', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    const gallery = page.getByRole('region', { name: 'Bilverkstaden' });
+    const previous = gallery.getByRole('button', { name: 'Föregående bild' });
+    const next = gallery.getByRole('button', { name: 'Nästa bild' });
+    await previous.focus();
+    await page.keyboard.press('Enter');
+    await expect(gallery.getByRole('img')).toHaveAttribute('src', /felsokning/);
+    await expect(gallery.locator('[aria-live]')).toContainText('Under huven');
+    await next.focus();
+    await page.keyboard.press('Space');
+    await expect(gallery.getByRole('img')).toHaveAttribute('src', /red-coupe/);
+    await expect(next).toBeFocused();
+  });
+
+  test('an unmatched visitor URL offers a route home', async ({ page }) => {
+    const response = await page.goto('/sidan-finns-inte');
+    expect(response?.status()).toBe(404);
+    await expect(
+      page.getByRole('heading', { name: 'Här tog vägen slut.' }),
+    ).toBeVisible();
+    await page.getByRole('link', { name: 'Till startsidan' }).click();
+    await expect(page).toHaveURL(/\/$/);
+  });
+
   test('uses the current workshop identity and direct WhatsApp links', async ({
     page,
   }) => {

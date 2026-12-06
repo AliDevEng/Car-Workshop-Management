@@ -409,156 +409,169 @@ export function BookingForm({
         />
       </div>
 
-      <div className="grid gap-5 @md:grid-cols-2">
-        <BookingTextField
-          id={`${idPrefix}-customer-name`}
-          label="Namn"
-          error={errors.customerName?.message}
-          required
-        >
-          <Input
+      <fieldset className="booking-fields">
+        <legend>Dina uppgifter</legend>
+        <div className="grid gap-5 @md:grid-cols-2">
+          <BookingTextField
             id={`${idPrefix}-customer-name`}
-            autoComplete="name"
-            {...register('customerName')}
-            aria-invalid={errors.customerName === undefined ? undefined : true}
-            aria-describedby={
-              errors.customerName === undefined
-                ? undefined
-                : `${idPrefix}-customer-name-error`
-            }
-          />
-        </BookingTextField>
-
-        <BookingTextField
-          id={`${idPrefix}-phone`}
-          label="Telefon"
-          error={errors.phone?.message}
-          required
-        >
-          <Input
-            id={`${idPrefix}-phone`}
-            type="tel"
-            inputMode="tel"
-            autoComplete="tel"
-            placeholder="070-123 45 67"
-            {...register('phone')}
-            aria-invalid={errors.phone === undefined ? undefined : true}
-            aria-describedby={
-              errors.phone === undefined ? undefined : `${idPrefix}-phone-error`
-            }
-          />
-        </BookingTextField>
-
-        <BookingTextField
-          id={`${idPrefix}-email`}
-          label="E-post"
-          error={errors.email?.message}
-        >
-          <Input
-            id={`${idPrefix}-email`}
-            type="email"
-            inputMode="email"
-            autoComplete="email"
-            placeholder="namn@example.se"
-            {...register('email')}
-            aria-invalid={errors.email === undefined ? undefined : true}
-            aria-describedby={
-              errors.email === undefined ? undefined : `${idPrefix}-email-error`
-            }
-          />
-        </BookingTextField>
-
-        <BookingTextField
-          id={`${idPrefix}-regnr`}
-          label="Registreringsnummer"
-          error={errors.regNr?.message}
-        >
-          <Controller
-            control={control}
-            name="regNr"
-            render={({ field }) => (
-              <RegistrationNumberInput
-                id={`${idPrefix}-regnr`}
-                value={field.value ?? ''}
-                onChange={field.onChange}
-                onBlur={field.onBlur}
-                aria-invalid={errors.regNr === undefined ? undefined : true}
-                aria-describedby={
-                  errors.regNr === undefined
-                    ? undefined
-                    : `${idPrefix}-regnr-error`
-                }
-              />
-            )}
-          />
-        </BookingTextField>
-
-        <BookingTextField
-          id={`${idPrefix}-date`}
-          label="Önskad dag"
-          error={errors.requestedDate?.message}
-        >
-          <Controller
-            control={control}
-            name="requestedDate"
-            render={({ field }) => (
-              <DatePicker
-                id={`${idPrefix}-date`}
-                variant="outline"
-                value={
-                  field.value === undefined || field.value === ''
-                    ? null
-                    : field.value
-                }
-                onChange={(next) => {
-                  field.onChange(next ?? '');
-                }}
-                aria-label="Önskad dag"
-                placeholder="Välj dag"
-                disablePast
-                optional
-                aria-invalid={
-                  errors.requestedDate === undefined ? undefined : true
-                }
-                aria-describedby={
-                  errors.requestedDate === undefined
-                    ? undefined
-                    : `${idPrefix}-date-error`
-                }
-              />
-            )}
-          />
-        </BookingTextField>
-
-        <BookingTextField
-          id={`${idPrefix}-time`}
-          label="Tid på dagen"
-          error={errors.requestedTimeOfDay?.message}
-        >
-          <select
-            id={`${idPrefix}-time`}
-            className="h-11 w-full rounded-sharp border border-input bg-transparent px-3 font-sans text-sm"
-            {...register('requestedTimeOfDay')}
-            aria-invalid={
-              errors.requestedTimeOfDay === undefined ? undefined : true
-            }
-            aria-describedby={
-              errors.requestedTimeOfDay === undefined
-                ? undefined
-                : `${idPrefix}-time-error`
-            }
+            label="Namn"
+            error={errors.customerName?.message}
+            required
           >
-            <option value="">Välj om du vill</option>
-            {Object.entries(REQUESTED_TIME_OF_DAY_LABELS).map(
-              ([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ),
-            )}
-          </select>
-        </BookingTextField>
-      </div>
+            <Input
+              id={`${idPrefix}-customer-name`}
+              autoComplete="name"
+              {...register('customerName')}
+              aria-invalid={
+                errors.customerName === undefined ? undefined : true
+              }
+              aria-describedby={
+                errors.customerName === undefined
+                  ? undefined
+                  : `${idPrefix}-customer-name-error`
+              }
+            />
+          </BookingTextField>
+
+          <BookingTextField
+            id={`${idPrefix}-phone`}
+            label="Telefon"
+            error={errors.phone?.message}
+            required
+          >
+            <Input
+              id={`${idPrefix}-phone`}
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              placeholder="070-123 45 67"
+              {...register('phone')}
+              aria-invalid={errors.phone === undefined ? undefined : true}
+              aria-describedby={
+                errors.phone === undefined
+                  ? undefined
+                  : `${idPrefix}-phone-error`
+              }
+            />
+          </BookingTextField>
+
+          <BookingTextField
+            id={`${idPrefix}-email`}
+            label="E-post"
+            error={errors.email?.message}
+          >
+            <Input
+              id={`${idPrefix}-email`}
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              placeholder="namn@example.se"
+              {...register('email')}
+              aria-invalid={errors.email === undefined ? undefined : true}
+              aria-describedby={
+                errors.email === undefined
+                  ? undefined
+                  : `${idPrefix}-email-error`
+              }
+            />
+          </BookingTextField>
+
+          <BookingTextField
+            id={`${idPrefix}-regnr`}
+            label="Registreringsnummer"
+            error={errors.regNr?.message}
+          >
+            <Controller
+              control={control}
+              name="regNr"
+              render={({ field }) => (
+                <RegistrationNumberInput
+                  id={`${idPrefix}-regnr`}
+                  value={field.value ?? ''}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  aria-invalid={errors.regNr === undefined ? undefined : true}
+                  aria-describedby={
+                    errors.regNr === undefined
+                      ? undefined
+                      : `${idPrefix}-regnr-error`
+                  }
+                />
+              )}
+            />
+          </BookingTextField>
+        </div>
+      </fieldset>
+      <fieldset className="booking-fields">
+        <legend>Önskad tid</legend>
+        <div className="grid gap-5 @md:grid-cols-2">
+          <BookingTextField
+            id={`${idPrefix}-date`}
+            label="Önskad dag"
+            error={errors.requestedDate?.message}
+          >
+            <Controller
+              control={control}
+              name="requestedDate"
+              render={({ field }) => (
+                <DatePicker
+                  id={`${idPrefix}-date`}
+                  variant="outline"
+                  value={
+                    field.value === undefined || field.value === ''
+                      ? null
+                      : field.value
+                  }
+                  onChange={(next) => {
+                    field.onChange(next ?? '');
+                  }}
+                  aria-label="Önskad dag"
+                  placeholder="Välj dag"
+                  disablePast
+                  optional
+                  aria-invalid={
+                    errors.requestedDate === undefined ? undefined : true
+                  }
+                  aria-describedby={
+                    errors.requestedDate === undefined
+                      ? undefined
+                      : `${idPrefix}-date-error`
+                  }
+                />
+              )}
+            />
+          </BookingTextField>
+
+          <BookingTextField
+            id={`${idPrefix}-time`}
+            label="Tid på dagen"
+            error={errors.requestedTimeOfDay?.message}
+          >
+            <select
+              id={`${idPrefix}-time`}
+              className="h-11 w-full rounded-sharp border border-input bg-transparent px-3 font-sans text-sm"
+              {...register('requestedTimeOfDay')}
+              aria-invalid={
+                errors.requestedTimeOfDay === undefined ? undefined : true
+              }
+              aria-describedby={
+                errors.requestedTimeOfDay === undefined
+                  ? undefined
+                  : `${idPrefix}-time-error`
+              }
+            >
+              <option value="">Välj om du vill</option>
+              {Object.entries(REQUESTED_TIME_OF_DAY_LABELS).map(
+                ([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ),
+              )}
+            </select>
+          </BookingTextField>
+        </div>
+      </fieldset>
 
       <fieldset
         id={`${idPrefix}-services`}

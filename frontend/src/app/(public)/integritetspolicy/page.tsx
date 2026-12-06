@@ -14,23 +14,24 @@ export default async function PrivacyPage() {
 
   return (
     <main id="main-content">
-      <header className="page-hero pb-12 sm:pb-16">
-        <div className="site-container">
-          <p className="section-kicker">Din integritet</p>
-          <h1 className="page-title max-w-5xl">Tydligt om dina uppgifter.</h1>
-          <p className="page-lead">
-            Vi samlar bara in det vi behöver för att kunna hjälpa dig och din
-            bil.
-          </p>
+      <header className="site-container editorial-heading">
+        <div>
+          <p className="eyebrow">Din integritet</p>
+          <h1 className="page-title max-w-5xl">
+            Tydligt om <em>dina uppgifter.</em>
+          </h1>
         </div>
+        <p className="page-lead">
+          Vi samlar bara in det vi behöver för att kunna hjälpa dig och din bil.
+        </p>
       </header>
       <article className="site-container grid gap-12 pb-24 sm:pb-32 lg:grid-cols-[0.7fr_1.3fr]">
-        <aside className="h-fit rounded-soft bg-[#d8e8f5] p-7 text-sm leading-relaxed lg:sticky lg:top-28">
+        <aside className="policy-contact h-fit p-7 text-sm leading-relaxed lg:sticky lg:top-28">
           <p className="font-sans font-bold">Personuppgiftsansvarig</p>
           <p className="mt-3">{info.workshop.name}</p>
           <p>Org.nr {info.workshop.orgNumber}</p>
           <a
-            className="mt-3 block break-all font-semibold text-link underline underline-offset-4"
+            className="mt-3 block break-all font-semibold underline underline-offset-4"
             href={`mailto:${info.workshop.email}`}
           >
             {info.workshop.email}

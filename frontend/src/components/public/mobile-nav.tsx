@@ -1,6 +1,6 @@
 'use client';
 
-import { Menu, Phone, X } from 'lucide-react';
+import { ArrowUpRight, Menu, Phone, X } from 'lucide-react';
 import { BookingButton } from '@/components/public/booking-provider';
 import { usePathname } from 'next/navigation';
 import { useRef, useState } from 'react';
@@ -102,7 +102,7 @@ export function MobileNav({
           </p>
         </div>
         <nav aria-label="Mobilmeny" className="flex flex-col p-4">
-          {items.map((item, index) => (
+          {items.map((item) => (
             <PublicNavLink
               href={item.href}
               key={item.href}
@@ -111,9 +111,7 @@ export function MobileNav({
               onClick={close}
             >
               <span>{item.label}</span>
-              <span className="text-sm font-normal text-concrete/55">
-                0{String(index + 1)}
-              </span>
+              <ArrowUpRight aria-hidden="true" className="size-5" />
             </PublicNavLink>
           ))}
         </nav>

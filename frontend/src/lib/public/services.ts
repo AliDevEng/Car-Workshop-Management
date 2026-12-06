@@ -10,7 +10,6 @@ export type Service = {
     readonly src: string;
     readonly alt: string;
   };
-  readonly accent: 'blue' | 'yellow' | 'green' | 'rust' | 'ice' | 'lilac';
 };
 
 export const services = [
@@ -33,7 +32,6 @@ export const services = [
       src: '/images/services/bilservice.jpg',
       alt: 'Mekaniker som utför oljeservice på en billyft',
     },
-    accent: 'blue',
   },
   {
     slug: 'felsokning',
@@ -54,7 +52,6 @@ export const services = [
       src: '/images/services/felsokning.jpg',
       alt: 'Mekaniker som diagnostiserar en bil med en digital surfplatta',
     },
-    accent: 'yellow',
   },
   {
     slug: 'bromsar',
@@ -75,7 +72,6 @@ export const services = [
       src: '/images/services/bromsar.jpg',
       alt: 'Noggrann kontroll av bromsskiva och bromsok',
     },
-    accent: 'rust',
   },
   {
     slug: 'dack-hjulinstallning',
@@ -96,7 +92,6 @@ export const services = [
       src: '/images/services/dack-hjulinstallning.jpg',
       alt: 'Hjulinställning med modern mätutrustning',
     },
-    accent: 'green',
   },
   {
     slug: 'ac-klimat',
@@ -117,7 +112,6 @@ export const services = [
       src: '/images/services/ac-klimat.jpg',
       alt: 'Service av bilens klimatsystem med AC-mätare',
     },
-    accent: 'ice',
   },
   {
     slug: 'motor-vaxellada',
@@ -138,7 +132,6 @@ export const services = [
       src: '/images/services/motor-vaxellada.jpg',
       alt: 'Mekaniker som arbetar med motor och växellåda',
     },
-    accent: 'lilac',
   },
 ] as const satisfies readonly Service[];
 
