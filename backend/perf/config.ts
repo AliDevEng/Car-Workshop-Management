@@ -25,8 +25,8 @@ const perfEnvSchema = z.object({
   /** The running server under test. Not a URL the browser ever sees. */
   PERF_BASE_URL: z.url().default('http://127.0.0.1:3001'),
   /** The staff account the harness logs in as; `prisma/seed.ts`'s admin. */
-  PERF_EMAIL: z.email().default('admin@verkstaden.se'),
-  PERF_PASSWORD: z.string().min(1).default('utveckling-admin-2026'),
+  PERF_EMAIL: z.email().default('admin@verkstad.se'),
+  PERF_PASSWORD: z.string().min(1).default('admin-developer'),
   /**
    * How B13.3.5's steady-state memory is sampled. A container name uses
    * `docker stats`; a pid reads the process directly. Neither is guessed at:

@@ -168,8 +168,9 @@ pnpm --filter backend prisma:seed
 pnpm dev
 ```
 
-The seed is development-only, idempotent and prints credentials for an
-administrator and a mechanic. Placeholder secrets from `.env.example` work in
+The seed is development-only, idempotent and prints credentials for two
+administrators (`admin@verkstad.se` / `admin-developer` and `mome@verkstad.se` /
+`mome-admin`). Placeholder secrets from `.env.example` work in
 development but are rejected in production.
 
 Once running:

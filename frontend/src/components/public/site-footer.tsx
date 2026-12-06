@@ -95,6 +95,13 @@ export function SiteFooter({ info }: { readonly info: PublicWorkshopInfo }) {
             >
               Integritetspolicy
             </Link>
+            <Link
+              className="inline-flex min-h-11 items-center py-3 text-concrete/55 hover:text-white"
+              href="/admin/logga-in"
+              rel="nofollow"
+            >
+              Personal
+            </Link>
           </nav>
         </div>
       </div>

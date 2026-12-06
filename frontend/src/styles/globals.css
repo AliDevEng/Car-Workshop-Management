@@ -328,6 +328,95 @@
   }
 }
 
+@layer components {
+  /*
+   * The admin loading indicator: a centred ring in the rail's navy with an
+   * ember arc, over a soft ember halo. Same palette as the shell, so it reads
+   * as part of the panel rather than as a stock spinner. Fades in after
+   * 150 ms (like the public loader) so a fast page never flashes it.
+   */
+  .admin-loader {
+    display: grid;
+    min-height: 50dvh;
+    width: 100%;
+    place-items: center;
+    opacity: 0;
+    animation: admin-loader-in 0.3s ease-out 0.15s forwards;
+  }
+
+  .admin-loader-core {
+    display: grid;
+    justify-items: center;
+    gap: 1.25rem;
+  }
+
+  .admin-loader-ring {
+    position: relative;
+    display: grid;
+    width: 5rem;
+    height: 5rem;
+    place-items: center;
+  }
+
+  .admin-loader-ring::before,
+  .admin-loader-ring::after {
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    content: '';
+  }
+
+  /* The track. */
+  .admin-loader-ring::before {
+    border: 6px solid var(--color-panel-raised);
+    box-shadow: 0 0 0 10px rgb(234 118 63 / 8%);
+  }
+
+  /* The moving arc. */
+  .admin-loader-ring::after {
+    animation: admin-loader-spin 0.9s cubic-bezier(0.5, 0.15, 0.5, 0.85)
+      infinite;
+    border: 6px solid transparent;
+    border-top-color: var(--color-ember);
+    border-right-color: var(--color-navy);
+  }
+
+  .admin-loader-dot {
+    width: 0.75rem;
+    height: 0.75rem;
+    animation: admin-loader-pulse 1.6s ease-in-out infinite;
+    background: var(--color-ember);
+    border-radius: 9999px;
+  }
+
+  .admin-loader-label {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+  }
+
+  @keyframes admin-loader-in {
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes admin-loader-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes admin-loader-pulse {
+    50% {
+      opacity: 0.4;
+      transform: scale(0.8);
+    }
+  }
+}
+
 @layer utilities {
   /*
    * §9.5: motion only where it explains a state change, and

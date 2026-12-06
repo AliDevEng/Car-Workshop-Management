@@ -14,8 +14,8 @@ import { expect, test, type Page } from '@playwright/test';
 
 const WEIGHTS = [400, 500, 600, 700] as const;
 const SWEDISH = 'ÅÄÖåäö';
-const ADMIN_EMAIL = 'admin@verkstaden.se';
-const ADMIN_PASSWORD = 'utveckling-admin-2026';
+const ADMIN_EMAIL = 'admin@verkstad.se';
+const ADMIN_PASSWORD = 'admin-developer';
 
 async function login(page: Page): Promise<void> {
   await page.goto('/admin/logga-in?returnTo=/admin');

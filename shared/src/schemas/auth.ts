@@ -27,8 +27,8 @@ export type CurrentUser = z.infer<typeof currentUserSchema>;
 
 export const changePasswordInputSchema = z.object({
   currentPassword: z.string().min(1).max(200),
-  newPassword: z.string().min(12, {
-    message: 'Det nya lösenordet måste vara minst 12 tecken.',
+  newPassword: z.string().min(6, {
+    message: 'Det nya lösenordet måste vara minst 6 tecken.',
   }),
 });
 export type ChangePasswordInput = z.infer<typeof changePasswordInputSchema>;

@@ -39,23 +39,25 @@ if (env.NODE_ENV === 'production') {
 }
 
 /**
- * Development credentials, printed below so they are discoverable without
- * reading this file. They are safe to hard-code precisely because the guard
- * above makes this script refuse to run against production — and because
- * `.env`'s placeholder secrets are rejected there too (B0.6.3).
+ * Development credentials, hard-coded on purpose so they can always be
+ * recreated with `pnpm --filter backend prisma:seed`. They are safe to keep
+ * here precisely because the guard above makes this script refuse to run
+ * against production — and because `.env`'s placeholder secrets are rejected
+ * there too (B0.6.3). Weak passwords are accepted while the minimum length is
+ * 6 (docs/DECISIONS.md); tighten both together.
  */
 const SEED_USERS = [
   {
-    email: 'admin@verkstaden.se',
-    name: 'Anna Andersson',
+    email: 'admin@verkstad.se',
+    name: 'Ali Rezai',
     role: 'ADMIN',
-    password: 'utveckling-admin-2026',
+    password: 'admin-developer',
   },
   {
-    email: 'mekaniker@verkstaden.se',
-    name: 'Björn Bergström',
-    role: 'MECHANIC',
-    password: 'utveckling-mekaniker-2026',
+    email: 'mome@verkstad.se',
+    name: 'Mohammad Rezai',
+    role: 'ADMIN',
+    password: 'mome-admin',
   },
 ] as const;
 
@@ -336,15 +338,23 @@ const prisma = createPrismaClient(env, logger);
 try {
   for (const seedUser of SEED_USERS) {
     // Upsert, not create: seeding twice is a normal thing to do while
-    // developing, and it must not fail on the unique email.
+    // developing, and it must not fail on the unique email. Re-seeding also
+    // restores the hard-coded name, role, password and active flag, so a
+    // changed or deactivated dev account can always be put back.
+    const passwordHash = await hashPassword(seedUser.password);
     await prisma.user.upsert({
       where: { email: seedUser.email },
-      update: {},
+      update: {
+        name: seedUser.name,
+        role: seedUser.role,
+        passwordHash,
+        isActive: true,
+      },
       create: {
         email: seedUser.email,
         name: seedUser.name,
         role: seedUser.role,
-        passwordHash: await hashPassword(seedUser.password),
+        passwordHash,
       },
     });
   }

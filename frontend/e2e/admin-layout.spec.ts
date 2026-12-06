@@ -20,8 +20,8 @@ import { expect, test, type Page } from '@playwright/test';
  * placeholder before it is ever rendered; this checks what a user sees.
  */
 
-const ADMIN_EMAIL = 'admin@verkstaden.se';
-const ADMIN_PASSWORD = 'utveckling-admin-2026';
+const ADMIN_EMAIL = 'admin@verkstad.se';
+const ADMIN_PASSWORD = 'admin-developer';
 
 /**
  * `--color-panel` from `styles/tokens.css`: the admin panel surface, white

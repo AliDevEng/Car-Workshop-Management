@@ -6,8 +6,8 @@ import { expect, test, type Page } from '@playwright/test';
  */
 
 const ADMIN = {
-  email: 'admin@verkstaden.se',
-  password: 'utveckling-admin-2026',
+  email: 'admin@verkstad.se',
+  password: 'admin-developer',
 };
 const MECHANIC = {
   email: 'mekaniker@verkstaden.se',

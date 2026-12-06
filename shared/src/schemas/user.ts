@@ -54,8 +54,8 @@ export const createUserInputSchema = z.object({
   email: emailSchema,
   name: nameSchema,
   role: userRoleSchema,
-  password: z.string().min(12, {
-    message: 'Lösenordet måste vara minst 12 tecken.',
+  password: z.string().min(6, {
+    message: 'Lösenordet måste vara minst 6 tecken.',
   }),
 });
 export type CreateUserInput = z.infer<typeof createUserInputSchema>;

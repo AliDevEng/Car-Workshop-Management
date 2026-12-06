@@ -2,8 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { addStockholmDays, stockholmDate } from 'shared';
 import { pickStartTime } from './pickers';
 
-const ADMIN_EMAIL = 'admin@verkstaden.se';
-const ADMIN_PASSWORD = 'utveckling-admin-2026';
+const ADMIN_EMAIL = 'admin@verkstad.se';
+const ADMIN_PASSWORD = 'admin-developer';
 
 test.describe.configure({ mode: 'serial' });
 

@@ -11,8 +11,8 @@ import { expect, test, type Page } from '@playwright/test';
  * offered on a column the API cannot page by.
  */
 
-const ADMIN_EMAIL = 'admin@verkstaden.se';
-const ADMIN_PASSWORD = 'utveckling-admin-2026';
+const ADMIN_EMAIL = 'admin@verkstad.se';
+const ADMIN_PASSWORD = 'admin-developer';
 
 test.describe.configure({ mode: 'serial' });
 

@@ -70,7 +70,7 @@ try {
   // lower-cases too, so both kinds of account behave the same.
   const email = (await ask('E-post: ')).toLowerCase();
   const name = await ask('Namn: ');
-  const password = await askHidden('Lösenord (minst 12 tecken): ');
+  const password = await askHidden('Lösenord (minst 6 tecken): ');
   const repeated = await askHidden('Upprepa lösenordet: ');
 
   if (password !== repeated) {
