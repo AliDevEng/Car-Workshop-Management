@@ -21,6 +21,14 @@ type ServicePageProps = {
   readonly params: Promise<{ slug: string }>;
 };
 
+/**
+ * Only the slugs below exist. Anything else is a 404 decided by the router
+ * before streaming starts. With the public `loading.tsx` above, a
+ * `notFound()` thrown inside the page would arrive after a 200 has already
+ * been sent: a soft 404 that search engines index.
+ */
+export const dynamicParams = false;
+
 export function generateStaticParams() {
   return services.map((service) => ({ slug: service.slug }));
 }

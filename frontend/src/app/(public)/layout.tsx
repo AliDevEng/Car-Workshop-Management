@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { SiteFooter } from '@/components/public/site-footer';
 import { SiteHeader } from '@/components/public/site-header';
+import { NavigationProgress } from '@/components/public/navigation-progress';
 import { BookingProvider } from '@/components/public/booking-provider';
 import {
   getTelephoneHref,
@@ -48,6 +49,7 @@ export default async function PublicLayout({
       telephoneHref={getTelephoneHref(info.workshop.phone)}
     >
       <div className="public-scope min-h-screen">
+        <NavigationProgress />
         <a href="#main-content" className="skip-link">
           Hoppa till innehållet
         </a>

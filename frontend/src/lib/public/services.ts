@@ -20,7 +20,7 @@ export const services = [
       'Service efter tillverkarens intervall, med tydligt protokoll och rätt olja.',
     description:
       'Vi servar bilen efter tillverkarens intervall och går samtidigt igenom de delar som påverkar säkerhet, driftsäkerhet och bilens värde. Du får veta vad som är gjort, vad som kan vänta och vad vi rekommenderar att åtgärda.',
-    fromPrice: 'från 2 495 kr',
+    fromPrice: 'från 1 195 kr',
     duration: '2–4 timmar',
     includes: [
       'Motorolja och oljefilter enligt specifikation',
@@ -40,7 +40,7 @@ export const services = [
       'Systematisk diagnos av varningslampor, missljud och elektriska fel.',
     description:
       'Bra felsökning handlar om att mäta innan man byter delar. Vi kombinerar erfarenhet med modern diagnosutrustning och dokumenterar vad vi hittar innan du tar beslut om en reparation.',
-    fromPrice: 'från 1 295 kr',
+    fromPrice: 'från 1 195 kr',
     duration: '1–3 timmar',
     includes: [
       'Intervju och provkörning när det behövs',
@@ -60,7 +60,7 @@ export const services = [
       'Kontroll och byte av belägg, skivor, vätska och mekaniska delar.',
     description:
       'Bromsar ska kännas konsekventa varje gång. Vi mäter slitaget, kontrollerar hela systemet och använder komponenter som passar bilens vikt, effekt och körprofil.',
-    fromPrice: 'från 1 995 kr',
+    fromPrice: 'från 1 295 kr',
     duration: '2–5 timmar',
     includes: [
       'Mätning av skivor och belägg',
@@ -100,7 +100,7 @@ export const services = [
       'Felsökning, täthetskontroll och service av bilens klimatsystem.',
     description:
       'Ett friskt klimatsystem ger både komfort och bättre sikt. Vi kontrollerar temperatur, tryck och täthet innan systemet fylls eller repareras.',
-    fromPrice: 'från 1 495 kr',
+    fromPrice: 'från 1 295 kr',
     duration: '1–2 timmar',
     includes: [
       'Funktions- och temperaturkontroll',

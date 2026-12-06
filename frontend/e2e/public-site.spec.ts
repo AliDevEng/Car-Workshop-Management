@@ -30,7 +30,7 @@ test.describe('public routes', () => {
     });
   }
 
-  test('service details expose JSON-LD and unknown slugs have a designed 404', async ({
+  test('service details expose JSON-LD and unknown slugs are a real 404', async ({
     page,
   }) => {
     await page.goto('/tjanster/bilservice');
@@ -44,7 +44,7 @@ test.describe('public routes', () => {
     const response = await page.goto('/tjanster/finns-inte');
     expect(response?.status()).toBe(404);
     await expect(
-      page.getByRole('heading', { name: 'Den tjänsten finns inte.' }),
+      page.getByRole('heading', { name: 'Här tog vägen slut.' }),
     ).toBeVisible();
   });
 
@@ -305,5 +305,54 @@ test.describe('public routes', () => {
       .locator('.mobile-nav-backdrop')
       .click({ position: { x: 10, y: 400 } });
     await expect(panel).toBeHidden();
+  });
+});
+
+test.describe('navigation feedback', () => {
+  test('a slow page change shows the progress bar, then clears it', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    // Hold back every request for the next page, as a slow server would.
+    await page.route(/\/kontakt/, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      await route.continue();
+    });
+
+    await page
+      .getByRole('navigation', { name: 'Huvudmeny' })
+      .getByRole('link', { name: 'Kontakt' })
+      .click();
+
+    await expect(page.locator('.nav-progress')).toHaveAttribute(
+      'data-state',
+      'loading',
+    );
+
+    await expect(
+      page.getByRole('heading', {
+        level: 1,
+        name: 'Raka vägen till verkstaden.',
+      }),
+    ).toBeVisible();
+    await expect(page.locator('.nav-progress')).toHaveAttribute(
+      'data-state',
+      'idle',
+    );
+    await expect(page.locator('.route-loader')).toHaveCount(0);
+  });
+
+  test('a link to the page you are already on does not start the bar', async ({
+    page,
+  }) => {
+    await page.goto('/kontakt');
+    await page
+      .getByRole('navigation', { name: 'Huvudmeny' })
+      .getByRole('link', { name: 'Kontakt' })
+      .click();
+    await expect(page.locator('.nav-progress')).toHaveAttribute(
+      'data-state',
+      'idle',
+    );
   });
 });
