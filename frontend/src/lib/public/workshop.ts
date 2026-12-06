@@ -1,4 +1,5 @@
 import {
+  DEFAULT_OPENING_HOURS,
   publicWorkshopInfoSchema,
   WEEKDAY_LABELS,
   type OpeningHours,
@@ -22,15 +23,7 @@ export const fallbackWorkshopInfo: PublicWorkshopInfo =
       secondaryPhone: '+46 737 01 84 04',
       email: 'hej@verkstaden.se',
     },
-    openingHours: [
-      { weekday: 'MONDAY', opensAt: '07:00', closesAt: '17:00' },
-      { weekday: 'TUESDAY', opensAt: '07:00', closesAt: '17:00' },
-      { weekday: 'WEDNESDAY', opensAt: '07:00', closesAt: '17:00' },
-      { weekday: 'THURSDAY', opensAt: '07:00', closesAt: '17:00' },
-      { weekday: 'FRIDAY', opensAt: '07:00', closesAt: '15:00' },
-      { weekday: 'SATURDAY', opensAt: null, closesAt: null },
-      { weekday: 'SUNDAY', opensAt: null, closesAt: null },
-    ],
+    openingHours: DEFAULT_OPENING_HOURS,
   });
 
 /**

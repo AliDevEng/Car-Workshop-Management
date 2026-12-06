@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   ConflictError,
+  DEFAULT_OPENING_HOURS,
   openingHoursSchema,
   workshopDetailsSchema,
   workshopOperationalSettingsSchema,
@@ -54,16 +55,6 @@ export const DEFAULT_WORKSHOP_DETAILS: WorkshopDetails =
     secondaryPhone: '+46 737 01 84 04',
     email: 'info@verkstaden.se',
   });
-
-export const DEFAULT_OPENING_HOURS: OpeningHours = openingHoursSchema.parse([
-  { weekday: 'MONDAY', opensAt: '07:00', closesAt: '16:00' },
-  { weekday: 'TUESDAY', opensAt: '07:00', closesAt: '16:00' },
-  { weekday: 'WEDNESDAY', opensAt: '07:00', closesAt: '16:00' },
-  { weekday: 'THURSDAY', opensAt: '07:00', closesAt: '16:00' },
-  { weekday: 'FRIDAY', opensAt: '07:00', closesAt: '16:00' },
-  { weekday: 'SATURDAY', opensAt: null, closesAt: null },
-  { weekday: 'SUNDAY', opensAt: null, closesAt: null },
-]);
 
 export const DEFAULT_OPERATIONAL_SETTINGS: WorkshopOperationalSettings =
   workshopOperationalSettingsSchema.parse({

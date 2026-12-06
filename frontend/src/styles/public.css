@@ -1,6 +1,7 @@
 @layer components {
   .public-scope {
     --public-gutter: clamp(1.1rem, 5vw, 5rem);
+    --public-section-space: clamp(2rem, 3.2vw, 3rem);
     --color-steel: #171719;
     --color-concrete: #f5f4f2;
     --color-concrete-2: #fff;
@@ -213,7 +214,7 @@
     border: 1px solid rgb(13 23 29 / 16%);
     border-radius: 9999px;
     padding: 0.75rem 1rem;
-    background: #fff;
+    background: #25d366;
     box-shadow: 0 0.75rem 2rem rgb(13 23 29 / 24%);
     color: #0d171d;
     font-family: var(--font-body-admin);
@@ -227,7 +228,7 @@
 
   .whatsapp-button:hover {
     transform: translateY(-2px);
-    background: #e6f4eb;
+    background: #41dd7a;
     box-shadow: 0 1rem 2.25rem rgb(13 23 29 / 28%);
   }
 
@@ -351,7 +352,7 @@
     border-top: 4px solid var(--color-signal);
     background: #f4f2f0;
     border-bottom: 1px solid #ddd;
-    padding: 1.5rem 1.25rem 1.25rem;
+    padding: 1.25rem 1.25rem 1rem;
   }
 
   .booking-dialog-header .section-kicker {
@@ -416,7 +417,7 @@
     }
 
     .booking-dialog-header {
-      padding: 2rem 2rem 1.5rem;
+      padding: 1.5rem 2rem 1.25rem;
     }
 
     .booking-dialog-body {
@@ -675,20 +676,6 @@
   .hero-content {
     padding-block: 3.75rem 5.2rem;
   }
-  .hero-location {
-    color: #f5f4f3;
-    font-size: 0.72rem;
-    margin-bottom: 1.6rem;
-    letter-spacing: 0.14em;
-  }
-  .hero-location svg {
-    color: #ff534e;
-    width: 1rem;
-    height: 1rem;
-  }
-  .hero-location::before {
-    display: none;
-  }
   .campaign-title,
   .section-title,
   .page-title,
@@ -843,14 +830,14 @@
   .catalogue,
   .details-grid,
   .booking-page-grid {
-    padding-block: clamp(3.2rem, 5.5vw, 6rem);
+    padding-block: var(--public-section-space);
   }
   .catalogue-heading {
     display: flex;
     gap: 1rem 2rem;
     align-items: flex-end;
     justify-content: space-between;
-    margin-bottom: 1.8rem;
+    margin-bottom: 1.25rem;
   }
   .section-title {
     font-size: clamp(2.65rem, 4.7vw, 5rem);
@@ -937,7 +924,7 @@
   }
   .story-copy,
   .service-cover-copy {
-    padding: clamp(2rem, 5.5vw, 6.5rem);
+    padding: var(--public-section-space) var(--public-gutter);
     align-self: center;
     max-width: 48rem;
   }
@@ -969,7 +956,7 @@
     grid-template-columns: minmax(0, 1.6fr) minmax(0, 0.8fr);
     align-items: end;
     gap: clamp(1rem, 4vw, 5rem);
-    padding-block: clamp(3rem, 6vw, 6rem) 2.5rem;
+    padding-block: clamp(1.5rem, 2.25vw, 2rem) clamp(1.25rem, 2vw, 1.75rem);
   }
   .page-lead,
   .detail-description {
@@ -990,7 +977,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 1.5rem;
-    padding-block: clamp(2.25rem, 4vw, 4rem);
+    padding-block: clamp(1.75rem, 2.5vw, 2.5rem);
   }
   .booking-band h2 {
     font-size: clamp(2rem, 3.8vw, 4rem);
@@ -1005,7 +992,7 @@
   .service-cover-image {
     grid-column: 2;
     grid-row: 1;
-    min-height: clamp(22rem, 31vw, 33rem);
+    min-height: clamp(17rem, 24vw, 24rem);
   }
   .service-cover-copy {
     grid-column: 1;
@@ -1016,7 +1003,7 @@
     );
   }
   .service-cover-copy .text-action {
-    margin-bottom: 2rem;
+    margin-bottom: 1rem;
     color: #ddd;
   }
   .service-cover-copy em,
@@ -1028,7 +1015,7 @@
     display: grid;
     align-items: start;
     grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.8fr);
-    gap: clamp(2rem, 7vw, 8rem);
+    gap: clamp(1.5rem, 4vw, 4rem);
   }
   .detail-description {
     margin-block: 1.5rem;
@@ -1049,7 +1036,7 @@
   .estimate,
   .hours-panel,
   .booking-sheet {
-    padding: clamp(1.25rem, 3vw, 3rem);
+    padding: clamp(1.25rem, 2.25vw, 2rem);
     background: white;
     border: 1px solid #dad8d6;
     border-top: 4px solid var(--color-signal);
@@ -1078,7 +1065,7 @@
   }
   .values-grid article {
     border-top: 2px solid #19191b;
-    padding: 1.5rem 0;
+    padding: 1.25rem 0 0.75rem;
   }
   .values-grid h3 {
     font-weight: 800;
@@ -1095,14 +1082,27 @@
     gap: 1rem;
   }
   .contact-panel {
-    padding: clamp(1.5rem, 3.5vw, 4rem);
+    container-type: inline-size;
+    padding: clamp(1.25rem, 2.25vw, 2rem);
     background: #202022;
     color: white;
   }
   .contact-items {
     display: grid;
-    gap: 1.5rem;
-    margin-top: 2rem;
+    gap: 1.25rem;
+    margin-top: 1.5rem;
+  }
+  @container (min-width: 32rem) {
+    .contact-items {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .contact-items > :first-child {
+      grid-row: span 2;
+    }
+  }
+  .contact-content,
+  .policy-content {
+    padding-bottom: var(--public-section-space);
   }
   .hours-panel,
   .policy-contact {
@@ -1113,7 +1113,7 @@
   }
   .prose-public section {
     border-top: 1px solid #d2d0ce;
-    padding-top: 1.4rem;
+    padding-top: 1rem;
   }
   .booking-page-grid {
     grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr);
@@ -1143,7 +1143,7 @@
     color: white;
   }
   .result-wrap {
-    padding-block: clamp(4rem, 9vw, 10rem);
+    padding-block: var(--public-section-space);
   }
   .workshop-footer {
     border-top: 3px solid var(--color-signal);
@@ -1171,8 +1171,11 @@
       padding-inline: 0.9rem;
     }
     .booking-page-grid {
-      grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
+      grid-template-columns: minmax(0, 1fr);
       gap: 1.5rem;
+    }
+    .booking-page-intro {
+      position: static;
     }
   }
   @media (max-width: 999px) {
@@ -1213,9 +1216,6 @@
     .gallery-controls button {
       width: 44px;
       height: 44px;
-    }
-    .hero-location {
-      margin-bottom: 1rem;
     }
     .campaign-title {
       font-size: clamp(3.6rem, 10vw, 5rem);
@@ -1266,10 +1266,7 @@
       padding: 2rem var(--public-gutter);
     }
     .editorial-heading {
-      gap: 1.5rem;
-    }
-    .booking-page-intro {
-      position: static;
+      gap: 1rem;
     }
     .values-grid {
       grid-template-columns: minmax(0, 1fr);
@@ -1315,7 +1312,7 @@
   }
 
   .prose-public section + section {
-    margin-top: 3.5rem;
+    margin-top: clamp(1.5rem, 2vw, 2rem);
   }
 
   .prose-public h2 {

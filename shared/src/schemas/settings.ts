@@ -77,6 +77,14 @@ export type OpeningHoursDay = z.infer<typeof openingHoursDaySchema>;
 export const openingHoursSchema = z.array(openingHoursDaySchema).length(7);
 export type OpeningHours = z.infer<typeof openingHoursSchema>;
 
+export const DEFAULT_OPENING_HOURS: OpeningHours = openingHoursSchema.parse(
+  WEEKDAYS.map((weekday) => ({
+    weekday,
+    opensAt: weekday === 'SATURDAY' || weekday === 'SUNDAY' ? '10:00' : '12:00',
+    closesAt: '20:00',
+  })),
+);
+
 /**
  * The workshop's own details. Used on the public site, in PDF headers and in
  * page metadata.

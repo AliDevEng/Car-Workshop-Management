@@ -17,17 +17,17 @@ export function SiteFooter({ info }: { readonly info: PublicWorkshopInfo }) {
 
   return (
     <footer className="workshop-footer bg-steel text-concrete-2">
-      <div className="site-container py-10 sm:py-14 lg:py-20">
-        <div className="grid gap-8 border-b border-white/15 pb-8 sm:grid-cols-2 lg:grid-cols-[1.2fr_0.8fr_0.8fr] lg:gap-12 lg:pb-14">
-          <div className="sm:col-span-2 lg:col-span-1">
+      <div className="site-container pt-7 pb-4 sm:pt-9 sm:pb-5">
+        <div className="grid gap-6 border-b border-white/15 pb-6 sm:grid-cols-2 md:grid-cols-[1.2fr_1fr_1fr] lg:gap-10">
+          <div className="sm:col-span-2 md:col-span-1">
             <Link
               href="/"
               className="inline-flex max-w-full items-center"
               aria-label={`${info.workshop.name}, startsida`}
             >
-              <BrandMark size="feature" surface="transparent" />
+              <BrandMark surface="transparent" />
             </Link>
-            <p className="mt-6 max-w-md text-lg leading-relaxed text-concrete/75">
+            <p className="mt-3 max-w-md text-lg leading-relaxed text-concrete/75">
               Din oberoende bilverkstad i {info.workshop.city}. Service,
               reparation och diagnostik.
             </p>
@@ -35,7 +35,7 @@ export function SiteFooter({ info }: { readonly info: PublicWorkshopInfo }) {
           </div>
           <div>
             <h2 className="font-sans text-sm font-bold">Hitta hit</h2>
-            <address className="mt-3 grid gap-1 not-italic text-concrete/75 lg:mt-5 lg:gap-2">
+            <address className="mt-3 grid not-italic text-concrete/75">
               <a
                 className="footer-link"
                 href={getMapUrl(info)}
@@ -77,7 +77,7 @@ export function SiteFooter({ info }: { readonly info: PublicWorkshopInfo }) {
             </dl>
           </div>
         </div>
-        <div className="flex flex-col gap-4 pt-6 text-xs text-concrete/55 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-1 pt-3 text-xs text-concrete/55 sm:flex-row sm:items-center sm:justify-between">
           <p>
             © {new Date().getFullYear()} {info.workshop.name} · Org.nr{' '}
             <span className="tabular-nums">{info.workshop.orgNumber}</span>

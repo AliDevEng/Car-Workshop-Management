@@ -4,7 +4,7 @@ import {
   isNonStandardPlate,
   normalisePhone,
   normaliseRegNr,
-  openingHoursSchema,
+  DEFAULT_OPENING_HOURS,
   workshopDetailsSchema,
 } from 'shared';
 import { pino } from 'pino';
@@ -74,16 +74,6 @@ const SEED_WORKSHOP = workshopDetailsSchema.parse({
   secondaryPhone: '+46 737 01 84 04',
   email: 'info@verkstaden.se',
 });
-
-const SEED_OPENING_HOURS = openingHoursSchema.parse([
-  { weekday: 'MONDAY', opensAt: '07:00', closesAt: '17:00' },
-  { weekday: 'TUESDAY', opensAt: '07:00', closesAt: '17:00' },
-  { weekday: 'WEDNESDAY', opensAt: '07:00', closesAt: '17:00' },
-  { weekday: 'THURSDAY', opensAt: '07:00', closesAt: '17:00' },
-  { weekday: 'FRIDAY', opensAt: '07:00', closesAt: '16:00' },
-  { weekday: 'SATURDAY', opensAt: '09:00', closesAt: '13:00' },
-  { weekday: 'SUNDAY', opensAt: null, closesAt: null },
-]);
 
 /** Stable ids so a re-run updates rather than duplicates (B3). */
 const SEED_CUSTOMERS = [
@@ -366,8 +356,11 @@ try {
   });
   await prisma.setting.upsert({
     where: { key: SETTING_KEYS.openingHours },
-    update: { valueJson: SEED_OPENING_HOURS },
-    create: { key: SETTING_KEYS.openingHours, valueJson: SEED_OPENING_HOURS },
+    update: { valueJson: DEFAULT_OPENING_HOURS },
+    create: {
+      key: SETTING_KEYS.openingHours,
+      valueJson: DEFAULT_OPENING_HOURS,
+    },
   });
   await prisma.setting.upsert({
     where: { key: SETTING_KEYS.operational },

@@ -35,7 +35,7 @@ export default async function ContactPage() {
           hittar oss enkelt i Eslöv, mitt i Skåne.
         </p>
       </header>
-      <section className="site-container pb-12 sm:pb-16 lg:pb-24">
+      <section className="site-container contact-content">
         <div className="contact-grid">
           <div className="contact-panel">
             <h2 className="type-display text-3xl font-bold sm:text-4xl">
@@ -95,7 +95,7 @@ export default async function ContactPage() {
               href={getMapUrl(info)}
               target="_blank"
               rel="noreferrer"
-              className="site-button site-button-hivis mt-12"
+              className="site-button site-button-hivis mt-6"
             >
               Öppna vägbeskrivning
             </a>
@@ -105,13 +105,13 @@ export default async function ContactPage() {
               <Clock3 aria-hidden="true" className="size-7 text-signal" />{' '}
               Öppettider
             </h2>
-            <dl className="mt-10 grid grid-cols-[1fr_auto] gap-x-8 gap-y-0">
+            <dl className="mt-5 grid grid-cols-[1fr_auto] gap-x-8">
               {hours.map((day) => (
                 <div key={day.weekday} className="contents">
-                  <dt className="border-b border-steel/15 py-3">
+                  <dt className="border-b border-steel/15 py-2">
                     {day.weekday}
                   </dt>
-                  <dd className="border-b border-steel/15 py-3 font-sans font-semibold tabular-nums">
+                  <dd className="border-b border-steel/15 py-2 font-sans font-semibold tabular-nums">
                     {day.hours}
                   </dd>
                 </div>

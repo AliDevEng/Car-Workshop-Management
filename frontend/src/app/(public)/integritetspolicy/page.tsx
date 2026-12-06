@@ -25,7 +25,7 @@ export default async function PrivacyPage() {
           Vi samlar bara in det vi behöver för att kunna hjälpa dig och din bil.
         </p>
       </header>
-      <article className="site-container grid gap-12 pb-24 sm:pb-32 lg:grid-cols-[0.7fr_1.3fr]">
+      <article className="site-container policy-content grid gap-6 lg:grid-cols-[minmax(16rem,20rem)_1fr] lg:gap-10">
         <aside className="policy-contact h-fit p-7 text-sm leading-relaxed lg:sticky lg:top-28">
           <p className="font-sans font-bold">Personuppgiftsansvarig</p>
           <p className="mt-3">{info.workshop.name}</p>

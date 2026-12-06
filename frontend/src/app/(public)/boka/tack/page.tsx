@@ -23,11 +23,11 @@ export default async function BookingThanksPage() {
           <h1 className="page-title">
             Tack. <em>Vi ringer tillbaka.</em>
           </h1>
-          <p className="mt-7 max-w-2xl text-xl leading-relaxed text-concrete/70">
+          <p className="mt-5 max-w-2xl text-xl leading-relaxed text-concrete/70">
             {BOOKING_CONFIRMATION} Vi går igenom din förfrågan och återkommer
             normalt samma arbetsdag.
           </p>
-          <div className="mt-10 flex flex-wrap gap-3">
+          <div className="mt-6 flex flex-wrap gap-3">
             <a href={telephoneHref} className="site-button site-button-hivis">
               <Phone aria-hidden="true" className="size-4" /> Ring{' '}
               {info.workshop.phone}

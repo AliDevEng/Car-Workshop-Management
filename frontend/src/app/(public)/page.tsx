@@ -5,7 +5,6 @@ import {
   ArrowRight,
   ArrowUpRight,
   Handshake,
-  MapPin,
   ReceiptText,
   ClipboardCheck,
 } from 'lucide-react';
@@ -13,7 +12,6 @@ import { BookingButton } from '@/components/public/booking-provider';
 import { ServiceCard } from '@/components/public/service-card';
 import { WorkshopGallery } from '@/components/public/workshop-gallery';
 import { services } from '@/lib/public/services';
-import { getWorkshopInfo } from '@/lib/public/workshop';
 import { BOOKING_ACTION_LABEL } from '@/lib/public/booking-copy';
 
 const promises = [
@@ -41,14 +39,10 @@ export const metadata: Metadata = {
   alternates: { canonical: '/' },
 };
 
-export default async function HomePage() {
-  const { workshop } = await getWorkshopInfo();
+export default function HomePage() {
   return (
     <main id="main-content">
       <WorkshopGallery>
-        <p className="eyebrow hero-location">
-          <MapPin aria-hidden="true" /> Oberoende bilverkstad i {workshop.city}
-        </p>
         <h1 className="campaign-title">
           Din bil.{' '}
           <span>
