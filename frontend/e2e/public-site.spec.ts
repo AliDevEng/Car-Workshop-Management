@@ -102,7 +102,10 @@ test.describe('public routes', () => {
     await expect(gallery.locator('[aria-live]')).toContainText('Under huven');
     await next.focus();
     await page.keyboard.press('Space');
-    await expect(gallery.getByRole('img')).toHaveAttribute('src', /red-coupe/);
+    await expect(gallery.getByRole('img')).toHaveAttribute(
+      'src',
+      /bmw-5-serie-2023/,
+    );
     await expect(next).toBeFocused();
   });
 

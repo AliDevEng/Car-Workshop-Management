@@ -6,8 +6,8 @@ import { useState, type ReactNode } from 'react';
 
 const photos = [
   {
-    src: '/images/red-coupe.webp',
-    alt: 'Röd sportbil i ett mörkt garage',
+    src: '/images/bmw-5-serie-2023.webp',
+    alt: 'Röd BMW 5-serie från 2023 sedd snett framifrån i verkstaden',
     caption: 'I garaget',
   },
   {
