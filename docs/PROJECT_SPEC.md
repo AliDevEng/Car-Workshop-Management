@@ -123,7 +123,7 @@ timezone bug until the day it is deployed somewhere else.
 | Package manager | pnpm | 12 | Workspaces without hoisting surprises |
 | API framework | Fastify | 5 | First-class TS types, schema-driven validation, fast |
 | ORM | Prisma | 7 | Generated types, honest migrations, good beginner ergonomics |
-| Database | PostgreSQL | 18 | Transactions, `numeric`, `timestamptz`, constraints |
+| Database | PostgreSQL | 19 | Transactions, `numeric`, `timestamptz`, constraints |
 | Validation | Zod | 4.5+ | One schema drives runtime validation *and* static types |
 | Zod ↔ Fastify | `fastify-type-provider-zod` | 7+ | Fastify validates and serialises with JSON Schema, **not** Zod. This adapter converts the schemas and types the handlers. Without it, attaching a Zod object to `schema.response` silently does nothing. Version 7 requires Zod 4. |
 | Auth | Custom, DB-backed sessions | — | See §5.1; simpler and safer here than JWT |
@@ -136,7 +136,7 @@ timezone bug until the day it is deployed somewhere else.
 | Components | shadcn/ui | — | Copied into the repo, so fully editable |
 | Server state | TanStack Query | 5 | Caching, refetch, optimistic updates in admin |
 | Forms | React Hook Form + Zod resolver | — | Reuses `shared/` schemas directly |
-| Motion | `motion` (Framer Motion) | 14+ | Public site only (§9.5) |
+| Motion | `motion` (Framer Motion) | 15+ | Public site only (§9.5) |
 | Reverse proxy | Caddy | 2 | Automatic HTTPS; same-origin cookies (§5.2) |
 | Hosting | Single VPS, Docker Compose | — | ~10 €/month; predictable; no cold starts |
 

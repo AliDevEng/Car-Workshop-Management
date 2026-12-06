@@ -87,7 +87,7 @@ log "Restoring storage volume from ${STORAGE_TAR}"
 docker run --rm \
   -v verkstad-storage:/data \
   -v "$(cd "$(dirname "${STORAGE_TAR}")" && pwd):/backup" \
-  postgres:18 \
+  postgres:19 \
   sh -c "rm -rf /data/* /data/..?* /data/.[!.]* 2>/dev/null; tar xzf /backup/$(basename "${STORAGE_TAR}") -C /data"
 
 # ------------------------------------------------------------------ restart

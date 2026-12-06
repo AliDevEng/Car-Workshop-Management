@@ -50,6 +50,11 @@ overrides:
   # GHSA-3f7j-7jwc-fxfj — shadcn → @dotenvx/dotenvx → systeminformation.
   # Development tooling only; never reaches a container image.
   'systeminformation@<5.33.16': 5.33.16
+  # GHSA-ghv9-86vm-4v8m (critical), GHSA-m6qr-m48x-3xhh and GHSA-w3gc-668g-rf8f
+  # — Windows command/argument injection. Reaches us through foreground-child
+  # under the Prisma CLI (@prisma/dev), testcontainers (archiver → glob) and
+  # the shadcn CLI (execa). Same major; tooling only, never in an image.
+  'cross-spawn@>=7.0.0 <7.1.1': 7.1.2
 
 # GHSA-vfj7-8cjw-p6xm (braces ≤3.0.3) has no patched release at all: 3.0.3 is
 # the newest version published. It arrives only through development tooling —

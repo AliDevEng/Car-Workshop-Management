@@ -4,7 +4,7 @@ The backend is a typed Fastify API for the workshop's operational workflows:
 customers, vehicles, bookings, inventory, work orders, documents, service
 recommendations, auditing and scheduled maintenance.
 
-It runs on Node.js 22 with Prisma and PostgreSQL. Request and response contracts
+It runs on Node.js 26 LTS with Prisma 7 and PostgreSQL 19. Request and response contracts
 come from the workspace's `shared` package, keeping validation and domain types
 aligned with the frontend.
 

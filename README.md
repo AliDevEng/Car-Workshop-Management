@@ -7,8 +7,8 @@ needs: customers, vehicles, scheduling, work orders, inventory, quotes, service
 protocols, recommendations, audit trails and operational reporting.
 
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
-![Node.js](https://img.shields.io/badge/Node.js-22-5FA04E?logo=nodedotjs&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-26-5FA04E?logo=nodedotjs&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-19-4169E1?logo=postgresql&logoColor=white)
 ![pnpm](https://img.shields.io/badge/pnpm-12-F69220?logo=pnpm&logoColor=white)
 ![Status](https://img.shields.io/badge/status-active%20development-f59e0b)
 
@@ -54,7 +54,7 @@ flowchart LR
     Caddy --> Web[Next.js 16]
     Caddy -->|/api/*| API[Fastify 5]
     Web -->|server-side requests| API
-    API --> DB[(PostgreSQL 18)]
+    API --> DB[(PostgreSQL 19)]
     API --> Files[(PDF storage)]
     API --> Provider[Vehicle-data provider]
 ```
@@ -72,7 +72,7 @@ containers run in UTC, and Swedish local-time conversion happens explicitly.
 | Area | Stack |
 |---|---|
 | Frontend | Next.js 16, React 19, Tailwind CSS 4, shadcn/ui, TanStack Query, React Hook Form, Motion |
-| Backend | Node.js 26, Fastify 5, Prisma 7, PostgreSQL 18, Zod, Pino |
+| Backend | Node.js 26, Fastify 5, Prisma 7, PostgreSQL 19, Zod, Pino |
 | Documents | `@react-pdf/renderer`, committed fonts, SHA-256 verification |
 | Testing | Vitest, Testcontainers, Playwright, strict type coverage |
 | Operations | Docker Compose, Caddy, scheduled jobs, backup and restore scripts |
@@ -144,7 +144,7 @@ As of **2026-10-01**:
 
 - Node.js 26 (`.nvmrc` pins the tested version)
 - pnpm 12 through Corepack — Node 26 no longer bundles it:
-  `npm install --global corepack@0.36.0 && corepack enable`
+  `npm install --global corepack@0.37.0 && corepack enable`
 - Docker with Docker Compose
 
 ### First run
@@ -178,6 +178,29 @@ Once running:
 - Backend: <http://127.0.0.1:3001>
 - Health: <http://127.0.0.1:3001/api/health>
 - Readiness: <http://127.0.0.1:3001/api/health/ready>
+
+### Upgrading an existing development database
+
+The dev stack runs PostgreSQL 19. A `verkstad-postgres-data-dev` volume
+created by an earlier major version will not start ("database files are
+incompatible with server"). Dump it with the old image, recreate the volume,
+and restore:
+
+```bash
+# Still on the old image (e.g. postgres:18): dump everything.
+docker exec verkstad-postgres-dev pg_dumpall -U verkstad > dev-dump.sql
+
+# Recreate the volume on PostgreSQL 19.
+docker compose -f infra/docker-compose.dev.yml --env-file .env down
+docker volume rm verkstad-postgres-data-dev
+docker compose -f infra/docker-compose.dev.yml --env-file .env up -d --wait
+
+# Restore. "role/database already exists" errors are expected and harmless.
+docker exec -i verkstad-postgres-dev psql -U verkstad -d postgres < dev-dump.sql
+```
+
+Without data worth keeping, recreate the volume and run
+`prisma:migrate` and `prisma:seed` instead.
 
 ## 🧰 Useful commands
 

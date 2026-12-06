@@ -61,7 +61,7 @@ log "Archiving storage volume to ${STORAGE_TAR}"
 docker run --rm \
   -v verkstad-storage:/data:ro \
   -v "${BACKUP_DIR}:/backup" \
-  postgres:18 \
+  postgres:19 \
   tar czf "/backup/storage_${TIMESTAMP}.tar.gz" -C /data .
 
 log "Backup complete: $(du -h "${DB_DUMP}" | cut -f1) database, $(du -h "${STORAGE_TAR}" | cut -f1) storage"

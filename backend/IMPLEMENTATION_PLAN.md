@@ -1,6 +1,6 @@
 # Backend — Implementation Plan
 
-Node.js 26 · Fastify 5 · Prisma 7 · PostgreSQL 18 · TypeScript 7 strict · Zod 4
+Node.js 26 · Fastify 5 · Prisma 7 · PostgreSQL 19 · TypeScript 7 strict · Zod 4
 
 > Package architecture, local setup, commands and conventions are summarized in
 > the [backend README](README.md). This document preserves the active plan and

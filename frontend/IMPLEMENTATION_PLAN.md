@@ -1,7 +1,7 @@
 # Frontend — Implementation Plan
 
 Next.js 16 · React 19 · TypeScript 7 strict · Tailwind CSS 4 · Zod 4 · shadcn/ui
-· TanStack Query 5 · Motion 13
+· TanStack Query 5 · Motion 15
 
 > Package architecture, routes, local setup and conventions are summarized in
 > the [frontend README](README.md). This document preserves the active plan and

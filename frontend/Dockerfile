@@ -10,11 +10,11 @@
 # here needs a native binary the way argon2/Prisma do, but one base image
 # across both production containers is one fewer thing to keep in sync.
 
-ARG NODE_VERSION=26.13.1
+ARG NODE_VERSION=26.14.0
 
 FROM node:${NODE_VERSION}-bookworm-slim AS base
 # Node 25 stopped bundling Corepack; see backend/Dockerfile.
-RUN npm install --global corepack@0.36.0 && corepack enable
+RUN npm install --global corepack@0.37.0 && corepack enable
 WORKDIR /repo
 
 # ---------------------------------------------------------------- dependencies
