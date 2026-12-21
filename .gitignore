@@ -98,8 +98,10 @@ yarn-error.log*
 
 # --------------------------------------------------------------- scratch space
 # Lighthouse downloads a Chrome here for F2.6's budget check; review artefacts
-# land here too. Never repository source.
-/tmp/
+# land here too — B15.5's rendered arbetskvitto samples among them, which is why
+# this is not anchored to the root: every package gets its own `tmp/`. Never
+# repository source.
+tmp/
 
 # ------------------------------------------------------- editors and machines
 .vscode/*

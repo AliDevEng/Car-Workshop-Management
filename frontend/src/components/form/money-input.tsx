@@ -26,10 +26,20 @@ const MESSAGES: FailureMessages = {
  */
 export type MoneyInputProps = Omit<
   ConvertingInputProps<Ore>,
-  'parse' | 'format' | 'preview' | 'messages'
+  'parse' | 'format' | 'messages'
 >;
 
-export function MoneyInput({ value, onChange, ...props }: MoneyInputProps) {
+/**
+ * `preview` is overridable — `PriceInclVatInput` replaces it with the
+ * excluding-VAT amount the typed price is stored as — but it defaults to the
+ * amount itself, which is the thousands-group guard described above.
+ */
+export function MoneyInput({
+  value,
+  onChange,
+  preview = formatCurrency,
+  ...props
+}: MoneyInputProps) {
   return (
     <ConvertingInput<Ore>
       {...props}
@@ -37,7 +47,7 @@ export function MoneyInput({ value, onChange, ...props }: MoneyInputProps) {
       onChange={onChange}
       parse={parseKronorToOre}
       format={formatOreForInput}
-      preview={formatCurrency}
+      preview={preview}
       messages={MESSAGES}
       // `decimal` rather than `numeric`: a phone keyboard then offers the
       // separator key, and `type="number"` is avoided entirely because it

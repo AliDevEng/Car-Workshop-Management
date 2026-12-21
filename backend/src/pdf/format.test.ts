@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { ore } from 'shared';
 import {
   formatDate,
+  formatFirstName,
+  formatOdometerKm,
   formatOdometerMil,
   formatOre,
   formatOreWithUnit,
@@ -86,6 +88,33 @@ describe('formatOdometerMil', () => {
     // §3.5: stored in km, displayed in mil, converted only in shared/units.ts.
     expect(formatOdometerMil(120_000)).toBe('12 000,0 mil');
     expect(formatOdometerMil(0)).toBe('0,0 mil');
+  });
+});
+
+describe('formatOdometerKm', () => {
+  it('groups the digits and labels them km', () => {
+    // §3.5 as amended 2026-12-21: the arbetskvitto prints km, because that is
+    // what the customer's instrument cluster shows. It converts nothing —
+    // `shared/units.ts` is still the only place km and mil meet.
+    expect(formatOdometerKm(84_200)).toBe('84 200 km');
+    expect(formatOdometerKm(999)).toBe('999 km');
+    expect(formatOdometerKm(1_234_567)).toBe('1 234 567 km');
+  });
+});
+
+describe('formatFirstName', () => {
+  it('keeps the first name only', () => {
+    // The customer's copy names the mechanic the way the workshop introduces
+    // them. The payload keeps the full name; only the print is shortened.
+    expect(formatFirstName('Mohammed Rezai')).toBe('Mohammed');
+    expect(formatFirstName('Anna-Lena Ek Öberg')).toBe('Anna-Lena');
+  });
+
+  it('handles a single name, extra spacing and an empty string', () => {
+    expect(formatFirstName('Robin')).toBe('Robin');
+    expect(formatFirstName('  Åsa   Öberg  ')).toBe('Åsa');
+    expect(formatFirstName('')).toBe('');
+    expect(formatFirstName('   ')).toBe('');
   });
 });
 

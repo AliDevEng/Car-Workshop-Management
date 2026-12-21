@@ -46,6 +46,9 @@ test.describe('customers and vehicles (F6)', () => {
     await page.getByLabel('Telefon').fill('070-000 11 22');
     await page.getByRole('button', { name: 'Skapa kund' }).click();
 
+    // Creating returns to the list, newest first, rather than opening the new
+    // customer: registering several in a row is the common case.
+    await page.getByRole('link', { name: customerName }).first().click();
     await expect(page).toHaveURL(/\/admin\/kunder\/.+/);
     await expect(
       page.getByRole('heading', { name: customerName }),
@@ -96,6 +99,7 @@ test.describe('customers and vehicles (F6)', () => {
       await page.getByLabel('Namn').fill(name);
       await page.getByLabel('Telefon').fill('08-11 22 33');
       await page.getByRole('button', { name: 'Skapa kund' }).click();
+      await page.getByRole('link', { name }).first().click();
       await expect(page).toHaveURL(/\/admin\/kunder\/.+/);
     }
 
@@ -115,10 +119,11 @@ test.describe('customers and vehicles (F6)', () => {
     await page.getByRole('textbox', { name: 'Mätarställning' }).fill('1000');
     await page.getByRole('button', { name: 'Spara avläsning' }).click();
     // A regex, not a literal string: Swedish thousands grouping
-    // (`Intl.NumberFormat('sv-SE')`) inserts a non-breaking space.
+    // (`Intl.NumberFormat('sv-SE')`) inserts a non-breaking space. No
+    // decimal: a whole number of mil is printed without one.
     // `.first()`: the value legitimately appears twice — the current-reading
     // summary and the recent-readings list both show it.
-    await expect(page.getByText(/1.000,0 mil/).first()).toBeVisible();
+    await expect(page.getByText(/1.000 mil/).first()).toBeVisible();
 
     await createCustomer(newOwner);
 
@@ -143,10 +148,11 @@ test.describe('customers and vehicles (F6)', () => {
     // The odometer reading recorded under the first owner survives the
     // reassignment — history hangs off the vehicle, not the customer (§6.3).
     // A regex, not a literal string: Swedish thousands grouping
-    // (`Intl.NumberFormat('sv-SE')`) inserts a non-breaking space.
+    // (`Intl.NumberFormat('sv-SE')`) inserts a non-breaking space. No
+    // decimal: a whole number of mil is printed without one.
     // `.first()`: the value legitimately appears twice — the current-reading
     // summary and the recent-readings list both show it.
-    await expect(page.getByText(/1.000,0 mil/).first()).toBeVisible();
+    await expect(page.getByText(/1.000 mil/).first()).toBeVisible();
   });
 
   test('formats phone as entered, flags a non-standard plate, accepts blank optional fields and surfaces server validation errors (F6.6.3)', async ({
@@ -156,11 +162,13 @@ test.describe('customers and vehicles (F6)', () => {
     const stamp = Date.now();
 
     // Phone kept exactly as typed (§8.2) and blank optional fields accepted.
+    const phoneTestName = `E2E Telefontest ${stamp}`;
     await page.goto('/admin/kunder');
     await page.getByRole('button', { name: 'Ny kund' }).click();
-    await page.getByLabel('Namn').fill(`E2E Telefontest ${stamp}`);
+    await page.getByLabel('Namn').fill(phoneTestName);
     await page.getByLabel('Telefon').fill('070-999 88 77');
     await page.getByRole('button', { name: 'Skapa kund' }).click();
+    await page.getByRole('link', { name: phoneTestName }).first().click();
     await expect(page).toHaveURL(/\/admin\/kunder\/.+/);
     await expect(page.getByLabel('Telefon')).toHaveValue('070-999 88 77');
     await expect(page.getByLabel('E-post')).toHaveValue('');

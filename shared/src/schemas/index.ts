@@ -21,6 +21,7 @@ export * from './booking.js';
 export * from './work-order.js';
 export * from './document.js';
 export * from './quote.js';
+export * from './arbetskvitto.js';
 export * from './service-rule.js';
 export * from './service-protocol.js';
 export * from './partner-link.js';

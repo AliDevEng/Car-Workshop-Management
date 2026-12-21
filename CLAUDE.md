@@ -90,7 +90,7 @@ a real bug in a system like this.
 |---|---|
 | Summing VAT from document totals instead of from rounded lines | Sum already-rounded line values. §3.3 |
 | Storing prices as `Float` or `Decimal` | Integer öre. §3.2 |
-| Confusing km and mil | Store km, display mil, convert only in `shared/units.ts` |
+| Confusing km and mil | Store km, display mil, convert only in `shared/units.ts`. The arbetskvitto PDF prints km — a formatting exception (§3.5), not a second conversion |
 | Joining a work order line to the live article for display | Lines snapshot name, price, unit and VAT at insert |
 | `SELECT MAX(number) + 1` for document numbers | Postgres sequence, inside the transaction |
 | Checking for a booking conflict before inserting | An exclusion constraint in the database |
@@ -116,6 +116,7 @@ a real bug in a system like this.
 | Searching customers on the E.164 phone only | Store and index both the normalised and the entered form; normalise the query too |
 | Rate-limiting the public vehicle lookup by IP alone | An HMAC form token is required, and the public daily ceiling is separate from the staff one |
 | Registering a variable font or a `.woff2` in the PDF renderer | Static `.ttf` only; the frontend and the PDF use different files of the same typeface |
+| A large `fontSize` in a PDF style with no `lineHeight` of its own | react-pdf resolves an inherited unitless line height against the font size of the node that *declared* it, so a 20 pt title in a page set to `lineHeight: 1.4` gets a 12.6 pt box and prints through the line below. Declare both together; golden-*text* tests cannot see it |
 | Version-checking work order **line** edits | `version` guards header fields and status only; line writes bump it, the client refetches |
 | Rotating the session id without reissuing the CSRF cookie | Reissue in the same response, or the user is logged in and cannot save |
 | Setting `TZ=Europe/Stockholm` in a container | Containers run UTC; convert explicitly in code |
@@ -123,6 +124,7 @@ a real bug in a system like this.
 | Deriving an update schema as `.partial()` of a create schema with `.default()`s | Zod 4 re-applies the defaults on every PATCH; build update schemas from the bare fields |
 | `Promise.all` over a Prisma transaction client | Sequential; one connection races rather than parallelises (found four times) |
 | A frontend mutation that refreshes only its own queries | Declare every other domain it changes via `lib/api/invalidation.ts` |
+| Adding a document type without adding it to the §5.5 customer export | `customerExportSchema` is the list of everything held about one person. A type missing from it still validates, so nothing fails — the subject-access request is simply answered short (found on B15) |
 
 ## Before you build on an assumption
 

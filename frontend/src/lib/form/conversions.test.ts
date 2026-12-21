@@ -216,7 +216,11 @@ describe('parseMilToKm', () => {
 
   it('formats km back into mil for the input', () => {
     expect(formatKmAsMilInput(12345)).toBe('1234,5');
-    expect(formatKmAsMilInput(10)).toBe('1,0');
+  });
+
+  it('drops the trailing zero on a whole number of mil', () => {
+    expect(formatKmAsMilInput(10)).toBe('1');
+    expect(formatKmAsMilInput(137_000)).toBe('13700');
   });
 
   it("round-trips through shared's conversion only", () => {

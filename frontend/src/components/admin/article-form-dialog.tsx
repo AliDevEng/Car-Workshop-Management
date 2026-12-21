@@ -2,7 +2,6 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { PlusIcon } from 'lucide-react';
-import { useRouter } from 'next/navigation';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import type { z } from 'zod';
@@ -16,7 +15,10 @@ import {
   type CreateArticleInput,
   type Ore,
 } from 'shared';
-import { FormField, type FormFieldControlProps } from '@/components/form/form-field';
+import {
+  FormField,
+  type FormFieldControlProps,
+} from '@/components/form/form-field';
 import { MoneyInput } from '@/components/form/money-input';
 import { QuantityInput } from '@/components/form/quantity-input';
 import { TagInput } from '@/components/form/tag-input';
@@ -77,7 +79,9 @@ function defaultValues(article: Article | undefined): CreateArticleInput {
   return {
     sku: article.sku,
     name: article.name,
-    ...(article.description === null ? {} : { description: article.description }),
+    ...(article.description === null
+      ? {}
+      : { description: article.description }),
     unit: article.unit,
     salesPriceOre: article.salesPriceOre,
     ...(article.purchasePriceOre === null
@@ -110,12 +114,13 @@ export function ArticleFormDialog({
   isAdmin,
   trigger,
 }: {
-  readonly mode: { readonly kind: 'create' } | { readonly kind: 'edit'; readonly article: Article };
+  readonly mode:
+    | { readonly kind: 'create' }
+    | { readonly kind: 'edit'; readonly article: Article };
   readonly isAdmin: boolean;
   readonly trigger?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
-  const router = useRouter();
   const existing = mode.kind === 'edit' ? mode.article : undefined;
   const createArticle = useCreateArticle();
   const updateArticle = useUpdateArticle(existing?.id ?? '');
@@ -141,7 +146,9 @@ export function ArticleFormDialog({
         const created = await createArticle.mutateAsync(input);
         notifySuccess(`${created.name} har lagts till i lagret.`);
         setOpen(false);
-        router.push(`/admin/lager/${created.id}`);
+        // Back to the list, not into the article: the ids are UUIDv7 and the
+        // list is ordered by id descending, so a newly created article is the
+        // top row. Registering a delivery means creating several in a row.
         return;
       }
       const patch = toArticleUpdate(mode.article, input);
@@ -206,195 +213,227 @@ export function ArticleFormDialog({
           }}
         >
           <DialogBody>
-          <FormField control={form.control} name="sku" label="Artikelnummer" required>
-            {({ field, aria }: FormFieldControlProps<ArticleFormValues, 'sku'>) => (
-              <Input {...aria} {...field} />
-            )}
-          </FormField>
+            <FormField
+              control={form.control}
+              name="sku"
+              label="Artikelnummer"
+              required
+            >
+              {({
+                field,
+                aria,
+              }: FormFieldControlProps<ArticleFormValues, 'sku'>) => (
+                <Input {...aria} {...field} />
+              )}
+            </FormField>
 
-          <FormField control={form.control} name="name" label="Namn" required>
-            {({ field, aria }: FormFieldControlProps<ArticleFormValues, 'name'>) => (
-              <Input {...aria} {...field} />
-            )}
-          </FormField>
+            <FormField control={form.control} name="name" label="Namn" required>
+              {({
+                field,
+                aria,
+              }: FormFieldControlProps<ArticleFormValues, 'name'>) => (
+                <Input {...aria} {...field} />
+              )}
+            </FormField>
 
-          <FormField control={form.control} name="description" label="Beskrivning">
-            {({
-              field,
-              aria,
-            }: FormFieldControlProps<ArticleFormValues, 'description'>) => (
-              <Textarea
-                {...aria}
-                value={field.value ?? ''}
-                onChange={field.onChange}
-                onBlur={field.onBlur}
-              />
-            )}
-          </FormField>
+            <FormField
+              control={form.control}
+              name="description"
+              label="Beskrivning"
+            >
+              {({
+                field,
+                aria,
+              }: FormFieldControlProps<ArticleFormValues, 'description'>) => (
+                <Textarea
+                  {...aria}
+                  value={field.value ?? ''}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                />
+              )}
+            </FormField>
 
-          <FormField control={form.control} name="unit" label="Enhet" required>
-            {({ field, aria }: FormFieldControlProps<ArticleFormValues, 'unit'>) => (
-              <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger {...aria} className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {UNITS.map((unit) => (
-                    <SelectItem key={unit} value={unit}>
-                      {UNIT_LABELS[unit]}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-          </FormField>
+            <FormField
+              control={form.control}
+              name="unit"
+              label="Enhet"
+              required
+            >
+              {({
+                field,
+                aria,
+              }: FormFieldControlProps<ArticleFormValues, 'unit'>) => (
+                <Select value={field.value} onValueChange={field.onChange}>
+                  <SelectTrigger {...aria} className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {UNITS.map((unit) => (
+                      <SelectItem key={unit} value={unit}>
+                        {UNIT_LABELS[unit]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            </FormField>
 
-          <FormField
-            control={form.control}
-            name="salesPriceOre"
-            label="Försäljningspris (exkl. moms)"
-            required
-            {...priceFieldDescriptionProp}
-          >
-            {({
-              field,
-              aria,
-            }: FormFieldControlProps<ArticleFormValues, 'salesPriceOre'>) => (
-              <MoneyInput
-                {...aria}
-                value={ore(field.value)}
-                onChange={(value: Ore | null) => {
-                  // Never written as `null`: the field is required, and
-                  // `RecordOdometerReadingDialog` sets the same precedent for
-                  // a required conversion input — a momentarily empty field
-                  // falls back to a concrete default rather than a value the
-                  // schema (a plain `number`, not `number | null`) would
-                  // reject with a generic, unlocalised Zod message on top of
-                  // `ConvertingInput`'s own Swedish one.
-                  field.onChange(value ?? ore(0));
-                }}
-                onBlur={field.onBlur}
-                disabled={priceFieldsDisabled}
-              />
-            )}
-          </FormField>
+            <FormField
+              control={form.control}
+              name="salesPriceOre"
+              label="Försäljningspris (exkl. moms)"
+              required
+              {...priceFieldDescriptionProp}
+            >
+              {({
+                field,
+                aria,
+              }: FormFieldControlProps<ArticleFormValues, 'salesPriceOre'>) => (
+                <MoneyInput
+                  {...aria}
+                  value={ore(field.value)}
+                  onChange={(value: Ore | null) => {
+                    // Never written as `null`: the field is required, and
+                    // `RecordOdometerReadingDialog` sets the same precedent for
+                    // a required conversion input — a momentarily empty field
+                    // falls back to a concrete default rather than a value the
+                    // schema (a plain `number`, not `number | null`) would
+                    // reject with a generic, unlocalised Zod message on top of
+                    // `ConvertingInput`'s own Swedish one.
+                    field.onChange(value ?? ore(0));
+                  }}
+                  onBlur={field.onBlur}
+                  disabled={priceFieldsDisabled}
+                />
+              )}
+            </FormField>
 
-          <FormField
-            control={form.control}
-            name="purchasePriceOre"
-            label="Inköpspris (exkl. moms)"
-            {...priceFieldDescriptionProp}
-          >
-            {({
-              field,
-              aria,
-            }: FormFieldControlProps<ArticleFormValues, 'purchasePriceOre'>) => (
-              <MoneyInput
-                {...aria}
-                value={field.value === undefined ? null : ore(field.value)}
-                onChange={(value: Ore | null) => {
-                  // `undefined`, not `null`: the schema field is optional
-                  // (`Ore | undefined`), and `null` is a different value that
-                  // `.optional()` does not accept — a cleared field must
-                  // become "not set", not a value the resolver rejects.
-                  field.onChange(value ?? undefined);
-                }}
-                onBlur={field.onBlur}
-                optional
-                disabled={priceFieldsDisabled}
-              />
-            )}
-          </FormField>
+            <FormField
+              control={form.control}
+              name="purchasePriceOre"
+              label="Inköpspris (exkl. moms)"
+              {...priceFieldDescriptionProp}
+            >
+              {({
+                field,
+                aria,
+              }: FormFieldControlProps<
+                ArticleFormValues,
+                'purchasePriceOre'
+              >) => (
+                <MoneyInput
+                  {...aria}
+                  value={field.value === undefined ? null : ore(field.value)}
+                  onChange={(value: Ore | null) => {
+                    // `undefined`, not `null`: the schema field is optional
+                    // (`Ore | undefined`), and `null` is a different value that
+                    // `.optional()` does not accept — a cleared field must
+                    // become "not set", not a value the resolver rejects.
+                    field.onChange(value ?? undefined);
+                  }}
+                  onBlur={field.onBlur}
+                  optional
+                  disabled={priceFieldsDisabled}
+                />
+              )}
+            </FormField>
 
-          <FormField
-            control={form.control}
-            name="vatRateBps"
-            label="Momssats"
-            required
-            {...vatFieldDescriptionProp}
-          >
-            {({
-              field,
-              aria,
-            }: FormFieldControlProps<ArticleFormValues, 'vatRateBps'>) => (
-              <Select
-                value={String(field.value)}
-                onValueChange={(next: string) => {
-                  field.onChange(Number(next));
-                }}
-                disabled={priceFieldsDisabled}
-              >
-                <SelectTrigger {...aria} className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {VAT_RATE_OPTIONS.map((bps) => (
-                    <SelectItem key={bps} value={String(bps)}>
-                      {vatRateLabel(bps)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-          </FormField>
+            <FormField
+              control={form.control}
+              name="vatRateBps"
+              label="Momssats"
+              required
+              {...vatFieldDescriptionProp}
+            >
+              {({
+                field,
+                aria,
+              }: FormFieldControlProps<ArticleFormValues, 'vatRateBps'>) => (
+                <Select
+                  value={String(field.value)}
+                  onValueChange={(next: string) => {
+                    field.onChange(Number(next));
+                  }}
+                  disabled={priceFieldsDisabled}
+                >
+                  <SelectTrigger {...aria} className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {VAT_RATE_OPTIONS.map((bps) => (
+                      <SelectItem key={bps} value={String(bps)}>
+                        {vatRateLabel(bps)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            </FormField>
 
-          <FormField
-            control={form.control}
-            name="minimumQuantity"
-            label="Minsta saldo"
-            required
-          >
-            {({
-              field,
-              aria,
-            }: FormFieldControlProps<ArticleFormValues, 'minimumQuantity'>) => (
-              <QuantityInput
-                {...aria}
-                value={field.value ?? null}
-                onChange={(value: string | null) => {
-                  field.onChange(value ?? '0');
-                }}
-                onBlur={field.onBlur}
-                unit={selectedUnit}
-              />
-            )}
-          </FormField>
+            <FormField
+              control={form.control}
+              name="minimumQuantity"
+              label="Minsta saldo"
+              required
+            >
+              {({
+                field,
+                aria,
+              }: FormFieldControlProps<
+                ArticleFormValues,
+                'minimumQuantity'
+              >) => (
+                <QuantityInput
+                  {...aria}
+                  value={field.value ?? null}
+                  onChange={(value: string | null) => {
+                    field.onChange(value ?? '0');
+                  }}
+                  onBlur={field.onBlur}
+                  unit={selectedUnit}
+                />
+              )}
+            </FormField>
 
-          <FormField control={form.control} name="location" label="Hyllplats">
-            {({ field, aria }: FormFieldControlProps<ArticleFormValues, 'location'>) => (
-              <Input
-                {...aria}
-                value={field.value ?? ''}
-                onChange={(event) => {
-                  // Emptied means "no shelf", not an empty string the
-                  // schema's `min(1)` would reject before the save is sent.
-                  const next = event.target.value;
-                  field.onChange(next.trim() === '' ? undefined : next);
-                }}
-                onBlur={field.onBlur}
-              />
-            )}
-          </FormField>
+            <FormField control={form.control} name="location" label="Hyllplats">
+              {({
+                field,
+                aria,
+              }: FormFieldControlProps<ArticleFormValues, 'location'>) => (
+                <Input
+                  {...aria}
+                  value={field.value ?? ''}
+                  onChange={(event) => {
+                    // Emptied means "no shelf", not an empty string the
+                    // schema's `min(1)` would reject before the save is sent.
+                    const next = event.target.value;
+                    field.onChange(next.trim() === '' ? undefined : next);
+                  }}
+                  onBlur={field.onBlur}
+                />
+              )}
+            </FormField>
 
-          <FormField
-            control={form.control}
-            name="oeNumbers"
-            label="OE-nummer"
-            description="Tryck Enter eller komma för att lägga till."
-          >
-            {({
-              field,
-              aria,
-            }: FormFieldControlProps<ArticleFormValues, 'oeNumbers'>) => (
-              <TagInput
-                {...aria}
-                value={field.value ?? []}
-                onChange={field.onChange}
-                onBlur={field.onBlur}
-                placeholder="T.ex. 1K0615301AA"
-              />
-            )}
-          </FormField>
+            <FormField
+              control={form.control}
+              name="oeNumbers"
+              label="OE-nummer"
+              description="Tryck Enter eller komma för att lägga till."
+            >
+              {({
+                field,
+                aria,
+              }: FormFieldControlProps<ArticleFormValues, 'oeNumbers'>) => (
+                <TagInput
+                  {...aria}
+                  value={field.value ?? []}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  placeholder="T.ex. 1K0615301AA"
+                />
+              )}
+            </FormField>
           </DialogBody>
 
           <DialogFooter>

@@ -227,7 +227,7 @@ async function createServiceProtocolInTransaction(
 ): Promise<ServiceProtocolResponse> {
   const workOrder = await tx.workOrder.findUnique({
     where: { id: workOrderId },
-    select: { id: true, status: true },
+    select: { id: true, status: true, assignedUserId: true },
   });
   if (workOrder === null) {
     throw new NotFoundError(WORK_ORDER_NOT_FOUND);
@@ -260,9 +260,15 @@ async function createServiceProtocolInTransaction(
       revision: await nextRevision(tx, workOrder.id),
       ...(supersedesProtocolId === undefined ? {} : { supersedesProtocolId }),
       performedAt:
-        input.performedAt === undefined ? new Date() : new Date(input.performedAt),
+        input.performedAt === undefined
+          ? new Date()
+          : new Date(input.performedAt),
       odometerKm: input.odometerKm,
-      performedByUserId: actorId,
+      // The work order's assigned mechanic, falling back to the actor when
+      // the order names nobody (decision log 2026-12-21). The protocol is
+      // signed by whoever did the work, not by whoever typed it in — the
+      // arbetskvitto resolves this the same way, from the same field.
+      performedByUserId: workOrder.assignedUserId ?? actorId,
       checklistTemplateId: template.id,
       checklistJson: checklist,
       nextServiceDueKm: input.nextServiceDueKm ?? null,

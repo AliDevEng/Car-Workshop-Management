@@ -48,6 +48,11 @@ function actionLabel(from: WorkOrderStatus, to: WorkOrderStatus): string {
  * entirely below. Returning `undefined` (from `COMPLETED`, where every move
  * is a correction rather than progress) leaves the screen with no primary
  * action, which is the honest answer.
+ *
+ * A draft's next step is **completion** (decision log 2026-12-21). The
+ * workshop writes the order up once the job is done, so "Påbörja arbetet" was
+ * a click that recorded something untrue before the one that recorded the
+ * truth.
  */
 function forwardTransition(
   from: WorkOrderStatus,
@@ -57,9 +62,11 @@ function forwardTransition(
     return undefined;
   }
   const preference: readonly WorkOrderStatus[] =
-    from === 'IN_PROGRESS'
-      ? ['READY_FOR_PICKUP', 'COMPLETED', 'AWAITING_PARTS']
-      : ['IN_PROGRESS', 'READY_FOR_PICKUP', 'COMPLETED'];
+    from === 'DRAFT'
+      ? ['COMPLETED']
+      : from === 'IN_PROGRESS'
+        ? ['READY_FOR_PICKUP', 'COMPLETED', 'AWAITING_PARTS']
+        : ['IN_PROGRESS', 'READY_FOR_PICKUP', 'COMPLETED'];
   return preference.find((status) => transitions.includes(status));
 }
 
@@ -139,9 +146,16 @@ export function WorkOrderStatusControl({
   const transitions = allowedTransitions(workOrder.status);
   const forward = forwardTransition(workOrder.status, transitions);
   const canCancel = transitions.includes('CANCELLED');
-  const others = transitions.filter(
-    (status) => status !== forward && status !== 'CANCELLED',
-  );
+  // A draft offers completion and nothing else: `IN_PROGRESS` stays legal in
+  // the state machine — it is the only route to the waiting statuses — but it
+  // is reached from a reopened order, not from a button a mechanic has to get
+  // past to write up a finished job (decision log 2026-12-21).
+  const others =
+    workOrder.status === 'DRAFT'
+      ? []
+      : transitions.filter(
+          (status) => status !== forward && status !== 'CANCELLED',
+        );
 
   return (
     <div className="flex flex-wrap items-center gap-2">

@@ -50,7 +50,7 @@ export function goldenQuotePayload(
   overrides: Partial<QuotePayload> = {},
 ): QuotePayload {
   return quotePayloadSchema.parse({
-    payloadVersion: 1,
+    payloadVersion: 2,
     documentType: 'QUOTE',
     generatedAt: '2026-09-10T08:00:00.000Z',
     number: 'OF-2026-0001',
@@ -91,6 +91,7 @@ export function goldenQuotePayload(
         quantity: '2',
         unit: 'HOUR',
         unitPriceOre: 89_500,
+        discountOre: 0,
         vatRateBps: 2500,
         totals: { netOre: 179_000, vatOre: 44_750, grossOre: 223_750 },
       },
@@ -101,6 +102,7 @@ export function goldenQuotePayload(
         quantity: '4.25',
         unit: 'LITRE',
         unitPriceOre: 12_999,
+        discountOre: 0,
         vatRateBps: 2500,
         totals: { netOre: 55_246, vatOre: 13_812, grossOre: 69_058 },
       },
@@ -111,6 +113,7 @@ export function goldenQuotePayload(
         quantity: '1',
         unit: 'PIECE',
         unitPriceOre: 4500,
+        discountOre: 0,
         vatRateBps: 600,
         totals: { netOre: 4500, vatOre: 270, grossOre: 4770 },
       },

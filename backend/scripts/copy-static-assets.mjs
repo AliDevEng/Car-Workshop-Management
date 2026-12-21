@@ -19,6 +19,7 @@ import { fileURLToPath } from 'node:url';
 
 const copies = [
   ['../src/pdf/fonts', '../dist/pdf/fonts'],
+  ['../src/pdf/assets', '../dist/pdf/assets'],
   [
     '../src/integrations/vehicle-data/fixtures',
     '../dist/integrations/vehicle-data/fixtures',

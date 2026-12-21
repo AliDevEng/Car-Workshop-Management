@@ -39,7 +39,14 @@ export function parseMilToKm(input: string): ParseResult<number> {
   return ok(km);
 }
 
-/** `12345` km → `1234,5` for the input. */
+/**
+ * `12345` km → `1234,5`, and `137000` km → `13700`, for the input.
+ *
+ * The trailing `,0` is dropped: `kmToMil` always returns one decimal, which
+ * put a comma and a zero into every whole-mil reading anyone typed. Only the
+ * *display* changes — the conversion is still `shared/units.ts`'s, and a
+ * reading with a real tenth keeps it, since a tenth of a mil is a kilometre.
+ */
 export function formatKmAsMilInput(km: number): string {
-  return kmToMil(km).replace('.', ',');
+  return kmToMil(km).replace(/\.0$/, '').replace('.', ',');
 }

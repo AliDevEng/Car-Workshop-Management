@@ -37,6 +37,8 @@ async function createCompletedWorkOrder(
   await page.getByLabel('Namn').fill(customerName);
   await page.getByLabel('Telefon').fill('070-555 22 33');
   await page.getByRole('button', { name: 'Skapa kund' }).click();
+  // Creating returns to the list; the new customer is its top row.
+  await page.getByRole('link', { name: customerName }).first().click();
   await expect(page).toHaveURL(/\/admin\/kunder\/.+/);
 
   await page.getByRole('button', { name: 'Lägg till fordon' }).click();
@@ -66,16 +68,17 @@ async function createCompletedWorkOrder(
   await page.getByRole('option', { name: 'Arbete' }).click();
   await page.getByRole('dialog').getByLabel('Beskrivning').fill('Service');
   await page.getByRole('dialog').getByLabel('Antal').fill('1');
-  await page.getByRole('dialog').getByLabel('Á-pris (exkl. moms)').fill('800');
+  // Entered including VAT; 1 000 kr including 25 % is the 800 kr excluding
+  // VAT this fixture's later assertions are written against.
+  await page.getByRole('dialog').getByLabel('Á-pris (inkl. moms)').fill('1000');
   await page
     .getByRole('dialog')
     .getByRole('button', { name: 'Lägg till rad' })
     .click();
   await expect(page.getByText('Raden är tillagd.')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Påbörja arbetet' }).click();
-  await expect(page.getByText('Status ändrad till Pågår.')).toBeVisible();
-
+  // Straight from `DRAFT` to `COMPLETED` (decision log 2026-12-21) — there is
+  // no "Påbörja arbetet" step on a draft any more.
   await page
     .getByRole('button', { name: 'Slutför arbetsorder' })
     .first()

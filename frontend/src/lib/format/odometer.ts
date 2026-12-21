@@ -1,7 +1,11 @@
 import { kmToMil } from 'shared';
 
 const mileageFormatter = new Intl.NumberFormat('sv-SE', {
-  minimumFractionDigits: 1,
+  // No forced decimal: a reading is a round number of mil far more often than
+  // not, and "13 700,0" is a trailing zero on every odometer in the system.
+  // The decimal is still shown when there is one — one tenth of a mil is one
+  // kilometre, which is the resolution the column stores.
+  minimumFractionDigits: 0,
   maximumFractionDigits: 1,
 });
 

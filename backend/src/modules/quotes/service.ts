@@ -239,6 +239,7 @@ const WORK_ORDER_FOR_QUOTE_SELECT = {
       quantity: true,
       unit: true,
       unitPriceOre: true,
+      discountOre: true,
       vatRateBps: true,
     },
     orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
@@ -290,6 +291,7 @@ function freezeTotals(lines: WorkOrderForQuote['lines']): {
       unitPriceOre: ore(line.unitPriceOre),
       quantity: parseDecimal(toDecimalString(line.quantity)),
       vatRateBps: line.vatRateBps,
+      discountOre: ore(line.discountOre),
     })),
   );
 
@@ -379,6 +381,7 @@ async function createQuoteInTransaction(
           quantity: line.quantity,
           unit: line.unit,
           unitPriceOre: line.unitPriceOre,
+          discountOre: line.discountOre,
           vatRateBps: line.vatRateBps,
         })),
       },

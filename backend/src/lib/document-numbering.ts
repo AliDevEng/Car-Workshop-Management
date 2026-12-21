@@ -21,6 +21,7 @@ export const DOCUMENT_NUMBER_PREFIXES = {
   WORK_ORDER: 'AO',
   QUOTE: 'OF',
   SERVICE_PROTOCOL: 'SP',
+  WORK_RECEIPT: 'AK',
 } as const;
 
 export type DocumentNumberPrefix =

@@ -42,9 +42,9 @@ export const PRIVACY_POLICY: PrivacyPolicy = privacyPolicySchema.parse({
       body:
         'Du kan begära att dina uppgifter anonymiseras. Eftersom ' +
         'bokföringslagen kräver att vi behåller ekonomiska underlag i sju år ' +
-        'raderar vi inte dina tidigare uppdrag, offerter och protokoll — vi ' +
-        'tar i stället bort namn, telefonnummer, e-postadress och adress från ' +
-        'kunduppgiften.',
+        'raderar vi inte dina tidigare uppdrag, offerter, arbetskvitton och ' +
+        'protokoll — vi tar i stället bort namn, telefonnummer, e-postadress ' +
+        'och adress från kunduppgiften.',
     },
     {
       heading: 'Fordonsuppgifter',

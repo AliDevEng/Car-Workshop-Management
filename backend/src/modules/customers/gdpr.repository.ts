@@ -9,6 +9,10 @@ import {
   toQuoteDetailDto,
 } from '../quotes/repository.js';
 import {
+  WORK_RECEIPT_DETAIL_SELECT,
+  toWorkReceiptDetailDto,
+} from '../work-receipts/repository.js';
+import {
   SERVICE_PROTOCOL_DETAIL_SELECT,
   toServiceProtocolDetailDto,
 } from '../service-protocols/repository.js';
@@ -50,6 +54,7 @@ export async function gatherCustomerExport(
     bookingRecords,
     workOrderRecords,
     quoteRecords,
+    workReceiptRecords,
     serviceProtocolRecords,
   ] = await Promise.all([
     db.vehicle.findMany({ where: { customerId }, select: VEHICLE_SELECT }),
@@ -66,6 +71,11 @@ export async function gatherCustomerExport(
     db.quote.findMany({
       where: { workOrder: { customerId } },
       select: QUOTE_DETAIL_SELECT,
+      orderBy: { createdAt: 'desc' },
+    }),
+    db.workReceipt.findMany({
+      where: { workOrder: { customerId } },
+      select: WORK_RECEIPT_DETAIL_SELECT,
       orderBy: { createdAt: 'desc' },
     }),
     db.serviceProtocol.findMany({
@@ -92,6 +102,7 @@ export async function gatherCustomerExport(
     bookings: bookingRecords.map(toBookingWithRelationsDto),
     workOrders: workOrderRecords.map(toWorkOrderDetailDto),
     quotes: quoteRecords.map(toQuoteDetailDto),
+    workReceipts: workReceiptRecords.map(toWorkReceiptDetailDto),
     serviceProtocols: serviceProtocolRecords.map(toServiceProtocolDetailDto),
   };
 }

@@ -13,12 +13,16 @@ import {
   type CreateVehicleInput,
   type Vehicle,
 } from 'shared';
-import { FormField, type FormFieldControlProps } from '@/components/form/form-field';
+import {
+  FormField,
+  type FormFieldControlProps,
+} from '@/components/form/form-field';
 import { RegNrInput } from '@/components/form/reg-nr-input';
 import { notifyError, notifySuccess } from '@/components/admin/notify';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -106,8 +110,7 @@ export function CreateVehicleDialog({
       );
       if (result.data === null) {
         setLookupState({
-          kind:
-            result.source === 'UNAVAILABLE' ? 'unavailable' : 'not-found',
+          kind: result.source === 'UNAVAILABLE' ? 'unavailable' : 'not-found',
         });
         return;
       }
@@ -180,79 +183,100 @@ export function CreateVehicleDialog({
         </DialogHeader>
 
         <form
-          className="flex flex-col gap-4"
+          className="flex min-h-0 flex-1 flex-col gap-4"
           onSubmit={(event) => {
             void form.handleSubmit(submit)(event);
           }}
         >
-          <FormField
-            control={form.control}
-            name="registrationNumber"
-            label="Registreringsnummer"
-            required
-          >
-            {({
-              field,
-              aria,
-            }: FormFieldControlProps<CreateVehicleInput, 'registrationNumber'>) => (
-              <RegNrInput
-                {...aria}
-                value={field.value}
-                onChange={(value: string) => {
-                  field.onChange(value);
-                  setLookupState({ kind: 'idle' });
-                }}
-                onBlur={field.onBlur}
-              />
-            )}
-          </FormField>
-
-          {/*
-           * F8.7.1 — never triggered automatically from typing a plate
-           * (§7.1): a human presses this, exactly once per lookup.
-           */}
-          <div className="flex flex-col gap-1.5">
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              className="self-start"
-              disabled={!canLookUp || lookupState.kind === 'loading'}
-              onClick={() => {
-                void lookUp();
-              }}
+          <DialogBody>
+            <FormField
+              control={form.control}
+              name="registrationNumber"
+              label="Registreringsnummer"
+              required
             >
-              {lookupState.kind === 'loading' ? (
-                <Loader2Icon aria-hidden="true" className="animate-spin" />
-              ) : (
-                <SearchIcon aria-hidden="true" />
+              {({
+                field,
+                aria,
+              }: FormFieldControlProps<
+                CreateVehicleInput,
+                'registrationNumber'
+              >) => (
+                <RegNrInput
+                  {...aria}
+                  value={field.value}
+                  onChange={(value: string) => {
+                    field.onChange(value);
+                    setLookupState({ kind: 'idle' });
+                  }}
+                  onBlur={field.onBlur}
+                />
               )}
-              Hämta biluppgifter
-            </Button>
-            {lookupState.kind === 'not-found' ? (
-              <p className="text-sm text-muted-foreground">
-                Ingen bil hittades med det registreringsnumret.
-              </p>
-            ) : null}
-            {lookupState.kind === 'unavailable' ? (
-              <p className="text-sm text-muted-foreground">
-                Biluppgifterna är tillfälligt otillgängliga. Fyll i uppgifterna
-                manuellt.
-              </p>
-            ) : null}
-          </div>
+            </FormField>
 
-          <FormField control={form.control} name="make" label="Märke" required>
-            {({ field, aria }: FormFieldControlProps<CreateVehicleInput, 'make'>) => (
-              <Input {...aria} {...field} />
-            )}
-          </FormField>
+            {/*
+             * F8.7.1 — never triggered automatically from typing a plate
+             * (§7.1): a human presses this, exactly once per lookup.
+             */}
+            <div className="flex flex-col gap-1.5">
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                className="self-start"
+                disabled={!canLookUp || lookupState.kind === 'loading'}
+                onClick={() => {
+                  void lookUp();
+                }}
+              >
+                {lookupState.kind === 'loading' ? (
+                  <Loader2Icon aria-hidden="true" className="animate-spin" />
+                ) : (
+                  <SearchIcon aria-hidden="true" />
+                )}
+                Hämta biluppgifter
+              </Button>
+              {lookupState.kind === 'not-found' ? (
+                <p className="text-sm text-muted-foreground">
+                  Ingen bil hittades med det registreringsnumret.
+                </p>
+              ) : null}
+              {lookupState.kind === 'unavailable' ? (
+                <p className="text-sm text-muted-foreground">
+                  Biluppgifterna är tillfälligt otillgängliga. Fyll i
+                  uppgifterna manuellt.
+                </p>
+              ) : null}
+            </div>
 
-          <FormField control={form.control} name="model" label="Modell" required>
-            {({ field, aria }: FormFieldControlProps<CreateVehicleInput, 'model'>) => (
-              <Input {...aria} {...field} />
-            )}
-          </FormField>
+            <FormField
+              control={form.control}
+              name="make"
+              label="Märke"
+              required
+            >
+              {({
+                field,
+                aria,
+              }: FormFieldControlProps<CreateVehicleInput, 'make'>) => (
+                <Input {...aria} {...field} />
+              )}
+            </FormField>
+
+            <FormField
+              control={form.control}
+              name="model"
+              label="Modell"
+              required
+            >
+              {({
+                field,
+                aria,
+              }: FormFieldControlProps<CreateVehicleInput, 'model'>) => (
+                <Input {...aria} {...field} />
+              )}
+            </FormField>
+          </DialogBody>
 
           <DialogFooter>
             <Button

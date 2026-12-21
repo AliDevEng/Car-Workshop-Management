@@ -94,6 +94,41 @@ export function formatOdometerMil(km: number): string {
 }
 
 /**
+ * Kilometres, printed as kilometres (§3.5, amended 2026-12-21).
+ *
+ * §3.5's display rule is *mil*, and it still is on every screen and on the
+ * serviceprotokoll. The arbetskvitto is the document handed to a customer who
+ * reads their own instrument cluster, and a cluster shows km — so the owner
+ * asked for km there, and §3.5 was amended to name the exception rather than
+ * leave the document contradicting the rule (decision log, 2026-12-21).
+ *
+ * Note what this function does **not** do: it converts nothing. The value is
+ * already kilometres, which is why this is a formatter and not a second
+ * conversion site — `shared/units.ts` remains the only place km and mil meet.
+ */
+export function formatOdometerKm(km: number): string {
+  return `${groupDigits(String(km))} km`;
+}
+
+/**
+ * `Mohammed Rezai` → `Mohammed`.
+ *
+ * The mechanic is named on the customer's copy by first name only, which is
+ * how the workshop introduces them in person (owner's decision, 2026-12-21).
+ * The payload keeps the full name — it is the record of who performed the work
+ * (§4.2 `performedByUserId`) — and this shortens it for print, so that
+ * reconstructing a three-year-old document does not depend on a name that was
+ * stored half-anonymised.
+ *
+ * A name is split on whitespace rather than cleverly: `Anna-Lena Ek` keeps its
+ * hyphen, and a single-word name is returned whole.
+ */
+export function formatFirstName(name: string): string {
+  const [first] = name.trim().split(/\s+/);
+  return first ?? '';
+}
+
+/**
  * `2026-09-10`. Swedish convention is already ISO order, which is convenient:
  * a document date needs no locale data at all, and therefore cannot drift with
  * one.

@@ -242,13 +242,34 @@ to a customer. Integers make the arithmetic exact.
 - VAT rate is stored **per line**, in basis points: `2500` = 25 %.
   Standard Swedish rate is 25 %; storing it per line means a future change of
   rate does not rewrite history.
-- Prices entered by staff are **excluding VAT** (`unitPriceOre`).
+- **Stored** prices are excluding VAT, in integer öre (`unitPriceOre`,
+  `discountOre`). On a **work order line** staff *enter* them including VAT —
+  the figure the customer pays — and the conversion happens in exactly one
+  place, `shared/money.ts`:
+
+```
+oreExclVat = round(oreInclVat × 10000 / (10000 + vatRateBps)) // half away from zero
+```
+
+  *Changed 2026-12-21 (decision log).* The conversion loses at most one öre and
+  is not always reversible: 7 öre including 25 % VAT stores 6, which reads back
+  as 8. The editor therefore prints the **stored** value's own including-VAT
+  figure beneath the field — what the document will say, not what was typed —
+  so the öre is visible rather than discovered on a printed receipt. Nothing
+  else moves: the article catalogue, every API payload, every stored total and
+  every document are excluding VAT as before, and §3.3's line calculation below
+  is unchanged.
+- A line may carry a **discount in integer öre** (`discountOre`, `≥ 0`),
+  subtracted from the line's own subtotal before VAT. It is optional; an omitted
+  discount is `0`. A discount larger than the line subtotal is refused at the API
+  boundary with a Swedish field error — it is never clamped silently.
 - Line calculation, in this exact order:
 
 ```
-lineNetOre   = round(unitPriceOre × quantity)          // half away from zero
-lineVatOre   = round(lineNetOre × vatRateBps / 10000)  // half away from zero
-lineGrossOre = lineNetOre + lineVatOre
+lineSubtotalOre = round(unitPriceOre × quantity)        // half away from zero
+lineNetOre      = lineSubtotalOre − discountOre          // integer öre, no rounding
+lineVatOre      = round(lineNetOre × vatRateBps / 10000) // half away from zero
+lineGrossOre    = lineNetOre + lineVatOre
 ```
 
 - Document totals are the **sum of already-rounded line values**. Never
@@ -286,6 +307,25 @@ they meant 120 000, and the service engine will silently recommend nothing.
 - `shared/units.ts`: `kmToMil(km): string` and `milToKm(mil): number`
 - Every UI input is labelled `mil` and converts on submit. There is no other
   conversion anywhere in the codebase.
+- **One display exception, and it converts nothing: the arbetskvitto (§6.7a)
+  prints kilometres.** *Added 2026-12-21 (decision log).* That document is read
+  by the car's owner against their own instrument cluster, which shows km, so a
+  reading in *mil* is one the reader has to convert. Everything else — every
+  screen, and the serviceprotokoll — still displays mil. This is a formatting
+  choice on one printed surface (`backend/src/pdf/format.ts`'s
+  `formatOdometerKm`), **not** a second conversion site: the value is already
+  kilometres, and `shared/units.ts` remains the only place km and mil meet. The
+  rule that survives unchanged is the one that matters: the stored number is
+  always km.
+- **No trailing decimal on a whole number of mil.** *Added 2026-12-21 (decision
+  log).* `kmToMil` always returns one decimal, which is right — a tenth of a
+  mil is a kilometre, the resolution the column stores — but it put a `,0` on
+  every reading anyone typed, since readings are whole mil far more often than
+  not. The admin screens drop that trailing zero and keep a real decimal
+  (`13 700 mil`, `1 234,5 mil`): `frontend/src/lib/format/odometer.ts` for
+  display and `frontend/src/lib/form/odometer-input.ts` for the input. A
+  display rule, like the km exception above — `shared/units.ts` is untouched
+  and the two PDF surfaces keep their own formatters.
 - Validation: `1..2_000_000` km. A reading lower than the vehicle's previous
   highest reading is not rejected (clusters get replaced, imports happen) but is
   **flagged** on the work order for a human to confirm.
@@ -371,7 +411,8 @@ Customer ──▶ Vehicle ──▶ VehicleDataSnapshot
                                           │                              ▼
                                           │                        StockMovement
                                           ├──▶ Quote ──▶ Document (PDF)
-                                          └──▶ ServiceProtocol ──▶ Document (PDF)
+                                          ├──▶ ServiceProtocol ──▶ Document (PDF)
+                                          └──▶ WorkReceipt ──▶ Document (PDF)
 
 VehicleMake ──▶ VehicleModel        (reference data; no FK from Vehicle — §6.2)
 ```
@@ -465,8 +506,13 @@ over the API.
 
 **WorkOrderLine** — `workOrderId`, `sortOrder`, `type` (`LABOUR` | `PART` |
 `FEE`), `articleId?`, `description` (snapshot), `quantity` (Decimal),
-`unit`, `unitPriceOre` (snapshot), `vatRateBps` (snapshot), `stockDeducted`
-(Boolean).
+`unit`, `unitPriceOre` (snapshot), `discountOre` (Int öre, default 0),
+`vatRateBps` (snapshot), `stockDeducted` (Boolean).
+
+`discountOre` is a per-line discount in whole öre (§3.3), deducted from the
+line's subtotal before VAT. It lives here, on the line, so the order's own
+totals, any quote and the arbetskvitto (§6.7a) all derive from the one
+`calculateLine`.
 
 **Lines snapshot the article's name, price, unit and VAT rate at the moment they
 are added.** They do not join to the live article for display. If oil goes up
@@ -497,8 +543,36 @@ sentence. `checklistTemplateId` is traceability only, mirroring
 referenced (§6.7). `notes` holds this section's "free-text notes", which the
 original field list had nowhere for.
 
-**Document** — `type` (`QUOTE` | `SERVICE_PROTOCOL`), `number`, `filePath`,
-`fileHashSha256`, `sizeBytes`, `payloadJson`, `generatedAt`, `generatedByUserId`.
+**WorkReceipt** (*arbetskvitto*) — `workOrderId`, `number?`, `revision`,
+`supersedesWorkReceiptId?`, `status` (`DRAFT` | `FINALISED`), snapshotted priced
+lines (each with `discountOre`), `netOre`, `vatOre`, `grossOre`, `roundingOre`,
+`performedOn` (`date`), `odometerKm`, `otherInfo?`, `nextServiceDueKm?`,
+`nextServiceDueDate?`, `performedByUserId`, `documentId?`, `finalisedAt?`.
+
+*`performedOn` and `odometerKm` added 2026-12-21 (decision log).* The date is
+**chosen by the person issuing the receipt** and defaults to today, because a
+job finished on Friday is often written up on Monday and the document has to say
+Friday. It is a `date` and not a `timestamptz` for the reason §3.6 gives: a
+receipt states a day, and an instant sliced to a day states it in UTC — the
+previous day, for every job finished after 23:00 Swedish winter time. A date in
+the future is refused, for the reason §3.5 gives about a reading dated 2031;
+back-dating is the whole point and is not otherwise bounded.
+`odometerKm` is **required** — the
+receipt doubles as the service record the next workshop reads the mileage off
+(§6.7a) — and is printed in km (§3.5).
+
+The combined, priced document handed to the customer after completion (§6.7a).
+It is the priced counterpart of the money-free `ServiceProtocol`, and it follows
+the same two-step shape as a `Quote`: created as a `DRAFT` from a `COMPLETED`
+work order's current lines (snapshotted, §4.2's rule), then finalised — which
+spends the §4.4 `AK-` number, renders the PDF, writes the `Document` and makes
+the record immutable. A correction is a new revision pointing back at the one it
+replaces, exactly as §6.7 requires of a protocol. It records **no payment**: it
+is not a kassaregister receipt (§1.4), and nothing about it claims to be.
+
+**Document** — `type` (`QUOTE` | `SERVICE_PROTOCOL` | `WORK_RECEIPT`), `number`,
+`filePath`, `fileHashSha256`, `sizeBytes`, `payloadJson`, `generatedAt`,
+`generatedByUserId`.
 
 `payloadJson` stores the exact data the PDF was rendered from, so that three
 years later the document's content can be reconstructed and explained even if
@@ -565,8 +639,9 @@ vehicles, articles and work orders use `isActive` / status transitions. Only
 
 ### 4.4 Document numbering
 
-Format: `AO-2026-0001`, `OF-2026-0001`, `SP-2026-0001` (arbetsorder, offert,
-serviceprotokoll), resetting each calendar year.
+Format: `AO-2026-0001`, `OF-2026-0001`, `SP-2026-0001`, `AK-2026-0001`
+(arbetsorder, offert, serviceprotokoll, arbetskvitto), resetting each calendar
+year.
 
 Generated by a Postgres sequence per type per year inside the creating
 transaction — **not** by `SELECT MAX(number) + 1`, which produces duplicates the
@@ -665,9 +740,9 @@ The workshop is the data controller; this system must not make that harder.
   but the workshop must retain accounting-relevant records for seven years under
   Swedish bookkeeping rules. The system therefore **anonymises** rather than
   deletes: `Customer.name` becomes `Raderad kund`, contact fields are nulled,
-  `anonymisedAt` is set, and work orders, quotes and protocols remain intact
-  with their historical snapshots. This is the correct behaviour and it must not
-  be "fixed" into a hard delete later.
+  `anonymisedAt` is set, and work orders, quotes, arbetskvitton (§6.7a) and
+  protocols remain intact with their historical snapshots. This is the correct
+  behaviour and it must not be "fixed" into a hard delete later.
 - **Erasure reaches the customer's `BookingRequest` rows too.** *Clarified
   2026-09-17 (decision log).* The export endpoint below already treats
   "everything held about one person" as the unit, and erasure has to mean the
@@ -680,6 +755,11 @@ The workshop is the data controller; this system must not make that harder.
   else's.
 - `sourceIpHash` stores a salted SHA-256, never a raw IP.
 - An export endpoint returns everything held about one customer as JSON.
+  **Every document type belongs in it.** *Clarified 2026-12-21 (decision log).*
+  B15 added the arbetskvitto and the export did not learn about it, which is a
+  subject-access request quietly answered short — the omission is invisible
+  precisely because the response still validates. A new document type is not
+  finished until `customerExportSchema` names it.
 
 ---
 
@@ -860,6 +940,14 @@ hands: large tap targets, high contrast, no hover-dependent controls.
 - Completion requires: an out-odometer reading, at least one line, and a
   confirmation dialog. It triggers stock deduction and unlocks protocol
   generation.
+- **A `DRAFT` may be completed directly, without passing through
+  `IN_PROGRESS`.** *Changed 2026-12-21 (decision log).* A one-mechanic workshop
+  writes the order up when the job is already done, and `IN_PROGRESS` was a
+  step with nothing in it. Completion's own requirements are unchanged — the
+  out-odometer, the lines, the confirmation and the single stock deduction all
+  still apply, whichever status the order comes from. `IN_PROGRESS` remains a
+  legal status and the only route to `AWAITING_PARTS` and `READY_FOR_PICKUP`,
+  which are for jobs that genuinely wait; it is simply no longer compulsory.
 - **A `COMPLETED` or `CANCELLED` order is locked, and the API enforces it.**
   *Clarified 2026-09-28 (decision log).* Lines, description, odometer readings
   and the assigned mechanic are refused with `409`; reopening a completed order
@@ -890,8 +978,70 @@ The deliverable the workshop hands over with the keys.
 - The checklist is configurable per service type in settings, stored as
   `checklistJson` with its answers — so old protocols keep the checklist that
   existed then.
+- **One standard checklist, not a choice made per protocol.** *Added 2026-12-21
+  (decision log).* The workshop runs the same seven-point check on every job, so
+  the protocol screen no longer asks which template to use: it starts from
+  `STANDARD_CHECKLIST_TEMPLATE_ID` (`shared/schemas/service-protocol.ts`),
+  inserted by migration `20261221120000_standard_checklist`. The template
+  *table* stays — `checklistTemplateId` still records which list a protocol was
+  copied from, several templates remain legal, and a future settings screen can
+  edit or add them without a schema change. What changed is the default path
+  through the screen, not the model.
+- Names the mechanic who did the work: the **work order's assigned mechanic**,
+  falling back to whoever wrote the protocol when nobody is assigned. *Amended
+  2026-12-21 (decision log).* `performedByUserId` used to be taken from the
+  session, which named the administrator who typed it up rather than the person
+  who held the spanner — and the work order already records the answer.
 - Once finalised it is immutable. Corrections produce a new, clearly numbered
   document.
+
+### 6.7a Arbetskvitto (priced work receipt)
+
+The document most customers actually receive. Where the service protocol (§6.7)
+is the technical, money-free handover for a full service, the *arbetskvitto* is
+the priced record of the work done, and it doubles as the protocol's practical
+stand-in for the many jobs that do not need a formal checklist.
+
+- Generated from a **completed** work order, snapshotting its lines (§4.2's
+  snapshot rule — a later price change never rewrites a handed-over document).
+- Shows, per line: description, article/service number, unit, quantity, unit
+  price, **discount (rabatt) in kronor** and the line's amount excluding VAT.
+  Then: total excluding VAT, **VAT at 25 %** (summarised per rate),
+  öresavrundning and the **amount to pay including VAT**.
+- Carries a free-text *övrig info* field for recommendations and remarks, and an
+  optional next recommended service in km and date.
+- Names the **date the work was performed**, chosen freely by whoever issues the
+  receipt (§4.2) — not the day the document happens to be created.
+- Names the **odometer reading, in kilometres, and requires one** (§3.5, §4.2).
+  The next recommended service is printed in km here too: one document, one
+  unit.
+- Names the mechanic by **first name only**. The full name stays in the record
+  (`performedByUserId`, and the rendered payload); only the print is shortened.
+  *Who* is named is the work order's assigned mechanic, falling back to the
+  issuer when nobody is assigned — the same rule as §6.7, amended on the same
+  day and for the same reason: an administrator printing the paperwork for
+  somebody else's job is the normal division of work here.
+- Carries the workshop's red as a **scoped accent** — title, section headings,
+  rules, the table head and the amount-to-pay row — so the document a customer
+  takes home is recognisably the workshop's. Figures and body text stay black,
+  so a photocopy loses the colour and keeps the content. *Added 2026-12-21
+  (decision log).* **The serviceprotokoll (§6.7) carries the same accent**;
+  both are handed to a customer about work that has been done, and two
+  documents from one visit must not look like two workshops. *Amended
+  2026-12-21.* The offert stays neutral: it is a priced proposal, not a
+  handover.
+- **Deliberately carries no labour-time breakdown** — a performed service is one
+  priced line, not an hours×rate calculation on the customer's copy.
+- Both administrators and mechanics may create one (`authenticated`, not
+  `ADMIN`-only).
+- Two-step like a quote: a `DRAFT` is editable, then finalising spends the `AK-`
+  number (§4.4), renders the PDF and freezes the record. A correction is a new,
+  clearly numbered revision, never an edit of the issued document.
+- It is **not** a kassaregister receipt and records no payment (§1.4); the
+  workshop's accounting process still issues the formal receipt or invoice.
+
+All three documents — offert, serviceprotokoll and arbetskvitto — carry the
+workshop's logotype in a shared PDF header.
 
 ### 6.8 Dashboard
 

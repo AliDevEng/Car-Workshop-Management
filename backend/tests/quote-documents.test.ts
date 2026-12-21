@@ -10,7 +10,10 @@ import {
   type QuoteResponse,
 } from 'shared';
 import { findDocumentWithPayload } from '../src/modules/documents/repository.js';
-import { parseQuotePayload } from '../src/pdf/payload.js';
+import {
+  QUOTE_PAYLOAD_VERSION,
+  parseQuotePayload,
+} from '../src/pdf/payload.js';
 import { renderPdf } from '../src/pdf/renderer.js';
 import { QuoteDocument } from '../src/pdf/templates/quote.js';
 import { createTestApp, type TestApp } from './helpers/app.js';
@@ -342,7 +345,11 @@ describe('B7.6.3 — regeneration from payloadJson', () => {
     });
 
     const payload = parseQuotePayload(document.payloadJson);
-    expect(payload.payloadVersion).toBe(1);
+    // The current version, not a literal: this assertion is about a payload
+    // written *today* being readable today. Whether a version-1 document still
+    // parses is a different question, and `pdf-quote-template.test.ts` asks it
+    // against a real version-1 payload rather than against this constant.
+    expect(payload.payloadVersion).toBe(QUOTE_PAYLOAD_VERSION);
     expect(payload.documentType).toBe('QUOTE');
     expect(payload.number).toBe(quote.number);
     expect(payload.totals.grossOre).toBe(quote.totals.grossOre);

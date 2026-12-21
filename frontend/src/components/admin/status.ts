@@ -3,12 +3,14 @@ import {
   BOOKING_STATUS_LABELS,
   QUOTE_STATUS_LABELS,
   WORK_ORDER_STATUS_LABELS,
+  WORK_RECEIPT_STATUS_LABELS,
   compareQuantity,
   parseQuantity,
   type BookingRequestStatus,
   type BookingStatus,
   type QuoteStatus,
   type WorkOrderStatus,
+  type WorkReceiptStatus,
 } from 'shared';
 import { inspectionUrgency } from '@/lib/admin/inspection';
 
@@ -108,6 +110,19 @@ export const QUOTE_STATUS_MEANING: Readonly<
 };
 
 /**
+ * An arbetskvitto (§6.7a). Two states only: a `DRAFT` is `neutral` — nothing is
+ * wrong, it simply has not been handed over — and `FINALISED` is `done`,
+ * because from the workshop's point of view the paperwork is finished even
+ * though nothing has been paid. A receipt records no payment (§1.4).
+ */
+export const WORK_RECEIPT_STATUS_MEANING: Readonly<
+  Record<WorkReceiptStatus, StatusMeaning>
+> = {
+  DRAFT: 'neutral',
+  FINALISED: 'done',
+};
+
+/**
  * The label and meaning for one domain status. Overloaded per enum rather
  * than taking a `string`, so a booking status cannot be passed where a work
  * order status is expected and quietly render the wrong Swedish word.
@@ -144,6 +159,15 @@ export function quoteStatus(status: QuoteStatus): StatusDescriptor {
   return {
     label: QUOTE_STATUS_LABELS[status],
     meaning: QUOTE_STATUS_MEANING[status],
+  };
+}
+
+export function workReceiptStatus(
+  status: WorkReceiptStatus,
+): StatusDescriptor {
+  return {
+    label: WORK_RECEIPT_STATUS_LABELS[status],
+    meaning: WORK_RECEIPT_STATUS_MEANING[status],
   };
 }
 

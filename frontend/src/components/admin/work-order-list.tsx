@@ -34,6 +34,8 @@ import { ApiError } from '@/lib/api';
 import { useUserRoster } from '@/lib/api/users';
 import { useWorkOrders, type WorkOrderListParams } from '@/lib/api/work-orders';
 import { formatCurrency } from '@/lib/format/currency';
+import { formatDate } from '@/lib/format/date';
+import { formatShortName } from '@/lib/format/person-name';
 
 const PAGE_SIZE = 25;
 /**
@@ -127,9 +129,41 @@ const columns: readonly DataTableColumn<WorkOrderListItem>[] = [
     id: 'status',
     header: 'Status',
     mobile: 'trailing',
+    /*
+     * Icon-only in the table, the full badge in the mobile card. Both are
+     * rendered and one is hidden per layout, rather than branching on a
+     * breakpoint in JS: `DataTable` runs the same `cell` for its table rows
+     * and its cards, and a media query cannot be read during a server render
+     * without the layout shifting on hydration.
+     *
+     * The width this frees is what pays for the 'Skapad' column beside it.
+     */
     cell: (order: WorkOrderListItem) => (
-      <StatusBadge status={workOrderStatus(order.status)} />
+      <>
+        <StatusBadge
+          status={workOrderStatus(order.status)}
+          compact
+          className="hidden md:inline-flex"
+        />
+        <StatusBadge
+          status={workOrderStatus(order.status)}
+          className="md:hidden"
+        />
+      </>
     ),
+  },
+  {
+    id: 'createdAt',
+    header: 'Skapad',
+    /*
+     * The date the list is already filtered on (`matchesDateRange` reads
+     * `createdAt`), which until now was invisible in the result — a filter
+     * whose column is not shown cannot be checked against the rows it
+     * returned. Dropped below lg so the table never scrolls sideways; the
+     * mobile card keeps it as a labelled fact, where there is room for it.
+     */
+    hideBelow: 'lg',
+    cell: (order: WorkOrderListItem) => formatDate(order.createdAt),
   },
   {
     id: 'mechanic',
@@ -138,7 +172,12 @@ const columns: readonly DataTableColumn<WorkOrderListItem>[] = [
     // for, and dropping it below xl is what stops 'Belopp' being clipped.
     hideBelow: 'xl',
     cell: (order: WorkOrderListItem) =>
-      order.assignedUser === null ? 'Ej tilldelad' : order.assignedUser.name,
+      order.assignedUser === null
+        ? 'Ej tilldelad'
+        : // 'Mohammad R.' — inside the workshop a first name and an initial
+          // identifies a colleague, and the full name is on the work order
+          // itself (owner's decision, 2026-12-21).
+          formatShortName(order.assignedUser.name),
   },
   {
     id: 'total',

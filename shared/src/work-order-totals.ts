@@ -1,6 +1,7 @@
 import {
   calculateLine,
   calculateOresRounding,
+  sumDiscountOre,
   sumLines,
   type LineInput,
   type LineTotals,
@@ -37,6 +38,22 @@ export interface DocumentTotals extends LineTotals {
 export interface WorkOrderTotals {
   readonly lines: readonly LineTotals[];
   readonly totals: DocumentTotals;
+  /**
+   * What the discounts came to across every line, excluding VAT — the figure
+   * the screen shows as *varav rabatt*.
+   *
+   * A sibling of `totals` rather than a field inside it, deliberately.
+   * `DocumentTotals` is `documentTotalsSchema`, and that schema is embedded in
+   * every stored PDF payload: a required field added there stops an existing
+   * document from being re-rendered or integrity-checked, which is a payload
+   * version migration, not a summary row. This value is computed on read in
+   * every case, so it needs no storage and can disagree with nothing.
+   *
+   * No rounding happens here. Each `discountOre` is already whole öre and is
+   * subtracted from its own line before VAT (§3.3); this is their sum, not a
+   * second calculation of them.
+   */
+  readonly discountOre: Ore;
 }
 
 export function calculateWorkOrderTotals(
@@ -47,9 +64,11 @@ export function calculateWorkOrderTotals(
   const lineTotals = lines.map((line) => calculateLine(line));
   const summed = sumLines(lineTotals);
   const rounding = calculateOresRounding(summed.grossOre);
+  const discountOre = sumDiscountOre(lines);
 
   return {
     lines: lineTotals,
+    discountOre,
     totals: {
       ...summed,
       roundingOre: rounding.roundingOre,

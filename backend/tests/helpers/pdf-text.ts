@@ -397,6 +397,221 @@ export function extractPdfText(pdf: Buffer): string {
   return text;
 }
 
+// --- Positioned text ---------------------------------------------------------
+
+/**
+ * One text-showing operation, with where and how it was drawn.
+ *
+ * `extractPdfText` deliberately throws layout away, which is right for asking
+ * *whether* a document says something. It cannot ask whether two things were
+ * drawn on top of each other — and that is exactly the defect B15.5 was given
+ * to fix: the 20 pt document title inherited a 12.6 pt line box and printed
+ * through the document number and the date beneath it. Nothing in the
+ * extracted text changes when that happens, so nothing in the golden-text
+ * assertions could ever have caught it.
+ */
+export type PdfTextBlock = {
+  readonly text: string;
+  /** Device space, in points, measured from the **bottom** left of the page. */
+  readonly x: number;
+  readonly y: number;
+  readonly fontSize: number;
+  /** The non-stroking colour in force, `#rrggbb`. */
+  readonly colour: string;
+};
+
+type GraphicsState = {
+  /** `[a, b, c, d, e, f]`, the current transformation matrix. */
+  ctm: readonly number[];
+  colour: string;
+  fontSize: number;
+  font: ReadonlyMap<number, string>;
+};
+
+function multiply(m: readonly number[], n: readonly number[]): number[] {
+  const [a = 1, b = 0, c = 0, d = 1, e = 0, f = 0] = m;
+  const [A = 1, B = 0, C = 0, D = 1, E = 0, F = 0] = n;
+  return [
+    a * A + b * C,
+    a * B + b * D,
+    c * A + d * C,
+    c * B + d * D,
+    e * A + f * C + E,
+    e * B + f * D + F,
+  ];
+}
+
+function channel(value: string): string {
+  return Math.round(Number(value) * 255)
+    .toString(16)
+    .padStart(2, '0');
+}
+
+const NUMBER = '-?[\\d.]+';
+
+/**
+ * The operators that move, colour or show text. One alternation rather than
+ * several passes, for the same reason `parseToUnicode` uses one: a second pass
+ * over the same stream cannot know what the first one consumed.
+ */
+const BLOCK_TOKEN = new RegExp(
+  [
+    '(?<save>\\bq\\b)',
+    '(?<restore>\\bQ\\b)',
+    `(?<matrix>${NUMBER}\\s+${NUMBER}\\s+${NUMBER}\\s+${NUMBER}\\s+${NUMBER}\\s+${NUMBER})\\s+(?<matrixOp>cm|Tm)`,
+    `(?<offset>${NUMBER}\\s+${NUMBER})\\s+Td`,
+    '/(?<font>\\w+)\\s+(?<size>[\\d.]+)\\s+Tf',
+    `(?<colour>${NUMBER}\\s+${NUMBER}\\s+${NUMBER})\\s+(?:scn|rg)\\b`,
+    '\\[(?<array>(?:\\s*<[0-9a-fA-F\\s]*>\\s*-?[\\d.]*)*)\\]\\s*TJ',
+    '<(?<single>[0-9a-fA-F\\s]*)>\\s*Tj',
+  ].join('|'),
+  'g',
+);
+
+function extractShownBlocks(content: string, page: Page): PdfTextBlock[] {
+  const blocks: PdfTextBlock[] = [];
+  const stack: GraphicsState[] = [];
+  let state: GraphicsState = {
+    ctm: [1, 0, 0, 1, 0, 0],
+    colour: '#000000',
+    fontSize: 0,
+    font: new Map(),
+  };
+  let textMatrix: readonly number[] = [1, 0, 0, 1, 0, 0];
+
+  const decodeHex = (hex: string): string => {
+    const digits = hex.replace(/\s+/g, '');
+    let out = '';
+    for (let index = 0; index + 4 <= digits.length; index += 4) {
+      out +=
+        state.font.get(Number.parseInt(digits.slice(index, index + 4), 16)) ??
+        '';
+    }
+    return out;
+  };
+
+  const push = (text: string): void => {
+    if (text.trim() === '') {
+      return;
+    }
+    // The text origin through the text matrix, then through the CTM. The page
+    // is drawn under a `1 0 0 -1 0 height cm` flip and every block re-flips
+    // itself, so composing the matrices is the only way to land in the device
+    // space an assertion can reason about.
+    const [, , , , tx = 0, ty = 0] = textMatrix;
+    const [a = 1, b = 0, c = 0, d = 1, e = 0, f = 0] = state.ctm;
+    blocks.push({
+      text,
+      x: a * tx + c * ty + e,
+      y: b * tx + d * ty + f,
+      fontSize: state.fontSize,
+      colour: state.colour,
+    });
+  };
+
+  for (const token of content.matchAll(BLOCK_TOKEN)) {
+    const groups = token.groups ?? {};
+
+    if (groups['save'] !== undefined) {
+      stack.push({ ...state });
+      continue;
+    }
+    if (groups['restore'] !== undefined) {
+      state = stack.pop() ?? state;
+      continue;
+    }
+    if (groups['matrix'] !== undefined) {
+      const values = groups['matrix'].trim().split(/\s+/).map(Number);
+      if (groups['matrixOp'] === 'cm') {
+        state = { ...state, ctm: multiply(values, state.ctm) };
+      } else {
+        textMatrix = values;
+      }
+      continue;
+    }
+    if (groups['offset'] !== undefined) {
+      const [tx = 0, ty = 0] = groups['offset'].trim().split(/\s+/).map(Number);
+      textMatrix = multiply([1, 0, 0, 1, tx, ty], textMatrix);
+      continue;
+    }
+    if (groups['font'] !== undefined) {
+      state = {
+        ...state,
+        font: page.fonts.get(groups['font']) ?? new Map(),
+        fontSize: Number(groups['size'] ?? 0),
+      };
+      continue;
+    }
+    if (groups['colour'] !== undefined) {
+      const [red = '0', green = '0', blue = '0'] = groups['colour']
+        .trim()
+        .split(/\s+/);
+      state = {
+        ...state,
+        colour: `#${channel(red)}${channel(green)}${channel(blue)}`,
+      };
+      continue;
+    }
+    if (groups['single'] !== undefined) {
+      push(decodeHex(groups['single']));
+      continue;
+    }
+    if (groups['array'] === undefined) {
+      continue;
+    }
+
+    let text = '';
+    for (const part of groups['array'].matchAll(/<([0-9a-fA-F]*)>|(-?[\d.]+)/g)) {
+      const hex = part[1];
+      const kern = part[2];
+      if (hex !== undefined) {
+        text += decodeHex(hex);
+      } else if (kern !== undefined && Number(kern) <= -120) {
+        text += ' ';
+      }
+    }
+    push(text);
+  }
+
+  return blocks;
+}
+
+/**
+ * Every text run of a PDF with its position, size and colour.
+ *
+ * Throws on the same empty results `extractPdfText` throws on, and for the
+ * same reason: a helper that silently returns nothing makes every assertion
+ * built on it pass for the wrong reason.
+ */
+export function extractPdfTextBlocks(pdf: Buffer): PdfTextBlock[] {
+  if (!pdf.subarray(0, 5).toString('latin1').startsWith('%PDF-')) {
+    throw new Error('Not a PDF: the file does not start with %PDF-');
+  }
+
+  const objects = parseObjects(pdf);
+  const pages = collectPages(objects);
+
+  if (pages.length === 0) {
+    throw new Error('No /Type /Page objects found in the document');
+  }
+
+  const blocks = pages.flatMap((page) =>
+    page.contentIds.flatMap((id) =>
+      extractShownBlocks(decompressedBody(objects, id, 'content'), page),
+    ),
+  );
+
+  if (blocks.length === 0) {
+    throw new Error(
+      'Extracted no positioned text from a document with pages and embedded ' +
+        'fonts. That is almost certainly a change in how the renderer emits ' +
+        'content streams, not an empty document.',
+    );
+  }
+
+  return blocks;
+}
+
 /**
  * The extracted text with runs of whitespace collapsed, for assertions about
  * words rather than layout.

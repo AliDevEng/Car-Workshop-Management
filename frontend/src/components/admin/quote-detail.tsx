@@ -205,7 +205,10 @@ export function QuoteDetailPage({ quoteId }: { readonly quoteId: string }) {
         </div>
 
         <div className="flex min-w-0 flex-col gap-4">
-          <WorkOrderTotalsPanel totals={quote.totals} />
+          <WorkOrderTotalsPanel
+            totals={quote.totals}
+            discountOre={quote.discountOre}
+          />
 
           <Card className="rounded-soft">
             <CardHeader>

@@ -174,10 +174,13 @@ export function labourLine(
 
 /**
  * Drives a work order from `DRAFT` to `COMPLETED` through the real status
- * endpoint (§6.5: `DRAFT` cannot jump straight to `COMPLETED`, so this always
- * passes through `IN_PROGRESS`). Used by tests — B8's service protocols among
- * them — whose subject is a job that has already finished, not the state
- * machine itself, which B6 already covers.
+ * endpoint, by way of `IN_PROGRESS`. Since 2026-12-21 a draft may also be
+ * completed directly (§6.5); this helper keeps the longer route deliberately,
+ * so the path through every status stays exercised by the many tests that use
+ * it. The direct one is covered where it belongs, in
+ * `work-order-completion.test.ts`. Used by tests — B8's service protocols
+ * among them — whose subject is a job that has already finished, not the
+ * state machine itself.
  */
 export async function completeWorkOrder(
   harness: TestApp,

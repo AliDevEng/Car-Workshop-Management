@@ -18,6 +18,8 @@ export interface DatePickerProps {
   readonly id?: string;
   readonly placeholder?: string;
   readonly disablePast?: boolean;
+  /** Refuses every date after today. See `Calendar`'s own note. */
+  readonly disableFuture?: boolean;
   readonly optional?: boolean;
   readonly disabled?: boolean;
   /**
@@ -52,6 +54,7 @@ export function DatePicker({
   id,
   placeholder = 'Välj datum',
   disablePast = false,
+  disableFuture = false,
   optional = false,
   disabled = false,
   variant = 'secondary',
@@ -85,6 +88,7 @@ export function DatePicker({
           <Calendar
             value={value}
             disablePast={disablePast}
+            disableFuture={disableFuture}
             onChange={(next: string) => {
               onChange(next);
               setOpen(false);

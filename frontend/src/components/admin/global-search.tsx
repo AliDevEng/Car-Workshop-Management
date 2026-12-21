@@ -250,22 +250,20 @@ export function GlobalSearch() {
         type="button"
         variant="secondary"
         /*
-         * Icon-only below `sm`: the full placeholder plus the logout label
-         * made the admin header wider than a 390 px viewport, and the header
-         * is the one thing on every page (UI_UX_AUDIT G1). 44 px rather than
-         * the 36 px that compromise settled on — F13 moved the account block
-         * out of the header, so the room is there and the search control can
-         * meet the admin touch-target floor like everything else.
+         * Full width below `sm`, not the 44 px icon it used to be. That
+         * compromise existed because the header also carried the logout label
+         * and then the logo; F13 moved the account block to the rail foot and
+         * the mobile logo is gone (`admin-shell.tsx`), so the whole bar is
+         * the search field — which is what the header is *for* on a phone,
+         * where reg-nr lookup is the one thing nobody wants to navigate to.
          */
-        className="min-w-0 shrink justify-start text-muted-foreground max-sm:size-11 max-sm:shrink-0 max-sm:justify-center max-sm:p-0 md:w-[340px]"
+        className="min-w-0 shrink justify-start text-muted-foreground max-sm:h-11 max-sm:w-full md:w-[340px]"
         onClick={() => {
           openSearch();
         }}
       >
         <SearchIcon aria-hidden="true" />
-        <span className="truncate max-sm:sr-only">
-          Sök kund, fordon eller artikel
-        </span>
+        <span className="truncate">Sök kund, fordon eller artikel</span>
         <kbd className="ml-auto hidden rounded-sharp border border-border px-1.5 py-0.5 text-[11px] text-muted-foreground md:inline">
           /
         </kbd>

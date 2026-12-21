@@ -27,6 +27,7 @@ function line(
     quantity: new Prisma.Decimal('1'),
     unit: 'PIECE',
     unitPriceOre: 10_000,
+    discountOre: 0,
     ...overrides,
   };
 }
@@ -36,6 +37,7 @@ function totalsFor(record: QuoteLineRecord): LineTotals {
     unitPriceOre: ore(record.unitPriceOre),
     quantity: parseDecimal(record.quantity.toFixed()),
     vatRateBps: record.vatRateBps,
+    discountOre: ore(record.discountOre),
   });
 }
 

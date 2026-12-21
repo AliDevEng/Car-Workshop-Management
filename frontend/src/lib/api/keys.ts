@@ -80,6 +80,20 @@ export const queryKeys = {
       workOrderId,
       params,
     ] as const,
+  workReceiptsRoot: () => ['work-receipts'] as const,
+  workReceipts: <Params extends object>(params: Readonly<Params>) =>
+    [...queryKeys.workReceiptsRoot(), params] as const,
+  workReceipt: (id: string) => [...queryKeys.workReceiptsRoot(), id] as const,
+  workOrderWorkReceipts: <Params extends object>(
+    workOrderId: string,
+    params: Readonly<Params>,
+  ) =>
+    [
+      ...queryKeys.workReceiptsRoot(),
+      'work-order',
+      workOrderId,
+      params,
+    ] as const,
   checklistTemplatesRoot: () => ['checklist-templates'] as const,
   checklistTemplates: <Params extends object>(params: Readonly<Params>) =>
     [...queryKeys.checklistTemplatesRoot(), params] as const,

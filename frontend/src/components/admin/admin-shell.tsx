@@ -488,17 +488,17 @@ export function AdminShell({
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
+          {/*
+           * No logo on a phone. The mark is for customers — it identifies the
+           * workshop on the public site and on a printed document — and a
+           * signed-in mechanic already knows whose system this is. At 390 px
+           * it rendered as a faint 56 px disc next to a search icon, which is
+           * most of a 64 px bar spent on nothing, and `Idag` in the bottom bar
+           * is the better way back to the overview (owner's observation,
+           * 2026-12-21). The rail keeps it from `md` up, where it costs
+           * nothing.
+           */}
           <header className="z-30 flex min-h-16 shrink-0 items-center gap-2 border-b border-border bg-card px-3 sm:gap-3 sm:px-4">
-            <Link
-              href="/admin"
-              className="flex size-14 shrink-0 items-center justify-center rounded-full md:hidden"
-            >
-              <BrandMark size="compact" surface="transparent" />
-              <span className="sr-only">
-                M&amp;R Automotive, till översikten
-              </span>
-            </Link>
-
             <GlobalSearch />
 
             <div className="ml-auto flex min-w-0 items-center gap-3">

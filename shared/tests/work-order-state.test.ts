@@ -19,6 +19,7 @@ import {
  */
 const LEGAL: ReadonlySet<string> = new Set([
   'DRAFT>IN_PROGRESS',
+  'DRAFT>COMPLETED',
   'DRAFT>CANCELLED',
 
   'IN_PROGRESS>AWAITING_PARTS',
@@ -63,9 +64,19 @@ describe('canTransition', () => {
 });
 
 describe('the deliberate decisions in the table', () => {
-  it('does not let a draft jump straight to completed', () => {
-    // Completion deducts stock and needs an out-odometer and a line (§6.5).
-    expect(canTransition('DRAFT', 'COMPLETED')).toBe(false);
+  it('lets a draft be completed directly, without passing through in progress', () => {
+    // Decision log 2026-12-21: the workshop writes the order up once the job
+    // is done. Completion's own guards — out-odometer, at least one line, one
+    // stock deduction — live in `status.service.ts` and are unchanged.
+    expect(canTransition('DRAFT', 'COMPLETED')).toBe(true);
+  });
+
+  it('keeps in progress reachable, as the only route to the waiting states', () => {
+    expect(canTransition('DRAFT', 'IN_PROGRESS')).toBe(true);
+    for (const waiting of ['AWAITING_PARTS', 'READY_FOR_PICKUP'] as const) {
+      expect(canTransition('DRAFT', waiting)).toBe(false);
+      expect(canTransition('IN_PROGRESS', waiting)).toBe(true);
+    }
   });
 
   it('reverts a completed order only to in progress', () => {
@@ -141,7 +152,8 @@ describe('assertTransition', () => {
 
   it('tells the client what it could do instead', () => {
     try {
-      assertTransition('DRAFT', 'COMPLETED');
+      // A draft cannot wait for parts it was never started to need.
+      assertTransition('DRAFT', 'AWAITING_PARTS');
       expect.unreachable('the transition should have been rejected');
     } catch (error) {
       expect(error).toBeInstanceOf(ConflictError);
@@ -150,8 +162,8 @@ describe('assertTransition', () => {
       }
       expect(error.details).toEqual({
         from: 'DRAFT',
-        to: 'COMPLETED',
-        allowed: ['IN_PROGRESS', 'CANCELLED'],
+        to: 'AWAITING_PARTS',
+        allowed: ['IN_PROGRESS', 'COMPLETED', 'CANCELLED'],
       });
     }
   });

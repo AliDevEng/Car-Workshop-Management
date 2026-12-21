@@ -41,7 +41,15 @@ from milestone completions only. Keep existing task IDs when adding new work.
 
 ## Status
 
-**Overall: 67/96 milestones complete; 8/14 iterations Done.**
+**Overall: 71/100 milestones complete; 9/15 iterations Done.**
+
+**2026-12-21 — F14 (arbetskvitto) added and completed: 4/4 milestones.** The
+admin UI for the new, owner-requested priced work-receipt document
+(`PROJECT_SPEC.md` §6.7a) and the per-line discount field on work orders (§3.3).
+Backend B15 landed first; see [`DECISIONS.md`](../docs/DECISIONS.md)
+(2026-12-21). Not run: a Playwright journey — F14 has no e2e milestone, and the
+document flow it would walk is the one `quotes-and-protocols.spec.ts` already
+covers for the two sibling documents.
 
 **2026-12-01 — F11.2 staff accounts built ahead of F11.1, at the user's
 request,** so the workshop can go live with its own accounts: the first admin
@@ -93,6 +101,7 @@ every new mutation should use to declare what else it makes stale — see
 | [F10](#f10) | Quotes and service protocols              | 5     | F9, B7, B8                         | 5/6             | In progress |
 | [F11](#f11) | Settings, service rules and partner links | 6     | F4, B9, B10; settings contracts    | 0/6             | Not started |
 | [F13](#f13) | Admin workflow and visual redesign       | 8     | Implemented F4–F10 flows; scoped shared/backend work | 0/12 | Not started |
+| [F14](#f14) | Arbetskvitto and per-line discount        | 5     | F9, F10, B15                       | 4/4             | Done        |
 | [F12](#f12) | Polish, accessibility and performance     | 8     | F0–F11, F13, B11, B12; B13 measurements | 0/8         | Not started |
 
 Statuses: **Not started**, **In progress**, **Blocked**, **Done**. Installing
@@ -3410,6 +3419,133 @@ integration hidden behind a polished surface. Brief reference: §§14, 16.
 | Design direction | Accepted by the user on 2026-09-23, revised the same day from the user's reference dashboard image: a light, colorful workspace with a navy rail, replacing the earlier graphite-and-dark proposal. [`PROJECT_SPEC.md` §9.8](../docs/PROJECT_SPEC.md#98-admin-redesign-f13) and [`DECISIONS.md`](../docs/DECISIONS.md) are updated; the detailed brief is linked above. |
 | Verification evidence | 2026-09-23/24, Node 22.21.1, pnpm 12.3.4, Chrome stable, Windows 11, against a live backend and PostgreSQL. `pnpm typecheck`, `pnpm lint --max-warnings 0`, `pnpm test` (187 frontend tests) and `type-coverage` 99.60 % against a 99.5 % floor: clean. `pnpm exec playwright test`: **78 passed, 0 failed** at one worker against a freshly started backend — parallel workers trip the backend's own per-IP ceilings, which these specs already warn about, and every failure seen at two to six workers reproduced as `För många försök` and passed serially. Eight admin routes were swept at 320/390/768/1024/1440 px: **no horizontal document scroll at any width.** Measured contrast is in [the brief's §18.4](ADMIN_PANEL_REDESIGN.md#184-measured-contrast) and re-measured live on `/admin/styleguide`. **Not run:** `axe`, a screen-reader pass, reduced motion, the production bundle budget, and any physical device — F13.10, F13.11 and F12 own those. |
 | Completed on | — |
+
+---
+
+<a id="f14"></a>
+
+## F14 — Arbetskvitto and per-line discount
+
+**Goal:** the priced handover document, and the discount it prices. `PROJECT_SPEC.md`
+§6.7a, §3.3; backend B15.
+
+**Definition of done:** a discount can be entered on a work-order line and is
+visible in the line's own total; an arbetskvitto can be created from a completed
+order, back-dated, finalised and corrected; and the finalised PDF can be
+previewed and downloaded. `pnpm check` clean.
+
+**Phase:** 5. **Entry dependencies:** F9, F10, B15.
+
+This mirrors F10's quote screens deliberately, because §6.7a mirrors §6.6: a
+list card on the work order, a detail page per revision, a `ConfirmDialog`
+before the irreversible step, and `DocumentPreview` for the result. Where it
+differs, it differs because the document does.
+
+**Milestone checklist — 4/4 complete:**
+
+- [x] **[F14.1](#f14-1)** — The per-line discount
+- [x] **[F14.2](#f14-2)** — Creating an arbetskvitto
+- [x] **[F14.3](#f14-3)** — Finalising and correcting
+- [x] **[F14.4](#f14-4)** — Contracts, invalidation and tests
+
+<a id="f14-1"></a>
+
+### F14.1 The per-line discount
+
+**Acceptance:** A discount in kronor can be given on a line and is reflected in
+its total before VAT.
+
+- [x] **F14.1.1** A `Rabatt` field in _"Lägg till rad"_
+      A `MoneyInput` beside the à-pris, optional and `0` when left alone —
+      `createWorkOrderLineInputSchema` carries `discountOre` without a Zod
+      default on purpose, so the dialog sends nothing rather than a `0` the
+      `PATCH` schema would later re-apply (CLAUDE.md's Zod 4 trap).
+- [x] **F14.1.2** The discount is editable on an unlocked line
+      A fourth inline `MoneyInput` in `work-order-lines.tsx`, committed on blur
+      through the same `useDraftField` as the price, so a failed save never
+      loses the edit. Hidden with the rest of the controls once the order is
+      `COMPLETED` or `CANCELLED`.
+- [x] **F14.1.3** The line shows what was deducted
+      The `Rabatt` column carries the figure on every row, including a locked
+      order where the field is disabled rather than hidden, and the receipt's
+      own line list prints `Rabatt −200,00 kr` beneath the description. The
+      `Summa` column is already the §3.3 figure: the backend calculates, the
+      browser formats.
+
+<a id="f14-2"></a>
+
+### F14.2 Creating an arbetskvitto
+
+**Acceptance:** A completed order produces an editable draft receipt.
+
+- [x] **F14.2.1** _"Skapa arbetskvitto"_ only on a completed order
+      `WorkReceiptListCard` offers it when `status === 'COMPLETED'` and the
+      order has lines; otherwise a disabled button and the reason, mirroring
+      `loadWorkOrderForReceipt`'s own `409`.
+- [x] **F14.2.2** A required odometer reading and a freely chosen date
+      The create dialog asks for both: `odometerKm` is mandatory (§6.7a as
+      amended 2026-12-21) and `performedOn` defaults to today but may be
+      back-dated, because a Friday job is often written up on Monday. Future
+      dates are refused by the backend and the picker does not offer them —
+      `Calendar`/`DatePicker` gained `disableFuture`, the mirror of the
+      `disablePast` the booking screens use. The reading is entered in **mil**,
+      like every other odometer field in the admin panel (§3.5); the
+      arbetskvitto PDF is the one surface that prints km.
+- [x] **F14.2.3** _Övrig info_ and the next service are editable while draft
+      Free text and `nextServiceDueKm`/`nextServiceDueDate` on the detail page,
+      saved together by _"Spara ändringar"_ — the protocol's pattern, not the
+      work order's save-on-blur, because these five fields are one statement
+      about the job and a half-saved receipt is worse than an unsaved one.
+      _"Slutför arbetskvitto"_ is disabled while an edit is unsaved and says
+      so, so nothing can be frozen without the change the user just made.
+      There is no checklist: §6.7a replaced it with free text deliberately.
+
+<a id="f14-3"></a>
+
+### F14.3 Finalising and correcting
+
+**Acceptance:** Finalisation produces an immutable `AK-` PDF; a mistake becomes
+a new revision.
+
+- [x] **F14.3.1** Preview, then finalise behind a warning
+      The draft's own page shows every field before
+      `POST /work-receipts/:id/finalise` is called, and the `ConfirmDialog`
+      says what finalising does: a PDF with an `AK-` number that cannot be
+      changed afterwards.
+- [x] **F14.3.2** The finalisation carries an `Idempotency-Key`
+      Generated once per attempt and reused on retry, exactly as sending a
+      quote does (§8.1), so a double tap replays rather than spending a second
+      number.
+- [x] **F14.3.3** Download and preview the finalised document
+      `DocumentPreview` against `/api/documents/:id/file`, the same component
+      F10.5.1 built.
+- [x] **F14.3.4** _"Skapa rättelse"_ on a finalised receipt
+      Creates the next revision and navigates to it; offered only when no
+      revision already supersedes this one, checked against the work order's own
+      receipt list since the detail contract carries no forward pointer.
+
+<a id="f14-4"></a>
+
+### F14.4 Contracts, invalidation and tests
+
+**Acceptance:** The new screens use the shared contracts and declare what else
+they make stale.
+
+- [x] **F14.4.1** `lib/api/work-receipts.ts` and the `queryKeys` entries
+      One hook per route, each parsing the shared schema; mutations write the
+      fresh detail into the cache and invalidate the work order's list, the
+      pattern `applyQuoteResponse` set.
+- [x] **F14.4.2** Declared cross-domain invalidation
+      Finalising writes a `Document`, so it invalidates the work order it
+      belongs to through `queryKeys.workOrder`. It touches no stock, no
+      calendar and no customer record — the receipt is a record of work already
+      completed, and B15's own tests show completion is where the stock moved.
+      Nothing is declared that is not actually stale.
+- [x] **F14.4.3** Unit tests for the new formatting and the status mapping
+      `workReceiptStatus` joins the fixed status system in
+      `components/admin/status.ts` under a `Record<WorkReceiptStatus, …>`, so a
+      third status added to `shared` fails the typecheck here rather than
+      rendering grey.
 
 ---
 

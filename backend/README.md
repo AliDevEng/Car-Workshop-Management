@@ -14,7 +14,7 @@ aligned with the frontend.
 
 ## 🚦 Status
 
-**93/96 milestones complete · 12/15 iterations done**
+**99/102 milestones complete · 13/16 iterations done**
 
 | Remaining area | Progress | Blocker or next step |
 |---|---:|---|
@@ -33,7 +33,7 @@ iteration map.
 - Protect the calendar from overlapping mechanic assignments.
 - Maintain articles through an append-only stock ledger.
 - Run work orders with optimistic locking and idempotent stock effects.
-- Create quotes, service protocols and verified PDF documents.
+- Create quotes, arbetskvitton, service protocols and verified PDF documents.
 - Evaluate service rules while preserving human approval.
 - Provide audit, privacy, retention, reconciliation and cleanup operations.
 - Integrate vehicle-data providers behind a replaceable boundary.

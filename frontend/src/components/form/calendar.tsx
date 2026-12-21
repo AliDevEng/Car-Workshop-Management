@@ -69,6 +69,14 @@ export interface CalendarProps extends CalendarAriaProps {
   /** Refuses every date before today (Stockholm). On by default — this
    * calendar exists to book a future visit, never a past one. */
   readonly disablePast?: boolean;
+  /**
+   * Refuses every date *after* today (Stockholm). Off by default, and the
+   * mirror image of `disablePast`: an arbetskvitto states the day the work was
+   * performed, which may be last Friday but can never be next March (§6.7a).
+   * The backend refuses a future date by field; this stops the picker from
+   * offering one in the first place.
+   */
+  readonly disableFuture?: boolean;
   readonly id?: string;
   /** Injectable for tests; defaults to the real Stockholm calendar date. */
   readonly today?: string;
@@ -90,6 +98,7 @@ export function Calendar({
   value,
   onChange,
   disablePast = true,
+  disableFuture = false,
   id,
   today = stockholmDate(new Date()),
   ...aria
@@ -111,7 +120,12 @@ export function Calendar({
   }, [focusedDate, monthAnchor]);
 
   function isDisabled(date: string): boolean {
-    return disablePast && isPastLocalDate(date, today);
+    if (disablePast && isPastLocalDate(date, today)) {
+      return true;
+    }
+    // A plain string comparison: both sides are `YYYY-MM-DD`, which sorts
+    // chronologically, and neither carries a timezone to get wrong (§3.6).
+    return disableFuture && date > today;
   }
 
   function moveFocusTo(date: string): void {

@@ -37,6 +37,8 @@ async function createCustomerAndVehicle(
   await page.getByLabel('Namn').fill(customerName);
   await page.getByLabel('Telefon').fill('070-555 11 22');
   await page.getByRole('button', { name: 'Skapa kund' }).click();
+  // Creating returns to the list; the new customer is its top row.
+  await page.getByRole('link', { name: customerName }).first().click();
   await expect(page).toHaveURL(/\/admin\/kunder\/.+/);
 
   await page.getByRole('button', { name: 'Lägg till fordon' }).click();
@@ -87,10 +89,16 @@ test.describe('work orders (F9)', () => {
     await page.getByRole('option', { name: 'Arbete' }).click();
     await page.getByRole('dialog').getByLabel('Beskrivning').fill('Diagnos');
     await page.getByRole('dialog').getByLabel('Antal').fill('1');
+    // Prices are entered including VAT (decision log 2026-12-21): 750 kr
+    // including 25 % is the 600 kr excluding VAT the totals below assert, and
+    // the field says so under itself rather than leaving it to be worked out.
     await page
       .getByRole('dialog')
-      .getByLabel('Á-pris (exkl. moms)')
-      .fill('600');
+      .getByLabel('Á-pris (inkl. moms)')
+      .fill('750');
+    await expect(
+      page.getByText('Sparas som 600,00 kr exkl. moms'),
+    ).toBeVisible();
     await page
       .getByRole('dialog')
       .getByRole('button', { name: 'Lägg till rad' })
@@ -106,7 +114,11 @@ test.describe('work orders (F9)', () => {
       .getByLabel('Beskrivning')
       .fill('Miljöavgift');
     await page.getByRole('dialog').getByLabel('Antal').fill('1');
-    await page.getByRole('dialog').getByLabel('Á-pris (exkl. moms)').fill('49');
+    // 61,25 kr including 25 % is 49,00 kr excluding it, to the öre.
+    await page
+      .getByRole('dialog')
+      .getByLabel('Á-pris (inkl. moms)')
+      .fill('61,25');
     await page
       .getByRole('dialog')
       .getByRole('button', { name: 'Lägg till rad' })
@@ -122,10 +134,11 @@ test.describe('work orders (F9)', () => {
     await moveUpButtons.nth(1).click();
     await page.waitForTimeout(500);
 
-    // `DRAFT` cannot jump straight to `COMPLETED` (`shared/work-order-state.ts`);
-    // the status control only offers the transitions the state machine allows.
-    await page.getByRole('button', { name: 'Påbörja arbetet' }).click();
-    await expect(page.getByText('Status ändrad till Pågår.')).toBeVisible();
+    // A draft is completed directly (decision log 2026-12-21): the status
+    // control offers completion and cancellation and nothing in between.
+    await expect(
+      page.getByRole('button', { name: 'Påbörja arbetet' }),
+    ).toHaveCount(0);
 
     // Complete: blocked without an out-odometer, then succeeds with one.
     const completeButton = page.getByRole('button', {

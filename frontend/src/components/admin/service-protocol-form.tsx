@@ -4,10 +4,9 @@ import { useState, type ChangeEvent } from 'react';
 import {
   CHECKLIST_RESULTS,
   CHECKLIST_RESULT_LABELS,
-  SERVICE_TYPE_LABELS,
+  STANDARD_CHECKLIST_TEMPLATE_ID,
   type ChecklistAnswer,
   type ChecklistResult,
-  type ChecklistTemplate,
   type CreateServiceProtocolInput,
 } from 'shared';
 import { DatePicker } from '@/components/form/date-picker';
@@ -15,27 +14,9 @@ import { OdometerInput } from '@/components/form/odometer-input';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Field, FieldLabel } from '@/components/ui/field';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import {
-  useChecklistTemplate,
-  useChecklistTemplates,
-} from '@/lib/api/checklist-templates';
+import { useChecklistTemplate } from '@/lib/api/checklist-templates';
 import { cn } from '@/lib/utils';
-
-/**
- * Radix Select needs a defined `value` at all times or React treats the
- * control as switching between controlled and uncontrolled — the same
- * reason `WorkOrderDetailPage`'s mechanic picker uses an `UNASSIGNED`
- * sentinel rather than `undefined` for "nothing chosen yet".
- */
-const NO_TEMPLATE = '__no-template__';
 
 interface ChecklistDraftItem {
   readonly key: string;
@@ -148,9 +129,13 @@ export function ServiceProtocolForm({
   readonly onSubmit: (input: CreateServiceProtocolInput) => void;
   readonly onCancel?: () => void;
 }) {
-  const [templateId, setTemplateId] = useState<string | null>(
-    initialTemplateId,
-  );
+  /**
+   * The standard checklist, unless this is a correction of a protocol signed
+   * against an older template (decision log 2026-12-21). The screen no longer
+   * asks: the workshop runs one list, and a picker with one option in it is a
+   * click with no decision in it.
+   */
+  const templateId = initialTemplateId ?? STANDARD_CHECKLIST_TEMPLATE_ID;
   const [checklist, setChecklist] = useState<ChecklistDraftItem[]>([]);
   const [odometerKm, setOdometerKm] = useState<number | null>(
     initialOdometerKm,
@@ -169,7 +154,6 @@ export function ServiceProtocolForm({
   // actual template change does.
   const [seededTemplateId, setSeededTemplateId] = useState<string | null>(null);
 
-  const templatesQuery = useChecklistTemplates({ isActive: true, limit: 100 });
   const templateQuery = useChecklistTemplate(templateId);
 
   // Seeds the checklist from the selected template's items, carrying over
@@ -198,14 +182,11 @@ export function ServiceProtocolForm({
     (item) => item.result === null,
   ).length;
   const canSubmit =
-    templateId !== null &&
-    checklist.length > 0 &&
-    unansweredCount === 0 &&
-    odometerKm !== null;
+    checklist.length > 0 && unansweredCount === 0 && odometerKm !== null;
 
   function handleSubmit(): void {
     setAttempted(true);
-    if (!canSubmit || templateId === null || odometerKm === null) {
+    if (!canSubmit || odometerKm === null) {
       return;
     }
     const input: CreateServiceProtocolInput = {
@@ -228,36 +209,9 @@ export function ServiceProtocolForm({
     <div className="flex flex-col gap-4">
       <Card className="rounded-soft">
         <CardHeader>
-          <CardTitle>Checklistmall</CardTitle>
+          <CardTitle>Uppgifter</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          <Field>
-            <FieldLabel htmlFor="protocol-template">Checklistmall</FieldLabel>
-            <Select
-              value={templateId ?? NO_TEMPLATE}
-              onValueChange={(next: string) => {
-                setTemplateId(next === NO_TEMPLATE ? null : next);
-              }}
-            >
-              <SelectTrigger id="protocol-template" className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={NO_TEMPLATE} disabled>
-                  Välj checklistmall
-                </SelectItem>
-                {templatesQuery.data?.data.map(
-                  (template: ChecklistTemplate) => (
-                    <SelectItem key={template.id} value={template.id}>
-                      {template.name} (
-                      {SERVICE_TYPE_LABELS[template.serviceType]})
-                    </SelectItem>
-                  ),
-                )}
-              </SelectContent>
-            </Select>
-          </Field>
-
           <Field>
             <FieldLabel htmlFor="protocol-odometer">Mätarställning</FieldLabel>
             <OdometerInput
@@ -274,40 +228,36 @@ export function ServiceProtocolForm({
         </CardContent>
       </Card>
 
-      {templateId === null ? null : (
-        <Card className="rounded-soft">
-          <CardHeader>
-            <CardTitle>Checklista</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3">
-            {templateQuery.isPending ? (
-              <p className="text-sm text-muted-foreground">
-                Laddar checklista …
-              </p>
-            ) : (
-              checklist.map((item) => (
-                <ChecklistItemRow
-                  key={item.key}
-                  item={item}
-                  onChange={(next) => {
-                    setChecklist((current) =>
-                      current.map((existing) =>
-                        existing.key === next.key ? next : existing,
-                      ),
-                    );
-                  }}
-                />
-              ))
-            )}
-            {attempted && unansweredCount > 0 ? (
-              <p role="alert" className="text-sm text-destructive">
-                {unansweredCount} punkt{unansweredCount === 1 ? '' : 'er'}{' '}
-                saknar svar.
-              </p>
-            ) : null}
-          </CardContent>
-        </Card>
-      )}
+      <Card className="rounded-soft">
+        <CardHeader>
+          <CardTitle>Checklista</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3">
+          {templateQuery.isPending ? (
+            <p className="text-sm text-muted-foreground">Laddar checklista …</p>
+          ) : (
+            checklist.map((item) => (
+              <ChecklistItemRow
+                key={item.key}
+                item={item}
+                onChange={(next) => {
+                  setChecklist((current) =>
+                    current.map((existing) =>
+                      existing.key === next.key ? next : existing,
+                    ),
+                  );
+                }}
+              />
+            ))
+          )}
+          {attempted && unansweredCount > 0 ? (
+            <p role="alert" className="text-sm text-destructive">
+              {unansweredCount} punkt{unansweredCount === 1 ? '' : 'er'} saknar
+              svar.
+            </p>
+          ) : null}
+        </CardContent>
+      </Card>
 
       <Card className="rounded-soft">
         <CardHeader>

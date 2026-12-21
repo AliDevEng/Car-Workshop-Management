@@ -2,7 +2,12 @@ import { createHash } from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { renderPdf } from '../src/pdf/renderer.js';
 import { ServiceProtocolDocument } from '../src/pdf/templates/service-protocol.js';
-import { extractPdfTextNormalised } from './helpers/pdf-text.js';
+import { COLOURS } from '../src/pdf/theme.js';
+import {
+  extractPdfTextBlocks,
+  extractPdfTextNormalised,
+  type PdfTextBlock,
+} from './helpers/pdf-text.js';
 import { goldenServiceProtocolPayload } from './helpers/service-protocols.js';
 
 /**
@@ -19,10 +24,26 @@ const payload = goldenServiceProtocolPayload();
 
 let bytes: Buffer;
 let text: string;
+let blocks: PdfTextBlock[];
+
+/** The one run whose text is exactly `value`. Fails loudly if it is not one. */
+function blockWith(value: string): PdfTextBlock {
+  const found = blocks.filter((block) => block.text.trim() === value);
+  expect(
+    found,
+    `expected exactly one text run reading "${value}"`,
+  ).toHaveLength(1);
+  const [first] = found;
+  if (first === undefined) {
+    throw new Error(`No text run reading "${value}"`);
+  }
+  return first;
+}
 
 beforeAll(async () => {
   bytes = await renderPdf(ServiceProtocolDocument(payload));
   text = extractPdfTextNormalised(bytes);
+  blocks = extractPdfTextBlocks(bytes);
 }, 60_000);
 
 describe('B8.3.1 — the document carries everything §6.7 requires', () => {
@@ -99,6 +120,24 @@ describe('B8.3.1 — the document carries everything §6.7 requires', () => {
 
   it('numbers its pages', () => {
     expect(text).toContain('Sida 1 av 1');
+  });
+});
+
+describe('the workshop red (decision log 2026-12-21, amended)', () => {
+  it('sets the title, the headings and both table heads in the brand colour', () => {
+    expect(blockWith('Serviceprotokoll').colour).toBe(COLOURS.brand);
+    expect(blockWith('KUND').colour).toBe(COLOURS.brand);
+    expect(blockWith('UTFÖRT ARBETE').colour).toBe(COLOURS.brand);
+    // One head per table: the lines and the checklist.
+    expect(blockWith('Beskrivning').colour).toBe(COLOURS.brand);
+    expect(blockWith('Kontrollpunkt').colour).toBe(COLOURS.brand);
+  });
+
+  it('leaves the answers and the body text in ink, so a photocopy reads', () => {
+    // The protocol's value to a later owner is the checklist, and a result
+    // printed in colour is a result a bad copy can lose.
+    expect(blockWith('Åsa Öberg-Ängström').colour).toBe(COLOURS.ink);
+    expect(blockWith('YV1SW6114230000').colour).toBe(COLOURS.ink);
   });
 });
 

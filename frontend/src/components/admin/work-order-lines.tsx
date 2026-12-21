@@ -21,7 +21,7 @@ import { AddWorkOrderLineDialog } from '@/components/admin/add-work-order-line-d
 import { ConfirmDialog } from '@/components/admin/confirm-dialog';
 import { notifyError, notifySuccess } from '@/components/admin/notify';
 import { EmptyState } from '@/components/admin/states';
-import { MoneyInput } from '@/components/form/money-input';
+import { PriceInclVatInput } from '@/components/form/price-incl-vat-input';
 import { QuantityInput } from '@/components/form/quantity-input';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -45,7 +45,7 @@ import { cn } from '@/lib/utils';
  * equal width line up exactly.
  */
 const LINE_GRID_COLUMNS =
-  'md:grid-cols-[16px_minmax(0,1fr)_112px_128px_112px_36px]';
+  'md:grid-cols-[16px_minmax(0,1fr)_112px_128px_128px_112px_36px]';
 
 function WorkOrderLineRow({
   workOrderId,
@@ -80,6 +80,7 @@ function WorkOrderLineRow({
   const descriptionField = useDraftField(line.description);
   const quantityField = useDraftField(line.quantity);
   const priceField = useDraftField<Ore>(ore(line.unitPriceOre));
+  const discountField = useDraftField<Ore>(ore(line.discountOre));
 
   /**
    * Clears "dirty" only once the write actually lands. Clearing it
@@ -128,6 +129,25 @@ function WorkOrderLineRow({
     }
     if (await commit({ unitPriceOre: value })) {
       priceField.clearDirty();
+    }
+  }
+
+  /**
+   * F14.1.2 — the per-line discount (§3.3), deducted before VAT.
+   *
+   * The backend refuses one larger than the line's own amount, by field, and
+   * re-checks it whenever the price or the quantity changes — so a rejection
+   * here is a real answer about this line, and `useDraftField` keeps the
+   * entered value on screen rather than reverting it under the user.
+   */
+  async function commitDiscount(): Promise<void> {
+    const value = discountField.draft;
+    if (value === line.discountOre) {
+      discountField.clearDirty();
+      return;
+    }
+    if (await commit({ discountOre: value })) {
+      discountField.clearDirty();
     }
   }
 
@@ -264,17 +284,37 @@ function WorkOrderLineRow({
           }}
         />
 
-        <MoneyInput
-          aria-label="Á-pris exkl. moms"
-          value={priceField.draft}
+        {/* Entered including VAT, stored excluding it (decision log
+            2026-12-21). The line's own `vatRateBps` is the rate, not the
+            workshop's standard one: a line snapshots its rate and an old
+            line must regross with the rate it was written at. */}
+        <PriceInclVatInput
+          aria-label="Á-pris inkl. moms"
+          valueExclOre={priceField.draft}
+          vatRateBps={line.vatRateBps}
           disabled={locked}
-          onChange={(value) => {
+          onChangeExclOre={(value) => {
             if (value !== null) {
               priceField.onChange(value);
             }
           }}
           onBlur={() => {
             void commitPrice();
+          }}
+        />
+
+        <PriceInclVatInput
+          aria-label="Rabatt inkl. moms"
+          valueExclOre={discountField.draft}
+          vatRateBps={line.vatRateBps}
+          disabled={locked}
+          onChangeExclOre={(value) => {
+            if (value !== null) {
+              discountField.onChange(value);
+            }
+          }}
+          onBlur={() => {
+            void commitDiscount();
           }}
         />
       </div>
@@ -401,34 +441,35 @@ export function WorkOrderLines({
             <span />
             <span>Beskrivning</span>
             <span>Antal</span>
-            <span>À-pris exkl. moms</span>
+            <span>À-pris inkl. moms</span>
+            <span>Rabatt inkl. moms</span>
             <span className="text-right">Summa</span>
             <span />
           </div>
           <ul className="flex flex-col">
-          {lines.map((line, index) => (
-            <WorkOrderLineRow
-              key={line.id}
-              workOrderId={workOrder.id}
-              line={line}
-              index={index}
-              lineCount={lines.length}
-              locked={locked}
-              reorderDisabled={reorder.isPending}
-              onMove={moveLine}
-              onDragStart={(event) => {
-                draggedIdRef.current = line.id;
-                event.dataTransfer.setData('text/plain', line.id);
-                event.dataTransfer.effectAllowed = 'move';
-              }}
-              onDragOver={(event) => {
-                event.preventDefault();
-              }}
-              onDrop={(event) => {
-                handleDrop(line.id, event);
-              }}
-            />
-          ))}
+            {lines.map((line, index) => (
+              <WorkOrderLineRow
+                key={line.id}
+                workOrderId={workOrder.id}
+                line={line}
+                index={index}
+                lineCount={lines.length}
+                locked={locked}
+                reorderDisabled={reorder.isPending}
+                onMove={moveLine}
+                onDragStart={(event) => {
+                  draggedIdRef.current = line.id;
+                  event.dataTransfer.setData('text/plain', line.id);
+                  event.dataTransfer.effectAllowed = 'move';
+                }}
+                onDragOver={(event) => {
+                  event.preventDefault();
+                }}
+                onDrop={(event) => {
+                  handleDrop(line.id, event);
+                }}
+              />
+            ))}
           </ul>
         </>
       )}

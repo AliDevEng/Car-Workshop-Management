@@ -2,6 +2,10 @@ import { createHash } from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { Font } from '@react-pdf/renderer';
 import { PDF_FONT_FAMILY, registerPdfFonts } from '../src/pdf/fonts.js';
+import {
+  parseQuotePayload,
+  QUOTE_PAYLOAD_VERSION,
+} from '../src/pdf/payload.js';
 import { renderPdf } from '../src/pdf/renderer.js';
 import { QuoteDocument } from '../src/pdf/templates/quote.js';
 import {
@@ -213,6 +217,93 @@ describe('B7.4.4 and B7.4.6 — pinned dates and byte-identical regeneration', (
       expect(other.equals(bytes)).toBe(false);
     });
   }, 60_000);
+});
+
+describe('B15 — the per-line discount reaches the offert', () => {
+  /**
+   * A discount lives on the **work-order line** (§3.3), so it reaches a quote
+   * through the snapshot — and the quote's frozen totals are summed from the
+   * discounted lines. If the document did not print the discount, its own
+   * lines would not add up to its own total, which is the one thing a priced
+   * document may never do.
+   */
+  it('prints a discount column when a line carries one', async () => {
+    const discounted = goldenQuotePayload({
+      lines: [
+        {
+          sortOrder: 0,
+          type: 'LABOUR',
+          description: 'Service, 2 timmar',
+          quantity: '2',
+          unit: 'HOUR',
+          unitPriceOre: 89_500,
+          discountOre: 20_000,
+          vatRateBps: 2500,
+          totals: { netOre: 159_000, vatOre: 39_750, grossOre: 198_750 },
+        },
+      ],
+      vatSummary: [{ vatRateBps: 2500, netOre: 159_000, vatOre: 39_750 }],
+      totals: {
+        netOre: 159_000,
+        vatOre: 39_750,
+        grossOre: 198_750,
+        roundingOre: 0,
+        roundedGrossOre: 198_750,
+      },
+    });
+
+    const rendered = extractPdfTextNormalised(
+      await renderPdf(QuoteDocument(discounted)),
+    );
+
+    expect(rendered).toContain('Rabatt');
+    expect(rendered).toContain('−200,00');
+    expect(rendered).toContain('1 590,00');
+  }, 60_000);
+
+  it('leaves the column out when no line carries one', () => {
+    // The golden fixture has no discounts, so the offert looks exactly as it
+    // did before §3.3 gained one — six columns, no column of dashes.
+    expect(text).not.toContain('Rabatt');
+  });
+
+  it('reads a version-1 payload back and upgrades it to the current one', () => {
+    // §4.2's whole reason for storing `payloadJson`: a document written by an
+    // earlier deployment must still be readable after the template changes.
+    const stored = goldenQuotePayload();
+    const v1 = {
+      ...stored,
+      payloadVersion: 1,
+      // `delete` rather than destructuring the field into an unused binding:
+      // the point is that a v1 line has no `discountOre` at all, and a
+      // deliberately-ignored variable is the one thing `no-unused-vars` cannot
+      // tell apart from an oversight.
+      lines: stored.lines.map((line) => {
+        const v1Line: Record<string, unknown> = { ...line };
+        delete v1Line.discountOre;
+        return v1Line;
+      }),
+    };
+
+    const parsed = parseQuotePayload(v1);
+
+    expect(parsed.payloadVersion).toBe(QUOTE_PAYLOAD_VERSION);
+    expect(parsed.lines.map((line) => line.discountOre)).toEqual([0, 0, 0]);
+    expect(parsed.totals).toEqual(stored.totals);
+  });
+
+  it('refuses a malformed payload rather than silently upgrading it', () => {
+    // The current version with nothing else: a reader that trusted the version
+    // field and skipped the parse would accept this.
+    expect(() =>
+      parseQuotePayload({ payloadVersion: QUOTE_PAYLOAD_VERSION }),
+    ).toThrow();
+    expect(() => parseQuotePayload({})).toThrow();
+    // A version nobody has written yet is not readable by guessing.
+    expect(() =>
+      parseQuotePayload({ payloadVersion: QUOTE_PAYLOAD_VERSION + 1 }),
+    ).toThrow();
+  });
 });
 
 describe('the extractor itself fails loudly rather than silently', () => {

@@ -30,11 +30,13 @@ import {
 let harness: TestApp;
 let storage: Awaited<ReturnType<typeof createStorageRoot>>;
 let agent: Agent;
+let mechanic: Agent;
 
 beforeAll(async () => {
   storage = await createStorageRoot();
   harness = await createTestApp({ env: { STORAGE_PATH: storage.path } });
   agent = await loginAs(harness, { role: 'ADMIN' });
+  mechanic = await loginAs(harness, { role: 'MECHANIC' });
 }, 180_000);
 
 afterAll(async () => {
@@ -69,13 +71,18 @@ function answersFor(
 }
 
 /** A vehicle with a `COMPLETED` work order, ready for a protocol. */
-async function seedCompletedWorkOrder(): Promise<string> {
+async function seedCompletedWorkOrder(
+  options: { readonly assignedUserId?: string } = {},
+): Promise<string> {
   const subject = await seedSubject(harness);
   const created = jsonBody(
     await post(harness, agent, '/api/work-orders', {
       vehicleId: subject.vehicleId,
       customerId: subject.customerId,
       description: 'Årlig service och bromsvätskebyte',
+      ...(options.assignedUserId === undefined
+        ? {}
+        : { assignedUserId: options.assignedUserId }),
     }).expect(201),
   );
   const workOrderId = String(
@@ -133,6 +140,32 @@ describe('B8.2 — creating a protocol', () => {
       'brakes',
       'tyres',
     ]);
+  });
+
+  it('names the work order’s assigned mechanic as the performer', async () => {
+    /*
+     * §6.7 as amended 2026-12-21, the same rule the arbetskvitto follows: the
+     * protocol states who did the work, and the work order already knows. An
+     * administrator writing it up for somebody else used to be recorded as the
+     * performer, because `performedByUserId` came from the session.
+     */
+    const template = await seedChecklistTemplate();
+    const workOrderId = await seedCompletedWorkOrder({
+      assignedUserId: mechanic.userId,
+    });
+
+    const { protocol } = await createProtocol(workOrderId, template);
+
+    expect(protocol.performedByUserId).toBe(mechanic.userId);
+  });
+
+  it('falls back to the author when nobody is assigned', async () => {
+    const template = await seedChecklistTemplate();
+    const workOrderId = await seedCompletedWorkOrder();
+
+    const { protocol } = await createProtocol(workOrderId, template);
+
+    expect(protocol.performedByUserId).toBe(agent.userId);
   });
 
   it('refuses a work order that is not COMPLETED', async () => {
@@ -376,11 +409,9 @@ describe('B8.4.2 and B8.5.2 — corrections', () => {
 
     const original = serviceProtocolResponseSchema.parse(
       jsonBody(
-        await get(
-          harness,
-          agent,
-          `/api/service-protocols/${first.id}`,
-        ).expect(200),
+        await get(harness, agent, `/api/service-protocols/${first.id}`).expect(
+          200,
+        ),
       ),
     );
 

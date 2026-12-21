@@ -27,6 +27,7 @@ import { registerDocumentRoutes } from './modules/documents/routes.js';
 import { registerHealthRoutes } from './modules/health/routes.js';
 import { registerPartnerLinkRoutes } from './modules/partner-links/routes.js';
 import { registerQuoteRoutes } from './modules/quotes/routes.js';
+import { registerWorkReceiptRoutes } from './modules/work-receipts/routes.js';
 import { registerSearchRoutes } from './modules/search/routes.js';
 import { registerServiceRecommendationRoutes } from './modules/service-recommendations/routes.js';
 import { registerServiceProtocolRoutes } from './modules/service-protocols/routes.js';
@@ -113,6 +114,7 @@ export async function buildApp(
   registerBookingRoutes(app);
   registerWorkOrderRoutes(app);
   registerQuoteRoutes(app);
+  registerWorkReceiptRoutes(app);
   registerChecklistTemplateRoutes(app);
   registerServiceProtocolRoutes(app);
   registerServiceRuleRoutes(app);

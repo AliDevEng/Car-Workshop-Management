@@ -2,6 +2,7 @@ import {
   calculateWorkOrderTotals,
   ore,
   parseDecimal,
+  sumDiscountOre,
   type DocumentTotalsDto,
   type LineTotals,
   type Quote,
@@ -64,6 +65,7 @@ const quoteLineFields = {
   quantity: true,
   unit: true,
   unitPriceOre: true,
+  discountOre: true,
   vatRateBps: true,
 } as const;
 
@@ -130,11 +132,13 @@ export function toQuoteLineInput(record: QuoteLineRecord): {
   unitPriceOre: ReturnType<typeof ore>;
   quantity: ReturnType<typeof parseDecimal>;
   vatRateBps: number;
+  discountOre: ReturnType<typeof ore>;
 } {
   return {
     unitPriceOre: ore(record.unitPriceOre),
     quantity: parseDecimal(toDecimalString(record.quantity)),
     vatRateBps: record.vatRateBps,
+    discountOre: ore(record.discountOre),
   };
 }
 
@@ -207,6 +211,7 @@ function toQuoteLineDto(
     quantity: toDecimalString(record.quantity),
     unit: record.unit,
     unitPriceOre: record.unitPriceOre,
+    discountOre: record.discountOre,
     vatRateBps: record.vatRateBps,
     totals: {
       netOre: totals.netOre,
@@ -260,6 +265,10 @@ export function toQuoteDetailDto(record: QuoteDetailRecord): QuoteDetail {
       toQuoteLineDto(line, lineTotals[index] ?? EMPTY_LINE_TOTALS),
     ),
     totals: toStoredTotalsDto(record),
+    // Summed from the snapshot lines, not stored: the frozen totals are the
+    // four columns §3.3 names, and a fifth would be a number that can
+    // disagree with the lines it claims to describe.
+    discountOre: sumDiscountOre(record.lines),
   };
 }
 

@@ -14,7 +14,7 @@ workspace's `shared` package.
 
 ## 🚦 Status
 
-**67/96 milestones complete · 8/14 iterations done**
+**71/100 milestones complete · 9/15 iterations done**
 
 | Remaining area | Progress | Blocker or next step |
 |---|---:|---|

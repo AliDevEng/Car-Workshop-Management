@@ -1,5 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
+  STANDARD_CHECKLIST_ITEMS,
+  STANDARD_CHECKLIST_TEMPLATE_ID,
+  STANDARD_CHECKLIST_TEMPLATE_NAME,
   checklistTemplateListResponseSchema,
   checklistTemplateResponseSchema,
 } from 'shared';
@@ -22,6 +25,32 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await harness.close();
+});
+
+describe('the standard checklist', () => {
+  /*
+   * The protocol screen no longer asks which template to use — it starts from
+   * this one row (decision log, 2026-12-21). The id lives in `shared` and the
+   * row is inserted by `20261221120000_standard_checklist`, so this is the
+   * test that the two have not drifted apart: if the migration is missing or
+   * the constant is edited on its own, the protocol form 404s on every load
+   * and nothing else in the suite would notice.
+   */
+  it('is present under the id `shared` names, with its items', async () => {
+    const { template } = checklistTemplateResponseSchema.parse(
+      jsonBody(
+        await get(
+          harness,
+          agent,
+          `/api/checklist-templates/${STANDARD_CHECKLIST_TEMPLATE_ID}`,
+        ).expect(200),
+      ),
+    );
+
+    expect(template.name).toBe(STANDARD_CHECKLIST_TEMPLATE_NAME);
+    expect(template.isActive).toBe(true);
+    expect(template.items).toEqual([...STANDARD_CHECKLIST_ITEMS]);
+  });
 });
 
 describe('B8.1 — creating and listing templates', () => {

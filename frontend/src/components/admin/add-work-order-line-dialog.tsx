@@ -20,7 +20,7 @@ import {
   FormField,
   type FormFieldControlProps,
 } from '@/components/form/form-field';
-import { MoneyInput } from '@/components/form/money-input';
+import { PriceInclVatInput } from '@/components/form/price-incl-vat-input';
 import { QuantityInput } from '@/components/form/quantity-input';
 import { Button } from '@/components/ui/button';
 import {
@@ -68,6 +68,7 @@ function defaultValues(): CreateWorkOrderLineInput {
     quantity: '1',
     unit: 'PIECE',
     unitPriceOre: ore(0),
+    discountOre: ore(0),
     vatRateBps: VAT_RATE_BPS_STANDARD,
   };
 }
@@ -184,6 +185,10 @@ export function AddWorkOrderLineDialog({
   const type = useWatch({ control: form.control, name: 'type' });
   const articleId = useWatch({ control: form.control, name: 'articleId' });
   const unit = useWatch({ control: form.control, name: 'unit' });
+  // The two price fields are entered including VAT, so they need the rate the
+  // user has selected — changing it regrosses what is on screen rather than
+  // silently changing what the customer pays.
+  const vatRateBps = useWatch({ control: form.control, name: 'vatRateBps' });
 
   function handleTypeChange(nextType: WorkOrderLineType): void {
     form.setValue('type', nextType);
@@ -199,9 +204,22 @@ export function AddWorkOrderLineDialog({
     form.setValue('vatRateBps', article.vatRateBps);
   }
 
+  /**
+   * A zero discount is sent as **no** discount (F14.1.1).
+   *
+   * The two mean the same thing to `line.service.ts`, which resolves an absent
+   * `discountOre` to `0`. Omitting it keeps the request honest about what the
+   * user actually entered, and keeps this dialog from being the place someone
+   * later copies a `discountOre: 0` into a `PATCH`, where §3.3's field would
+   * silently clear a discount nobody touched.
+   */
   async function submit(input: CreateWorkOrderLineInput): Promise<void> {
+    const { discountOre, ...withoutDiscount } = input;
+    const payload =
+      discountOre === undefined || discountOre === 0 ? withoutDiscount : input;
+
     try {
-      await addLine.mutateAsync(input);
+      await addLine.mutateAsync(payload);
       notifySuccess('Raden är tillagd.');
       setOpen(false);
     } catch (error) {
@@ -236,165 +254,196 @@ export function AddWorkOrderLineDialog({
           }}
         >
           <DialogBody>
-          <FormField control={form.control} name="type" label="Typ" required>
-            {({
-              aria,
-            }: FormFieldControlProps<CreateWorkOrderLineInput, 'type'>) => (
-              <Select
-                value={type}
-                onValueChange={(next: string) => {
-                  const option = LINE_TYPE_OPTIONS.find(
-                    (candidate) => candidate.value === next,
-                  );
-                  if (option !== undefined) {
-                    handleTypeChange(option.value);
-                  }
-                }}
-              >
-                <SelectTrigger {...aria} className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {LINE_TYPE_OPTIONS.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-          </FormField>
-
-          {type === 'PART' ? (
-            <ArticlePicker
-              hasSelection={articleId !== undefined}
-              onSelect={selectArticle}
-            />
-          ) : null}
-
-          <FormField
-            control={form.control}
-            name="description"
-            label="Beskrivning"
-            required
-          >
-            {({
-              field,
-              aria,
-            }: FormFieldControlProps<
-              CreateWorkOrderLineInput,
-              'description'
-            >) => <Input {...aria} {...field} />}
-          </FormField>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <FormField
-              control={form.control}
-              name="quantity"
-              label="Antal"
-              required
-            >
+            <FormField control={form.control} name="type" label="Typ" required>
               {({
-                field,
                 aria,
-              }: FormFieldControlProps<
-                CreateWorkOrderLineInput,
-                'quantity'
-              >) => (
-                <QuantityInput
-                  {...aria}
-                  value={field.value}
-                  onChange={(value: string | null) => {
-                    field.onChange(value ?? '0');
-                  }}
-                  onBlur={field.onBlur}
-                  unit={unit}
-                />
-              )}
-            </FormField>
-
-            <FormField
-              control={form.control}
-              name="unit"
-              label="Enhet"
-              required
-            >
-              {({
-                field,
-                aria,
-              }: FormFieldControlProps<CreateWorkOrderLineInput, 'unit'>) => (
-                <Select value={field.value} onValueChange={field.onChange}>
-                  <SelectTrigger {...aria} className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {UNITS.map((unit) => (
-                      <SelectItem key={unit} value={unit}>
-                        {UNIT_LABELS[unit]}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            </FormField>
-
-            <FormField
-              control={form.control}
-              name="unitPriceOre"
-              label="Á-pris (exkl. moms)"
-              required
-            >
-              {({
-                field,
-                aria,
-              }: FormFieldControlProps<
-                CreateWorkOrderLineInput,
-                'unitPriceOre'
-              >) => (
-                <MoneyInput
-                  {...aria}
-                  value={ore(field.value)}
-                  onChange={(value: Ore | null) => {
-                    field.onChange(value ?? ore(0));
-                  }}
-                  onBlur={field.onBlur}
-                />
-              )}
-            </FormField>
-
-            <FormField
-              control={form.control}
-              name="vatRateBps"
-              label="Momssats"
-              required
-            >
-              {({
-                field,
-                aria,
-              }: FormFieldControlProps<
-                CreateWorkOrderLineInput,
-                'vatRateBps'
-              >) => (
+              }: FormFieldControlProps<CreateWorkOrderLineInput, 'type'>) => (
                 <Select
-                  value={String(field.value)}
+                  value={type}
                   onValueChange={(next: string) => {
-                    field.onChange(Number(next));
+                    const option = LINE_TYPE_OPTIONS.find(
+                      (candidate) => candidate.value === next,
+                    );
+                    if (option !== undefined) {
+                      handleTypeChange(option.value);
+                    }
                   }}
                 >
                   <SelectTrigger {...aria} className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {VAT_RATE_OPTIONS.map((bps) => (
-                      <SelectItem key={bps} value={String(bps)}>
-                        {vatRateLabel(bps)}
+                    {LINE_TYPE_OPTIONS.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               )}
             </FormField>
-          </div>
+
+            {type === 'PART' ? (
+              <ArticlePicker
+                hasSelection={articleId !== undefined}
+                onSelect={selectArticle}
+              />
+            ) : null}
+
+            <FormField
+              control={form.control}
+              name="description"
+              label="Beskrivning"
+              required
+            >
+              {({
+                field,
+                aria,
+              }: FormFieldControlProps<
+                CreateWorkOrderLineInput,
+                'description'
+              >) => <Input {...aria} {...field} />}
+            </FormField>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <FormField
+                control={form.control}
+                name="quantity"
+                label="Antal"
+                required
+              >
+                {({
+                  field,
+                  aria,
+                }: FormFieldControlProps<
+                  CreateWorkOrderLineInput,
+                  'quantity'
+                >) => (
+                  <QuantityInput
+                    {...aria}
+                    value={field.value}
+                    onChange={(value: string | null) => {
+                      field.onChange(value ?? '0');
+                    }}
+                    onBlur={field.onBlur}
+                    unit={unit}
+                  />
+                )}
+              </FormField>
+
+              <FormField
+                control={form.control}
+                name="unit"
+                label="Enhet"
+                required
+              >
+                {({
+                  field,
+                  aria,
+                }: FormFieldControlProps<CreateWorkOrderLineInput, 'unit'>) => (
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger {...aria} className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {UNITS.map((unit) => (
+                        <SelectItem key={unit} value={unit}>
+                          {UNIT_LABELS[unit]}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              </FormField>
+
+              {/* Entered including VAT, stored excluding it (decision log
+                2026-12-21). The article picker above fills `unitPriceOre`
+                from the catalogue, which is excluding VAT — the field shows
+                that value grossed up, so both routes agree. */}
+              <FormField
+                control={form.control}
+                name="unitPriceOre"
+                label="Á-pris (inkl. moms)"
+                required
+              >
+                {({
+                  field,
+                  aria,
+                }: FormFieldControlProps<
+                  CreateWorkOrderLineInput,
+                  'unitPriceOre'
+                >) => (
+                  <PriceInclVatInput
+                    {...aria}
+                    valueExclOre={ore(field.value)}
+                    vatRateBps={vatRateBps}
+                    onChangeExclOre={(value: Ore | null) => {
+                      field.onChange(value ?? ore(0));
+                    }}
+                    onBlur={field.onBlur}
+                  />
+                )}
+              </FormField>
+
+              {/* §3.3: deducted from this line's amount **before** VAT. The
+                backend refuses a discount larger than the line, by field. */}
+              <FormField
+                control={form.control}
+                name="discountOre"
+                label="Rabatt (inkl. moms)"
+              >
+                {({
+                  field,
+                  aria,
+                }: FormFieldControlProps<
+                  CreateWorkOrderLineInput,
+                  'discountOre'
+                >) => (
+                  <PriceInclVatInput
+                    {...aria}
+                    valueExclOre={ore(field.value ?? 0)}
+                    vatRateBps={vatRateBps}
+                    onChangeExclOre={(value: Ore | null) => {
+                      field.onChange(value ?? ore(0));
+                    }}
+                    onBlur={field.onBlur}
+                  />
+                )}
+              </FormField>
+
+              <FormField
+                control={form.control}
+                name="vatRateBps"
+                label="Momssats"
+                required
+              >
+                {({
+                  field,
+                  aria,
+                }: FormFieldControlProps<
+                  CreateWorkOrderLineInput,
+                  'vatRateBps'
+                >) => (
+                  <Select
+                    value={String(field.value)}
+                    onValueChange={(next: string) => {
+                      field.onChange(Number(next));
+                    }}
+                  >
+                    <SelectTrigger {...aria} className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {VAT_RATE_OPTIONS.map((bps) => (
+                        <SelectItem key={bps} value={String(bps)}>
+                          {vatRateLabel(bps)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              </FormField>
+            </div>
           </DialogBody>
 
           <DialogFooter>

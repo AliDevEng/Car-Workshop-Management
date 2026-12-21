@@ -36,9 +36,14 @@ export const WORK_ORDER_STATUS_LABELS: Readonly<
  * Every legal move. Four decisions here are deliberate and easy to get wrong
  * later, so they are written down rather than inferred from the table:
  *
- * 1. `DRAFT` cannot jump straight to `COMPLETED`. Completion deducts stock and
- *    requires an out-odometer and at least one line (§6.5); a draft has been
- *    through none of that.
+ * 1. **`DRAFT` may be completed directly** (§6.5, decision log 2026-12-21).
+ *    The workshop writes the order up when the job is already done, so
+ *    `IN_PROGRESS` was a compulsory click recording something untrue. Nothing
+ *    about completion is relaxed by this: it still deducts stock exactly once
+ *    and still requires an out-odometer and at least one line, and those
+ *    checks live in `status.service.ts`, not here. `IN_PROGRESS` stays —
+ *    `AWAITING_PARTS` and `READY_FOR_PICKUP` are reachable only through it,
+ *    and a car genuinely waiting for a part is a real state.
  * 2. `COMPLETED` reverts only to `IN_PROGRESS`, never to `CANCELLED` directly.
  *    Reverting is what writes the compensating `RETURN` stock movements
  *    (B6.6.4); routing a cancellation through `IN_PROGRESS` forces it down
@@ -54,7 +59,7 @@ export const WORK_ORDER_STATUS_LABELS: Readonly<
 const TRANSITIONS: Readonly<
   Record<WorkOrderStatus, readonly WorkOrderStatus[]>
 > = {
-  DRAFT: ['IN_PROGRESS', 'CANCELLED'],
+  DRAFT: ['IN_PROGRESS', 'COMPLETED', 'CANCELLED'],
   IN_PROGRESS: ['AWAITING_PARTS', 'READY_FOR_PICKUP', 'COMPLETED', 'CANCELLED'],
   AWAITING_PARTS: ['IN_PROGRESS', 'READY_FOR_PICKUP', 'CANCELLED'],
   READY_FOR_PICKUP: ['IN_PROGRESS', 'COMPLETED', 'CANCELLED'],

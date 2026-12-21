@@ -18,12 +18,13 @@ import type {
   ServiceProtocolPayloadLine,
 } from '../payload.js';
 import { PDF_CREATOR, PDF_PRODUCER } from '../renderer.js';
-import { styles } from '../theme.js';
+import { BRAND_ACCENT, styles } from '../theme.js';
 import {
   DocumentFooter,
   DocumentHeader,
   DocumentTable,
   FieldBlock,
+  SectionHeading,
   type TableColumn,
 } from './layout.js';
 
@@ -35,6 +36,17 @@ import {
  * a workshop's two documents should look like they came from the same
  * workshop, and **it renders from `ServiceProtocolPayload` and nothing else**,
  * for the same reproducibility reason `QuoteDocument` does (§4.2, B0.10.1).
+ *
+ * It carries the workshop's red, as the arbetskvitto does (decision log
+ * 2026-12-21, amended): both are documents a customer is handed about work
+ * that has been done, and handing over two that look like different
+ * workshops' is the thing the branding exists to prevent. The offert stays
+ * neutral — it is a priced proposal, not a handover.
+ *
+ * The accent is structural in exactly the way §8.3 requires: title, section
+ * headings, the header rule and the table heads. No figure, no answer in the
+ * checklist and no body text is coloured, so a photocopy of this protocol
+ * loses the red and keeps every word a later owner or inspector needs.
  */
 
 const LINE_COLUMNS: readonly TableColumn<ServiceProtocolPayloadLine>[] = [
@@ -94,7 +106,7 @@ function CustomerBlock(props: {
   const { customer } = props;
 
   return (
-    <FieldBlock heading="Kund">
+    <FieldBlock heading="Kund" accent={BRAND_ACCENT}>
       <Text style={styles.strong}>{customer.name}</Text>
       {customer.orgNumber === null ? null : (
         <Text>Org.nr {customer.orgNumber}</Text>
@@ -112,7 +124,7 @@ function VehicleBlock(props: {
   const { vehicle } = props;
 
   return (
-    <FieldBlock heading="Fordon">
+    <FieldBlock heading="Fordon" accent={BRAND_ACCENT}>
       <Text style={styles.strong}>{vehicle.registrationNumberDisplay}</Text>
       <Text>
         {vehicle.make} {vehicle.model}
@@ -129,7 +141,7 @@ function WorkBlock(props: {
   const { payload } = props;
 
   return (
-    <FieldBlock heading="Uppgifter om utförandet">
+    <FieldBlock heading="Uppgifter om utförandet" accent={BRAND_ACCENT}>
       <Text>Mätarställning: {formatOdometerMil(payload.odometerKm)}</Text>
       <Text>Mekaniker: {payload.mechanicName}</Text>
       <Text>Datum: {formatDate(payload.performedAt.slice(0, 10))}</Text>
@@ -148,7 +160,7 @@ function NextService(props: {
 
   return (
     <View style={styles.section}>
-      <Text style={styles.sectionHeading}>Nästa service</Text>
+      <SectionHeading accent={BRAND_ACCENT}>Nästa service</SectionHeading>
       {nextServiceDueKm === null ? null : (
         <Text>Vid: {formatOdometerMil(nextServiceDueKm)}</Text>
       )}
@@ -160,9 +172,7 @@ function NextService(props: {
 }
 
 /** B8.3.2: a signature area for the mechanic. */
-function SignatureArea(props: {
-  readonly mechanicName: string;
-}): ReactElement {
+function SignatureArea(props: { readonly mechanicName: string }): ReactElement {
   return (
     <View style={[styles.section, { marginTop: 24 }]}>
       <View style={[styles.rule, { marginBottom: 6, width: 220 }]} />
@@ -192,6 +202,7 @@ export function ServiceProtocolDocument(
       <Page size="A4" style={styles.page}>
         <DocumentHeader
           workshop={payload.workshop}
+          accent={BRAND_ACCENT}
           title="Serviceprotokoll"
           number={payload.number}
           meta={[
@@ -209,13 +220,14 @@ export function ServiceProtocolDocument(
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionHeading}>Avser</Text>
+          <SectionHeading accent={BRAND_ACCENT}>Avser</SectionHeading>
           <Text>{payload.workOrder.description}</Text>
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionHeading}>Utfört arbete</Text>
+          <SectionHeading accent={BRAND_ACCENT}>Utfört arbete</SectionHeading>
           <DocumentTable
+            accent={BRAND_ACCENT}
             columns={LINE_COLUMNS}
             rows={payload.lines}
             // The index, not `sortOrder`: the payload's order **is** the
@@ -226,8 +238,9 @@ export function ServiceProtocolDocument(
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionHeading}>Checklista</Text>
+          <SectionHeading accent={BRAND_ACCENT}>Checklista</SectionHeading>
           <DocumentTable
+            accent={BRAND_ACCENT}
             columns={CHECKLIST_COLUMNS}
             rows={payload.checklist}
             rowKey={(answer) => answer.key}
@@ -236,7 +249,7 @@ export function ServiceProtocolDocument(
 
         {payload.notes === null || payload.notes === '' ? null : (
           <View style={styles.section}>
-            <Text style={styles.sectionHeading}>Anteckningar</Text>
+            <SectionHeading accent={BRAND_ACCENT}>Anteckningar</SectionHeading>
             <Text>{payload.notes}</Text>
           </View>
         )}

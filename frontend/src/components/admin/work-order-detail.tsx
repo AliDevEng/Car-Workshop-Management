@@ -19,6 +19,7 @@ import {
 import { WorkOrderLines } from '@/components/admin/work-order-lines';
 import { WorkOrderStatusControl } from '@/components/admin/work-order-status-control';
 import { WorkOrderTotalsPanel } from '@/components/admin/work-order-totals-panel';
+import { WorkReceiptListCard } from '@/components/admin/work-receipt-list-card';
 import { OdometerInput } from '@/components/form/odometer-input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -321,7 +322,10 @@ export function WorkOrderDetailPage({
              * some 1 400 px down the page (W1).
              */}
             <Card className="rounded-soft">
-              <CardContent className="pt-6">
+              {/* No `pt-6` here: `Card` already pays its own `py-(--card-spacing)`,
+                  so the extra padding stacked into 40 px of empty card above the
+                  "Rader" heading. */}
+              <CardContent>
                 <WorkOrderLines workOrder={workOrder} />
               </CardContent>
             </Card>
@@ -365,12 +369,16 @@ export function WorkOrderDetailPage({
             </Card>
 
             <QuoteListCard workOrder={workOrder} />
+            <WorkReceiptListCard workOrder={workOrder} />
             <ServiceProtocolListCard workOrder={workOrder} />
           </div>
         }
         aside={
           <div className="flex flex-col gap-4">
-            <WorkOrderTotalsPanel totals={workOrder.totals} />
+            <WorkOrderTotalsPanel
+              totals={workOrder.totals}
+              discountOre={workOrder.discountOre}
+            />
 
             <Card className="rounded-soft">
               <CardHeader>

@@ -6,6 +6,8 @@ import {
   isNegativeQuantity,
   isWorkOrderLocked,
   isZeroQuantity,
+  multiplyOre,
+  ore,
   parseQuantity,
   type CreateWorkOrderLineInput,
   type ReorderWorkOrderLinesInput,
@@ -108,6 +110,7 @@ function auditSnapshot(record: WorkOrderLineRecord): Record<string, unknown> {
     quantity: toDecimalString(record.quantity),
     unit: record.unit,
     unitPriceOre: record.unitPriceOre,
+    discountOre: record.discountOre,
     vatRateBps: record.vatRateBps,
     sortOrder: record.sortOrder,
     stockDeducted: record.stockDeducted,
@@ -159,6 +162,45 @@ function assertUsableQuantity(
 }
 
 /**
+ * A discount may not exceed the line's own subtotal (§3.3).
+ *
+ * **Refused, never clamped.** §3.3 says so in as many words, and the reason is
+ * that a silently clamped discount is a price the customer was promised and
+ * not given: the figure on the screen would be the one typed and the figure on
+ * the arbetskvitto a different one. `calculateLine` is deliberately total — it
+ * subtracts whatever it is given and would carry a negative net faithfully —
+ * which is what makes this boundary the single place the rule lives.
+ *
+ * The subtotal is computed exactly as §3.3 computes it, `multiplyOre` and all,
+ * rather than by a second rounding rule written beside it. A negative quantity
+ * is legal on a free-text line (a credit), so the comparison is against the
+ * subtotal's **magnitude**: a discount is a deduction in either direction, and
+ * comparing a positive discount against a negative subtotal would refuse every
+ * credited line out of hand.
+ *
+ * The message deliberately names no amount. Formatting money is the frontend's
+ * job (§3.2), the screen already shows the line's own total, and a figure
+ * rendered here would be a second implementation of the one in the browser.
+ */
+function assertDiscountWithinSubtotal(line: {
+  readonly unitPriceOre: number;
+  readonly quantity: string;
+  readonly discountOre: number;
+}): void {
+  const subtotalOre = multiplyOre(
+    ore(line.unitPriceOre),
+    parseQuantity(line.quantity),
+  );
+
+  if (line.discountOre > Math.abs(subtotalOre)) {
+    throw fieldError(
+      'discountOre',
+      'Rabatten kan inte vara större än radens belopp före moms.',
+    );
+  }
+}
+
+/**
  * The article a `PART` line points at, if it names one.
  *
  * Only its existence is checked. The line's own `description`, `unit`,
@@ -203,6 +245,14 @@ export async function addWorkOrderLine(
     type: input.type,
     articleId: input.articleId ?? null,
   });
+  // `?? 0` here and nowhere else: §3.3 says an omitted discount is none, and
+  // the schema deliberately carries no `.default()` (CLAUDE.md's `.partial()`
+  // trap), so this service is the one place that decision is made.
+  assertDiscountWithinSubtotal({
+    unitPriceOre: input.unitPriceOre,
+    quantity: input.quantity,
+    discountOre: input.discountOre ?? 0,
+  });
 
   return db.$transaction(async (tx) => {
     const workOrder = await loadWorkOrder(tx, workOrderId);
@@ -223,6 +273,7 @@ export async function addWorkOrderLine(
         quantity: input.quantity,
         unit: input.unit,
         unitPriceOre: input.unitPriceOre,
+        discountOre: input.discountOre ?? 0,
         vatRateBps: input.vatRateBps,
         ...(input.articleId === undefined
           ? {}
@@ -303,6 +354,24 @@ export async function updateWorkOrderLine(
       });
     }
 
+    // Against the **merged** line, for the reason the quantity rule above is:
+    // a `PATCH` that only raises the discount must be checked against the
+    // price and quantity already stored, and a `PATCH` that only lowers the
+    // price must be checked against the discount already stored. Either field
+    // alone can turn a valid line invalid, so any of the three arriving
+    // re-checks all three.
+    if (
+      input.discountOre !== undefined ||
+      input.unitPriceOre !== undefined ||
+      input.quantity !== undefined
+    ) {
+      assertDiscountWithinSubtotal({
+        unitPriceOre: input.unitPriceOre ?? before.unitPriceOre,
+        quantity: input.quantity ?? toDecimalString(before.quantity),
+        discountOre: input.discountOre ?? before.discountOre,
+      });
+    }
+
     if (input.articleId !== undefined) {
       await assertArticleExists(tx, input.articleId);
     }
@@ -322,6 +391,9 @@ export async function updateWorkOrderLine(
         ...(input.unitPriceOre === undefined
           ? {}
           : { unitPriceOre: input.unitPriceOre }),
+        ...(input.discountOre === undefined
+          ? {}
+          : { discountOre: input.discountOre }),
         ...(input.vatRateBps === undefined
           ? {}
           : { vatRateBps: input.vatRateBps }),

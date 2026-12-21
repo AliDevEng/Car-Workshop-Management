@@ -4,7 +4,9 @@ import {
   addOre,
   calculateLine,
   calculateOresRounding,
+  exclToInclOre,
   fromKronor,
+  inclToExclOre,
   multiplyOre,
   ore,
   subOre,
@@ -82,6 +84,55 @@ describe('calculateLine', () => {
   });
 });
 
+describe('calculateLine with a per-line discount (§3.3)', () => {
+  it('subtracts the discount from the subtotal before VAT', () => {
+    // 1 000,00 kr subtotal, 200,00 kr off → 800,00 net, 25 % = 200,00 VAT.
+    const line = calculateLine({
+      unitPriceOre: ore(100_000),
+      quantity: new Decimal(1),
+      vatRateBps: 2_500,
+      discountOre: ore(20_000),
+    });
+    expect(line).toEqual({ netOre: 80_000, vatOre: 20_000, grossOre: 100_000 });
+  });
+
+  it('computes VAT from the discounted net, not from the subtotal', () => {
+    // Subtotal 33,33; 3,33 off → net 30,00; VAT = round(3000 * 0.25) = 750.
+    // Taking VAT from the 3333 subtotal would give 833 — the §3.3 trap.
+    const line = calculateLine({
+      unitPriceOre: ore(3_333),
+      quantity: new Decimal(1),
+      vatRateBps: 2_500,
+      discountOre: ore(333),
+    });
+    expect(line.netOre).toBe(3_000);
+    expect(line.vatOre).toBe(750);
+    expect(line.grossOre).toBe(3_750);
+  });
+
+  it('applies the discount once per line, not per unit', () => {
+    // 3 × 100,00 = 300,00 subtotal, 50,00 off the line → 250,00 net.
+    const line = calculateLine({
+      unitPriceOre: ore(10_000),
+      quantity: new Decimal(3),
+      vatRateBps: 2_500,
+      discountOre: ore(5_000),
+    });
+    expect(line).toEqual({ netOre: 25_000, vatOre: 6_250, grossOre: 31_250 });
+  });
+
+  it('treats an omitted discount as no discount', () => {
+    const base = {
+      unitPriceOre: ore(3_333),
+      quantity: new Decimal(1),
+      vatRateBps: 2_500,
+    };
+    expect(calculateLine(base)).toEqual(
+      calculateLine({ ...base, discountOre: ore(0) }),
+    );
+  });
+});
+
 describe('sumLines', () => {
   it('sums 33 already-rounded lines of 33,33 kr rather than recomputing VAT', () => {
     const line = calculateLine({
@@ -111,5 +162,55 @@ describe('calculateOresRounding', () => {
     const result = calculateOresRounding(ore(-10_050));
     expect(result.roundedOre).toBe(-10_100);
     expect(result.roundingOre).toBe(-50);
+  });
+});
+
+describe('inclToExclOre / exclToInclOre (§3.3, decision log 2026-12-21)', () => {
+  it('converts an entered including-VAT price to the stored excluding one', () => {
+    expect(inclToExclOre(ore(118_750), 2_500)).toBe(95_000);
+    expect(inclToExclOre(ore(12_500), 2_500)).toBe(10_000);
+    expect(inclToExclOre(ore(11_200), 1_200)).toBe(10_000);
+    expect(inclToExclOre(ore(10_600), 600)).toBe(10_000);
+  });
+
+  it('a zero VAT rate is the identity, not a division by zero', () => {
+    expect(inclToExclOre(ore(99_900), 0)).toBe(99_900);
+    expect(exclToInclOre(ore(99_900), 0)).toBe(99_900);
+  });
+
+  it('reads an excluding-VAT amount back exactly as §3.3 computes the line', () => {
+    const exclOre = ore(95_000);
+    const line = calculateLine({
+      unitPriceOre: exclOre,
+      quantity: new Decimal(1),
+      vatRateBps: 2_500,
+    });
+    // The figure under the field and the figure on the document are the same
+    // number, computed the same way — not two roundings of one price.
+    expect(exclToInclOre(exclOre, 2_500)).toBe(line.grossOre);
+  });
+
+  it('round-trips every realistic price, to the öre', () => {
+    for (let kronor = 1; kronor <= 5_000; kronor += 1) {
+      const incl = ore(kronor * 100);
+      const excl = inclToExclOre(incl, 2_500);
+      expect(exclToInclOre(excl, 2_500)).toBe(incl);
+    }
+  });
+
+  it('is documented as lossy in the small, rather than silently so', () => {
+    // 7 öre including 25 % stores 6, which reads back as 8. The entry field
+    // shows the stored value's own including-VAT figure for exactly this
+    // reason — the öre belongs on screen, not on the customer's copy.
+    const stored = inclToExclOre(ore(7), 2_500);
+    expect(stored).toBe(6);
+    expect(exclToInclOre(stored, 2_500)).toBe(8);
+  });
+
+  it('rounds half away from zero, like every other öre operation', () => {
+    // 10 öre including 25 % is 8 exactly; 9 öre is 7.2 → 7; 11 is 8.8 → 9.
+    expect(inclToExclOre(ore(10), 2_500)).toBe(8);
+    expect(inclToExclOre(ore(9), 2_500)).toBe(7);
+    expect(inclToExclOre(ore(11), 2_500)).toBe(9);
   });
 });

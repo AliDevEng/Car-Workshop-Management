@@ -2,7 +2,6 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { PlusIcon } from 'lucide-react';
-import { useRouter } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import {
@@ -16,6 +15,7 @@ import { notifyError, notifySuccess } from '@/components/admin/notify';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -52,7 +52,6 @@ export function CreateCustomerDialog({
   readonly trigger?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
-  const router = useRouter();
   const createCustomer = useCreateCustomer();
   const form = useForm<CreateCustomerInput>({
     resolver: zodResolver(createCustomerInputSchema),
@@ -69,7 +68,10 @@ export function CreateCustomerDialog({
       notifySuccess(`${created.name} har lagts till.`);
       setOpen(false);
       form.reset(DEFAULT_VALUES);
-      router.push(`/admin/kunder/${created.id}`);
+      // Stay on the list rather than navigating into the new customer: the
+      // list is ordered by id descending and the ids are UUIDv7, so the one
+      // just created is the row at the top. Someone registering four customers
+      // in a row should not have to go back four times.
     } catch (error) {
       notifyError(error);
     }
@@ -101,71 +103,106 @@ export function CreateCustomerDialog({
           </DialogDescription>
         </DialogHeader>
 
+        {/*
+         * `DialogBody` around the fields and `min-h-0 flex-1` on the form are
+         * what make a long form scroll *inside* the dialog. Without them the
+         * fields overflow a `DialogContent` that is `overflow-hidden`, and the
+         * footer — with "Skapa kund" in it — is simply clipped away.
+         */}
         <form
-          className="flex flex-col gap-4"
+          className="flex min-h-0 flex-1 flex-col gap-4"
           onSubmit={(event) => {
             void form.handleSubmit(submit)(event);
           }}
         >
-          <FormField control={form.control} name="type" label="Typ" required>
-            {({ field, aria }) => (
-              <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger id={aria.id} className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {CUSTOMER_TYPES.map((type) => (
-                    <SelectItem key={type} value={type}>
-                      {CUSTOMER_TYPE_LABELS[type]}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-          </FormField>
+          <DialogBody>
+            <FormField control={form.control} name="type" label="Typ" required>
+              {({ field, aria }) => (
+                <Select value={field.value} onValueChange={field.onChange}>
+                  <SelectTrigger id={aria.id} className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {CUSTOMER_TYPES.map((type) => (
+                      <SelectItem key={type} value={type}>
+                        {CUSTOMER_TYPE_LABELS[type]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            </FormField>
 
-          <FormField control={form.control} name="name" label="Namn" required>
-            {({ field, aria }) => (
-              <Input {...aria} {...field} autoComplete="name" />
-            )}
-          </FormField>
+            <FormField control={form.control} name="name" label="Namn" required>
+              {({ field, aria }) => (
+                <Input {...aria} {...field} autoComplete="name" />
+              )}
+            </FormField>
 
-          <FormField
-            control={form.control}
-            name="phone"
-            label="Telefon"
-            required
-            description="Så kunden skrev det, t.ex. 070-123 45 67."
-          >
-            {({ field, aria }) => (
-              <Input {...aria} {...field} type="tel" autoComplete="tel" />
-            )}
-          </FormField>
-
-          <FormField control={form.control} name="email" label="E-post">
-            {({ field, aria }) => (
-              <Input
-                {...aria}
-                type="email"
-                autoComplete="email"
-                value={field.value ?? ''}
-                onChange={(event) => {
-                  field.onChange(orUndefined(event.target.value));
-                }}
-                onBlur={field.onBlur}
-              />
-            )}
-          </FormField>
-
-          {type === 'COMPANY' ? (
             <FormField
               control={form.control}
-              name="orgNumber"
-              label="Organisationsnummer"
-              description="T.ex. 556677-8899."
+              name="phone"
+              label="Telefon"
+              required
+              description="Så kunden skrev det, t.ex. 070-123 45 67."
             >
               {({ field, aria }) => (
+                <Input {...aria} {...field} type="tel" autoComplete="tel" />
+              )}
+            </FormField>
+
+            <FormField control={form.control} name="email" label="E-post">
+              {({ field, aria }) => (
                 <Input
+                  {...aria}
+                  type="email"
+                  autoComplete="email"
+                  value={field.value ?? ''}
+                  onChange={(event) => {
+                    field.onChange(orUndefined(event.target.value));
+                  }}
+                  onBlur={field.onBlur}
+                />
+              )}
+            </FormField>
+
+            {type === 'COMPANY' ? (
+              <FormField
+                control={form.control}
+                name="orgNumber"
+                label="Organisationsnummer"
+                description="T.ex. 556677-8899."
+              >
+                {({ field, aria }) => (
+                  <Input
+                    {...aria}
+                    value={field.value ?? ''}
+                    onChange={(event) => {
+                      field.onChange(orUndefined(event.target.value));
+                    }}
+                    onBlur={field.onBlur}
+                  />
+                )}
+              </FormField>
+            ) : null}
+
+            <FormField control={form.control} name="address" label="Adress">
+              {({ field, aria }) => (
+                <Input
+                  {...aria}
+                  autoComplete="street-address"
+                  value={field.value ?? ''}
+                  onChange={(event) => {
+                    field.onChange(orUndefined(event.target.value));
+                  }}
+                  onBlur={field.onBlur}
+                />
+              )}
+            </FormField>
+
+            <FormField control={form.control} name="notes" label="Anteckningar">
+              {({ field, aria }) => (
+                <Textarea
                   {...aria}
                   value={field.value ?? ''}
                   onChange={(event) => {
@@ -175,34 +212,7 @@ export function CreateCustomerDialog({
                 />
               )}
             </FormField>
-          ) : null}
-
-          <FormField control={form.control} name="address" label="Adress">
-            {({ field, aria }) => (
-              <Input
-                {...aria}
-                autoComplete="street-address"
-                value={field.value ?? ''}
-                onChange={(event) => {
-                  field.onChange(orUndefined(event.target.value));
-                }}
-                onBlur={field.onBlur}
-              />
-            )}
-          </FormField>
-
-          <FormField control={form.control} name="notes" label="Anteckningar">
-            {({ field, aria }) => (
-              <Textarea
-                {...aria}
-                value={field.value ?? ''}
-                onChange={(event) => {
-                  field.onChange(orUndefined(event.target.value));
-                }}
-                onBlur={field.onBlur}
-              />
-            )}
-          </FormField>
+          </DialogBody>
 
           <DialogFooter>
             <Button

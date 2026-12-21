@@ -134,6 +134,7 @@ export function buildQuotePayload(input: BuildQuotePayloadInput): QuotePayload {
         quantity: toDecimalString(line.quantity),
         unit: line.unit,
         unitPriceOre: line.unitPriceOre,
+        discountOre: line.discountOre,
         vatRateBps: line.vatRateBps,
         totals: {
           netOre: totals?.netOre ?? ore(0),

@@ -7,7 +7,9 @@ import {
 } from './common.js';
 import { customerSummarySchema } from './customer.js';
 import {
+  discountOreSchema,
   documentNumberSchema,
+  computedOreSchema,
   documentTotalsSchema,
   idSchema,
   isoDateTimeSchema,
@@ -66,6 +68,12 @@ export const workOrderLineSchema = z.object({
   quantity: quantityStringSchema,
   unit: unitSchema,
   unitPriceOre: oreSchema,
+  /**
+   * A discount on this line in whole öre, subtracted from its subtotal before
+   * VAT (§3.3). Always present — `0` where none was given — so that nothing
+   * downstream has to interpret an absent value.
+   */
+  discountOre: discountOreSchema,
   vatRateBps: vatRateBpsSchema,
   /**
    * Set once, when the order moves to `COMPLETED` (§6.4). Adding a `PART` line
@@ -94,6 +102,14 @@ export const createWorkOrderLineInputSchema = z.object({
   quantity: quantityStringSchema,
   unit: unitSchema,
   unitPriceOre: oreSchema,
+  /**
+   * Optional, and deliberately **without** a Zod `.default(0)`: the update
+   * schema below is `.partial()` of this one, and a default would be re-applied
+   * on every `PATCH`, silently clearing a discount the caller did not mention
+   * (CLAUDE.md's trap table). An omitted discount is `0` in the service, which
+   * is the one place that decision is made.
+   */
+  discountOre: discountOreSchema.optional(),
   vatRateBps: vatRateBpsSchema,
   sortOrder: sortOrderSchema.optional(),
 });
@@ -158,6 +174,15 @@ export const workOrderDetailSchema = workOrderSchema.extend({
   assignedUser: userSummarySchema.nullable(),
   lines: z.array(workOrderLineSchema),
   totals: documentTotalsSchema,
+  /**
+   * What the per-line discounts came to across the whole order, excluding VAT.
+   *
+   * Beside `totals` rather than in it: `documentTotalsSchema` is embedded in
+   * every stored PDF payload, so a required field there would stop an existing
+   * document from being re-read. Computed by the backend from the same pass
+   * that produces the totals — the browser never sums anything (CLAUDE.md).
+   */
+  discountOre: computedOreSchema,
 });
 export type WorkOrderDetail = z.infer<typeof workOrderDetailSchema>;
 

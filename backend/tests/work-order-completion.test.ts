@@ -126,16 +126,57 @@ describe('completing a work order', () => {
     it('refuses an illegal transition and says what is allowed instead', async () => {
       const order = await newOrder();
 
-      // A draft has been through none of what completion requires (§6.5), so
-      // the jump is refused by the table in `shared/`, not by a guard here.
+      // A draft cannot wait for parts it was never started to need: the jump
+      // is refused by the table in `shared/`, not by a guard here.
       const response = await changeStatus(order.id, {
-        status: 'COMPLETED',
+        status: 'AWAITING_PARTS',
         version: order.version,
       }).expect(409);
 
       const body = apiErrorSchema.parse(jsonBody(response));
       expect(body.error.code).toBe('CONFLICT');
       expect(JSON.stringify(body.error.details)).toContain('IN_PROGRESS');
+    });
+
+    it('completes a draft directly, and still enforces completion itself', async () => {
+      // Decision log 2026-12-21: `IN_PROGRESS` is no longer compulsory. What
+      // completion requires is unchanged, and this is the test that says so —
+      // an empty draft is refused for having no line, not for its status.
+      const empty = await newOrder({ odometerKmIn: 120_000 });
+      await changeStatus(empty.id, {
+        status: 'COMPLETED',
+        version: empty.version,
+        odometerKmOut: 121_000,
+      }).expect(409);
+
+      const articleId = await seedArticle(harness, agent.userId);
+      const order = await newOrder({ odometerKmIn: 120_000 });
+      const version = await addLine(order.id, partLine(articleId));
+
+      // No out-odometer: still refused, from a draft exactly as from
+      // `IN_PROGRESS` — by the request schema, which is why it is a 400 and
+      // the missing-line case above is a 409.
+      await changeStatus(order.id, {
+        status: 'COMPLETED',
+        version,
+      }).expect(400);
+
+      const completed = workOrderResponseSchema.parse(
+        jsonBody(
+          await changeStatus(order.id, {
+            status: 'COMPLETED',
+            version,
+            odometerKmOut: 121_000,
+          }).expect(200),
+        ),
+      ).workOrder;
+
+      expect(completed.status).toBe('COMPLETED');
+      // The §4.4 number is spent on the way out of `DRAFT`, whichever status
+      // the order leaves for.
+      expect(completed.number).not.toBeNull();
+      // And the stock moved exactly once, on this one transition.
+      expect(await ledgerSum(articleId)).toBe(await stockOf(articleId));
     });
 
     it('refuses a transition to the same status', async () => {

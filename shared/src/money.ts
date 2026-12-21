@@ -98,10 +98,55 @@ export function multiplyOre(value: Ore, factor: Decimal): Ore {
   return ore(rounded);
 }
 
+/**
+ * The one place a price including VAT becomes the price excluding VAT that is
+ * stored (§3.3, decision log 2026-12-21) — `shared/units.ts` for money.
+ *
+ * Staff type what the customer pays; the schema, the API, every stored total
+ * and every document stay excluding VAT. Nothing else in the codebase may
+ * divide by a VAT rate: a second conversion site is how two screens come to
+ * disagree about one price.
+ *
+ * **This is not reversible for every input, by arithmetic rather than by
+ * mistake.** 7 öre including 25 % stores 6, and `exclToInclOre(6, 2500)` is 8.
+ * Whoever shows an entry field must therefore display
+ * `exclToInclOre(stored)` rather than what was typed, so the öre is on screen
+ * instead of on the customer's copy.
+ */
+export function inclToExclOre(inclOre: Ore, vatRateBps: number): Ore {
+  const excl = new Decimal(inclOre)
+    .times(10_000)
+    .dividedBy(10_000 + vatRateBps)
+    .toDecimalPlaces(0, Decimal.ROUND_HALF_UP)
+    .toNumber();
+  return ore(excl);
+}
+
+/**
+ * The including-VAT figure a stored excluding-VAT amount produces, rounded as
+ * §3.3 rounds a line's VAT — so a single-line order's displayed unit price
+ * including VAT and its printed gross agree, rather than differing by the öre
+ * two different roundings would introduce.
+ */
+export function exclToInclOre(exclOre: Ore, vatRateBps: number): Ore {
+  const vat = multiplyOre(exclOre, new Decimal(vatRateBps).dividedBy(10_000));
+  return addOre(exclOre, vat);
+}
+
 export interface LineInput {
   readonly unitPriceOre: Ore;
   readonly quantity: Decimal;
   readonly vatRateBps: number;
+  /**
+   * A per-line discount in whole öre, subtracted from the line's subtotal
+   * before VAT (§3.3). Optional — an omitted discount is none. It is expected
+   * to be `≥ 0` and no greater than the subtotal; the API boundary enforces
+   * both and answers a Swedish field error, so the arithmetic here stays total
+   * and never has to clamp. A net that went negative would be represented
+   * faithfully rather than hidden, which is what makes the boundary check the
+   * single place the rule lives.
+   */
+  readonly discountOre?: Ore;
 }
 
 export interface LineTotals {
@@ -117,13 +162,36 @@ export interface LineTotals {
  * result and must never be done.
  */
 export function calculateLine(input: LineInput): LineTotals {
-  const netOre = multiplyOre(input.unitPriceOre, input.quantity);
+  const subtotalOre = multiplyOre(input.unitPriceOre, input.quantity);
+  // Subtracted as whole öre: both operands are integers, so the net is exact
+  // and needs no rounding of its own. The rounding §3.3 fixes is on the
+  // subtotal above and on the VAT below — never on the discount, which would
+  // be a second rounding step the spec does not describe.
+  const netOre = subOre(subtotalOre, input.discountOre ?? ore(0));
   const vatOre = multiplyOre(
     netOre,
     new Decimal(input.vatRateBps).dividedBy(10_000),
   );
   const grossOre = addOre(netOre, vatOre);
   return { netOre, vatOre, grossOre };
+}
+
+/**
+ * The document-level discount: the per-line discounts added up, excluding VAT.
+ *
+ * Takes the stored `discountOre` of each line rather than a `LineInput`, so a
+ * frozen quote or receipt can report it from its snapshot without rebuilding
+ * the inputs. Nothing is rounded — each value is already whole öre and has
+ * already been subtracted from its own line before VAT (§3.3) — which is what
+ * makes this a sum and not a second calculation.
+ */
+export function sumDiscountOre(
+  lines: readonly { readonly discountOre?: number }[],
+): Ore {
+  return lines.reduce(
+    (sum, line) => addOre(sum, ore(line.discountOre ?? 0)),
+    ore(0),
+  );
 }
 
 /**

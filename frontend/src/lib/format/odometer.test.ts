@@ -9,8 +9,12 @@ describe('formatOdometer', () => {
     expect(formatOdometer(125)).toBe('12,5 mil');
   });
 
+  it('formats a whole number of mil without a trailing zero', () => {
+    expect(formatOdometer(120)).toBe('12 mil');
+  });
+
   it('formats zero', () => {
-    expect(formatOdometer(0)).toBe('0,0 mil');
+    expect(formatOdometer(0)).toBe('0 mil');
   });
 
   it('formats a large reading with Swedish thousands grouping', () => {

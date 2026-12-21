@@ -11,9 +11,12 @@
     "jsx": "react-jsx",
     "noEmit": true
   },
-  // `perf` holds B13's measurement tooling. Typechecked and linted like
-  // everything else — it is excluded from `tsconfig.build.json` instead,
-  // because it must not reach the production image.
-  "include": ["src", "tests", "prisma", "perf", "*.config.ts"],
+  // `perf` holds B13's measurement tooling and `scripts` the developer tools
+  // (B15.5's sample renderer). Typechecked and linted like everything else —
+  // they are excluded from `tsconfig.build.json` instead, because they must not
+  // reach the production image. A `.ts` file in neither list is not merely
+  // unchecked: ESLint's project service refuses to parse it at all, which is a
+  // lint *error*, not a silent gap.
+  "include": ["src", "tests", "prisma", "perf", "scripts", "*.config.ts"],
   "exclude": ["node_modules", "dist", "src/generated"]
 }

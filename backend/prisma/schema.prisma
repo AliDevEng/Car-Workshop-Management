@@ -64,6 +64,7 @@ model User {
   idempotencyKeys        IdempotencyKey[]
   generatedDocuments     Document[]
   performedProtocols     ServiceProtocol[]
+  performedWorkReceipts  WorkReceipt[]           @relation("WorkReceiptPerformedBy")
   createdServiceRules    ServiceRule[]
   decidedRecommendations ServiceRecommendation[]
 
@@ -233,7 +234,7 @@ model Vehicle {
 /// whose make is the word "other". The escape hatch belongs in the UI, which
 /// offers a free-text field instead of a catalogue value.
 model VehicleMake {
-  id String @id @default(uuid(7))
+  id        String   @id @default(uuid(7))
   /// Unique so the seed upserts on a second run rather than duplicating, the
   /// same stable-key rule the rest of `seed.ts` follows.
   name      String   @unique
@@ -367,9 +368,10 @@ model Article {
   createdAt        DateTime @default(now()) @db.Timestamptz(3)
   updatedAt        DateTime @updatedAt @db.Timestamptz(3)
 
-  movements      StockMovement[]
-  workOrderLines WorkOrderLine[]
-  quoteLines     QuoteLine[]
+  movements        StockMovement[]
+  workOrderLines   WorkOrderLine[]
+  quoteLines       QuoteLine[]
+  workReceiptLines WorkReceiptLine[]
 
   @@index([isActive])
   /// The global search (§6.3, B4.6) and the article list `?q=` (B4.1.2) match
@@ -634,6 +636,7 @@ model WorkOrder {
   stockMovements   StockMovement[]
   quotes           Quote[]
   serviceProtocols ServiceProtocol[]
+  workReceipts     WorkReceipt[]
 
   /// §8.2 names this one: the dashboard and the list filter on status.
   @@index([status])
@@ -671,6 +674,16 @@ model WorkOrderLine {
   /// Excluding VAT, integer öre (§3.2, §3.3).
   unitPriceOre Int
   vatRateBps   Int
+
+  /// A per-line discount in whole öre, subtracted from this line's rounded
+  /// subtotal **before** VAT (§3.3). `0` means none, which is why it defaults
+  /// rather than being nullable: the arithmetic in `shared/money.ts` then has
+  /// no absent case to interpret. It lives here, on the work-order line,
+  /// rather than on the arbetskvitto, so the order's own totals, any offert
+  /// and the receipt all derive from one `calculateLine` and cannot disagree
+  /// (§4.2, decision log 2026-12-21). A value greater than the subtotal is
+  /// refused at the API boundary with a Swedish field error, never clamped.
+  discountOre Int @default(0)
 
   /// Set once, when the order moves to `COMPLETED` (§6.4). Adding a `PART`
   /// line does not deduct stock; this flag is what makes a re-run — a
@@ -734,6 +747,7 @@ model IdempotencyKey {
 enum DocumentType {
   QUOTE
   SERVICE_PROTOCOL
+  WORK_RECEIPT
 }
 
 enum QuoteStatus {
@@ -784,6 +798,7 @@ model Document {
 
   quote           Quote?
   serviceProtocol ServiceProtocol?
+  workReceipt     WorkReceipt?
 
   @@index([type, generatedAt])
   @@index([generatedByUserId])
@@ -875,6 +890,11 @@ model QuoteLine {
   unit         Unit
   unitPriceOre Int
   vatRateBps   Int
+
+  /// Snapshotted with the rest of the line (§4.2). Without it the quote's
+  /// frozen totals — which are summed from the work order's discounted lines —
+  /// would not add up from the lines the quote itself prints.
+  discountOre Int @default(0)
 
   createdAt DateTime @default(now()) @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @db.Timestamptz(3)
@@ -1016,6 +1036,134 @@ model ServiceProtocol {
   @@unique([workOrderId, revision])
   @@index([workOrderId])
   @@index([checklistTemplateId])
+}
+
+// ---------------------------------------------------------------------------
+// B15 — arbetskvitto (PROJECT_SPEC.md §4.2, §6.7a).
+//
+// The priced counterpart of the money-free `ServiceProtocol`, and the document
+// most customers actually receive. It follows B7's quote shape exactly —
+// snapshot on create, finalise to spend the number and render, correction is a
+// new revision — because where a decision is already made for quotes, §6.7a
+// makes it the same way here.
+// ---------------------------------------------------------------------------
+
+enum WorkReceiptStatus {
+  DRAFT
+  FINALISED
+}
+
+/// An arbetskvitto (§4.2, §6.7a; B15.1).
+model WorkReceipt {
+  id String @id @default(uuid(7))
+
+  /// `Restrict`, mirroring `Quote` and `ServiceProtocol`: a receipt is the
+  /// record of work a customer was charged for, and the order must be emptied
+  /// of receipts deliberately rather than as a side effect of deleting a draft
+  /// (which, being a `DRAFT`, could not have one anyway).
+  workOrderId String
+  workOrder   WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Restrict)
+
+  /// `AK-2026-0001`, from the §4.4 sequence, **null until finalised** — the
+  /// same rule `Quote.number` and `ServiceProtocol.number` follow, so an
+  /// abandoned draft leaves no gap in the series.
+  number String? @unique
+
+  /// Which version of this work order's receipt this is, counting from 1.
+  revision Int @default(1)
+
+  /// The finalised receipt this one corrects. Unique, so the history is a
+  /// chain rather than a tree (§6.7a, as §6.7 requires of a protocol).
+  supersedesWorkReceiptId String?      @unique
+  supersedes              WorkReceipt? @relation("WorkReceiptCorrection", fields: [supersedesWorkReceiptId], references: [id], onDelete: Restrict)
+  supersededBy            WorkReceipt? @relation("WorkReceiptCorrection")
+
+  status WorkReceiptStatus @default(DRAFT)
+
+  /// The day the work was performed, **chosen by whoever issues the receipt**
+  /// and defaulting to today: a job finished on Friday is often written up on
+  /// Monday and the document has to say Friday (decision log, 2026-12-21).
+  /// A `date` and not a `timestamptz` for the reason §3.6 gives — a receipt
+  /// states a day, and an instant states one only once a timezone is chosen.
+  performedOn DateTime @db.Date
+
+  /// Required, unlike the next-service fields below (§6.7a as amended
+  /// 2026-12-21): the receipt doubles as the service record the next workshop
+  /// reads the mileage off. Stored in km (§3.5) and, uniquely among this
+  /// system's surfaces, *printed* in km.
+  odometerKm Int
+
+  performedByUserId String
+  performedBy       User   @relation("WorkReceiptPerformedBy", fields: [performedByUserId], references: [id], onDelete: Restrict)
+
+  /// Frozen at creation from the snapshotted lines, summed from
+  /// already-rounded line values (§3.3) — `Quote`'s reasoning exactly.
+  netOre      Int
+  vatOre      Int
+  grossOre    Int
+  /// Display-only öresavrundning; never fed back into a line value (§3.3).
+  roundingOre Int
+
+  /// §6.7a's free-text *övrig info* — recommendations and remarks. There is
+  /// deliberately no checklist here: that is what a `ServiceProtocol` is for.
+  otherInfo String?
+
+  /// The next recommended service, in km and date. Both optional.
+  nextServiceDueKm   Int?
+  nextServiceDueDate DateTime? @db.Date
+
+  /// Written on finalisation, together with the number.
+  documentId String?   @unique
+  document   Document? @relation(fields: [documentId], references: [id], onDelete: Restrict)
+
+  /// Once set, the receipt is immutable (§6.7a).
+  finalisedAt DateTime? @db.Timestamptz(3)
+
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  lines WorkReceiptLine[]
+
+  @@unique([workOrderId, revision])
+  @@index([workOrderId])
+  @@index([performedByUserId])
+}
+
+/// A priced line as it stood when the receipt was created (§4.2's snapshot
+/// rule). Never read back from the work order, for the reason `QuoteLine`
+/// gives: a later price change must not rewrite a document already handed over.
+model WorkReceiptLine {
+  id            String      @id @default(uuid(7))
+  workReceiptId String
+  workReceipt   WorkReceipt @relation(fields: [workReceiptId], references: [id], onDelete: Cascade)
+
+  sortOrder Int
+  type      WorkOrderLineType
+
+  /// Traceability only, mirroring `QuoteLine.articleId`. The **printed**
+  /// article number comes from the snapshot below, not from this relation.
+  articleId String?
+  article   Article? @relation(fields: [articleId], references: [id], onDelete: Restrict)
+
+  /// The article's SKU as it was at the moment the receipt was created, or
+  /// `null` for labour and free-text lines. Snapshotted rather than joined:
+  /// §6.7a prints an article number, and an SKU edited next year must not
+  /// change what a customer's copy says the part was.
+  articleSku String?
+
+  description  String
+  quantity     Decimal @db.Decimal(12, 3)
+  unit         Unit
+  unitPriceOre Int
+  /// The per-line discount as it stood (§3.3), subtracted before VAT.
+  discountOre  Int     @default(0)
+  vatRateBps   Int
+
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([workReceiptId, sortOrder])
+  @@index([articleId])
 }
 
 // ---------------------------------------------------------------------------

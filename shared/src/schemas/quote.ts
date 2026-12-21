@@ -3,7 +3,9 @@ import { QUOTE_STATUSES } from '../quote-state.js';
 import { cursorQuerySchema, paginatedResponseSchema } from './common.js';
 import { customerSummarySchema } from './customer.js';
 import {
+  discountOreSchema,
   documentNumberSchema,
+  computedOreSchema,
   documentTotalsSchema,
   idSchema,
   isoDateSchema,
@@ -58,6 +60,12 @@ export const quoteLineSchema = z.object({
   quantity: quantityStringSchema,
   unit: unitSchema,
   unitPriceOre: oreSchema,
+  /**
+   * The work-order line's discount, snapshotted with the rest of it (§3.3).
+   * Without it the quote's frozen totals — summed from the order's discounted
+   * lines — would not add up from the lines the quote itself prints.
+   */
+  discountOre: discountOreSchema,
   vatRateBps: vatRateBpsSchema,
   /** Computed from the fields above, in the §3.3 order. */
   totals: lineTotalsSchema,
@@ -114,6 +122,8 @@ export const quoteDetailSchema = quoteSchema.extend({
   workOrderNumber: documentNumberSchema.nullable(),
   lines: z.array(quoteLineSchema),
   totals: documentTotalsSchema,
+  /** The snapshot lines' discounts, summed, excluding VAT. See §3.3. */
+  discountOre: computedOreSchema,
 });
 export type QuoteDetail = z.infer<typeof quoteDetailSchema>;
 

@@ -81,7 +81,7 @@ export const timestampFields = {
  */
 export const documentNumberSchema = z
   .string()
-  .regex(/^(AO|OF|SP)-\d{4}-\d{4}$/, {
+  .regex(/^(AO|OF|SP|AK)-\d{4}-\d{4}$/, {
     message: 'Numret har fel format.',
   });
 
@@ -119,6 +119,21 @@ export const oreSchema = oreBase.refine(isValidOre, {
 /** A price. Negative prices are a data-entry error, not a discount. */
 export const nonNegativeOreSchema = oreBase
   .min(0, { message: 'Beloppet kan inte vara negativt.' })
+  .refine(isValidOre, { message: ORE_OUT_OF_RANGE });
+
+/**
+ * A per-line discount in whole öre (§3.3), subtracted from the line's rounded
+ * subtotal before VAT.
+ *
+ * Non-negative, and separate from `nonNegativeOreSchema` only for its message:
+ * "Beloppet kan inte vara negativt" is right for a price and wrong for the
+ * field the user typed a rabatt into. The *upper* bound — a discount may not
+ * exceed its own line's subtotal — cannot live here, because this schema
+ * cannot see the quantity or the unit price; the service checks it and answers
+ * a Swedish field error (§6.7a, decision log 2026-12-21).
+ */
+export const discountOreSchema = oreBase
+  .min(0, { message: 'Rabatten kan inte vara negativ.' })
   .refine(isValidOre, { message: ORE_OUT_OF_RANGE });
 
 /**

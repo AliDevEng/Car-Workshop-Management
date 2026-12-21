@@ -54,6 +54,7 @@ const workOrderLineFields = {
   quantity: true,
   unit: true,
   unitPriceOre: true,
+  discountOre: true,
   vatRateBps: true,
   stockDeducted: true,
   createdAt: true,
@@ -125,11 +126,16 @@ function toLineInput(record: WorkOrderLineRecord): {
   unitPriceOre: ReturnType<typeof ore>;
   quantity: ReturnType<typeof parseDecimal>;
   vatRateBps: number;
+  discountOre: ReturnType<typeof ore>;
 } {
   return {
     unitPriceOre: ore(record.unitPriceOre),
     quantity: parseDecimal(toDecimalString(record.quantity)),
     vatRateBps: record.vatRateBps,
+    // Part of the line calculation, not a presentation detail: §3.3 subtracts
+    // it from the rounded subtotal before VAT, so a total computed without it
+    // is a different number — and the one the arbetskvitto would print.
+    discountOre: ore(record.discountOre),
   };
 }
 
@@ -160,11 +166,15 @@ function toDocumentTotalsDto(totals: {
 function computeTotals(lines: readonly WorkOrderLineRecord[]): {
   perLine: readonly LineTotals[];
   document: DocumentTotalsDto;
+  discountOre: number;
 } {
   const computed = calculateWorkOrderTotals(lines.map(toLineInput));
   return {
     perLine: computed.lines,
     document: toDocumentTotalsDto(computed.totals),
+    // From the same pass as the totals, so the summary's *varav rabatt* is
+    // the sum of exactly the discounts the lines above it show.
+    discountOre: computed.discountOre,
   };
 }
 
@@ -205,6 +215,7 @@ function toWorkOrderLineDto(
     quantity: toDecimalString(record.quantity),
     unit: record.unit,
     unitPriceOre: record.unitPriceOre,
+    discountOre: record.discountOre,
     vatRateBps: record.vatRateBps,
     stockDeducted: record.stockDeducted,
     totals: {
@@ -270,6 +281,7 @@ export function toWorkOrderDetailDto(
       toWorkOrderLineDto(line, totals.perLine[index] ?? EMPTY_LINE_TOTALS),
     ),
     totals: totals.document,
+    discountOre: totals.discountOre,
   };
 }
 

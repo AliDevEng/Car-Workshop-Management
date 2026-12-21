@@ -13,12 +13,17 @@ import {
  * regeneration with pinned dates is byte-identical, but that is a bonus: the
  * guarantee is the file on disk plus its hash, backed up as such.
  */
-export const DOCUMENT_TYPES = ['QUOTE', 'SERVICE_PROTOCOL'] as const;
+export const DOCUMENT_TYPES = [
+  'QUOTE',
+  'SERVICE_PROTOCOL',
+  'WORK_RECEIPT',
+] as const;
 export type DocumentType = (typeof DOCUMENT_TYPES)[number];
 
 export const DOCUMENT_TYPE_LABELS: Readonly<Record<DocumentType, string>> = {
   QUOTE: 'Offert',
   SERVICE_PROTOCOL: 'Serviceprotokoll',
+  WORK_RECEIPT: 'Arbetskvitto',
 };
 
 export const documentTypeSchema = z.enum(DOCUMENT_TYPES);
@@ -28,6 +33,7 @@ export const DOCUMENT_NUMBER_PREFIXES: Readonly<Record<DocumentType, string>> =
   {
     QUOTE: 'OF',
     SERVICE_PROTOCOL: 'SP',
+    WORK_RECEIPT: 'AK',
   };
 
 export const WORK_ORDER_NUMBER_PREFIX = 'AO';

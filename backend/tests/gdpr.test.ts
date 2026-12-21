@@ -6,6 +6,7 @@ import {
   customerExportSchema,
   privacyPolicySchema,
   quoteResponseSchema,
+  workReceiptResponseSchema,
   type QuoteResponse,
 } from 'shared';
 import { findDocumentWithPayload } from '../src/modules/documents/repository.js';
@@ -17,6 +18,7 @@ import { anonymousAgent, loginAs, type Agent } from './helpers/auth.js';
 import { jsonBody } from './helpers/http.js';
 import { createStorageRoot } from './helpers/quotes.js';
 import {
+  completeWorkOrder,
   get,
   labourLine,
   post,
@@ -84,6 +86,50 @@ async function sentQuoteFor(
   return { quote: sent.quote, documentId: sent.quote.documentId ?? '' };
 }
 
+/** A finalised arbetskvitto against a fresh customer/vehicle (§6.7a). */
+async function finalisedWorkReceiptFor(
+  subject: SeededSubject,
+): Promise<string> {
+  const created = jsonBody(
+    await post(harness, admin, '/api/work-orders', {
+      vehicleId: subject.vehicleId,
+      customerId: subject.customerId,
+      description: 'Oljebyte',
+    }).expect(201),
+  );
+  const workOrderId = String(
+    (created as { workOrder: { id: string } }).workOrder.id,
+  );
+
+  await post(harness, admin, `/api/work-orders/${workOrderId}/lines`, {
+    ...labourLine(),
+  }).expect(201);
+  await completeWorkOrder(harness, admin, workOrderId);
+
+  const draft = workReceiptResponseSchema.parse(
+    jsonBody(
+      await post(
+        harness,
+        admin,
+        `/api/work-orders/${workOrderId}/work-receipts`,
+        { odometerKm: 84_200 },
+      ).expect(201),
+    ),
+  );
+
+  const finalised = workReceiptResponseSchema.parse(
+    jsonBody(
+      await post(
+        harness,
+        admin,
+        `/api/work-receipts/${draft.workReceipt.id}/finalise`,
+      ).expect(200),
+    ),
+  );
+
+  return finalised.workReceipt.id;
+}
+
 describe('GET /api/customers/:id/export', () => {
   it('is closed to anyone but an ADMIN', async () => {
     const subject = await seedSubject(harness);
@@ -128,6 +174,33 @@ describe('GET /api/customers/:id/export', () => {
     expect(body.workOrders.length).toBeGreaterThan(0);
     expect(body.quotes.some((q) => q.id === quote.id)).toBe(true);
     expect(new Date(body.exportedAt).toString()).not.toBe('Invalid Date');
+  });
+
+  it('includes the customer’s arbetskvitton', async () => {
+    // §5.5 promises "everything held about one customer". A receipt names what
+    // their car had done and what they were charged, so a document type added
+    // without a line in the export is personal data a subject-access request
+    // silently omits — which is what this assertion exists to catch. It was
+    // missing when B15 landed.
+    const subject = await seedSubject(harness);
+    const workReceiptId = await finalisedWorkReceiptFor(subject);
+
+    const body = customerExportSchema.parse(
+      jsonBody(
+        await get(
+          harness,
+          admin,
+          `/api/customers/${subject.customerId}/export`,
+        ).expect(200),
+      ),
+    );
+
+    const exported = body.workReceipts.find(
+      (receipt) => receipt.id === workReceiptId,
+    );
+    expect(exported).toBeDefined();
+    expect(exported?.number).toMatch(/^AK-\d{4}-\d{4}$/);
+    expect(exported?.lines.length).toBeGreaterThan(0);
   });
 });
 

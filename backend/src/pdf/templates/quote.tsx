@@ -37,6 +37,28 @@ import {
  * on.
  */
 
+/**
+ * The discount column, shown **only when some line carries one** (§3.3, B15).
+ *
+ * Conditional rather than always present, which is the opposite of the
+ * arbetskvitto's choice and deliberate in both directions. A receipt is a
+ * priced record where a rabatt is part of what the customer is being shown, so
+ * the column is always there. A quote already runs to six columns, nearly
+ * every one of them has no discount at all, and a column of dashes is six
+ * columns of noise for a case that did not arise. What is *not* optional is
+ * that the discount appear when there is one: without it the printed line net
+ * would not equal price × quantity, and the customer would be reading a
+ * document that does not add up.
+ */
+const DISCOUNT_COLUMN: TableColumn<QuotePayloadLine> = {
+  key: 'discount',
+  heading: 'Rabatt',
+  flex: 1.1,
+  align: 'right',
+  render: (line) =>
+    line.discountOre === 0 ? '—' : `−${formatOre(ore(line.discountOre))}`,
+};
+
 const LINE_COLUMNS: readonly TableColumn<QuotePayloadLine>[] = [
   {
     key: 'description',
@@ -80,6 +102,18 @@ const LINE_COLUMNS: readonly TableColumn<QuotePayloadLine>[] = [
     render: (line) => formatOre(ore(line.totals.netOre)),
   },
 ];
+
+/** `LINE_COLUMNS`, with the discount column spliced in before the net. */
+function lineColumns(
+  lines: readonly QuotePayloadLine[],
+): readonly TableColumn<QuotePayloadLine>[] {
+  if (!lines.some((line) => line.discountOre !== 0)) {
+    return LINE_COLUMNS;
+  }
+
+  const net = LINE_COLUMNS.length - 1;
+  return [...LINE_COLUMNS.slice(0, net), DISCOUNT_COLUMN, ...LINE_COLUMNS.slice(net)];
+}
 
 function CustomerBlock(props: {
   readonly customer: QuotePayload['customer'];
@@ -219,7 +253,7 @@ export function QuoteDocument(
 
         <View style={styles.section}>
           <DocumentTable
-            columns={LINE_COLUMNS}
+            columns={lineColumns(payload.lines)}
             rows={payload.lines}
             // The index, not `sortOrder`: the payload's order **is** the
             // document's order, and a duplicated `sortOrder` — briefly

@@ -186,6 +186,119 @@ describe('work-order lines', () => {
     });
   });
 
+  /**
+   * The per-line discount (§3.3, decision log 2026-12-21).
+   *
+   * It lives on the work-order line rather than on the arbetskvitto so that the
+   * order, any offert and the receipt all price the job through one
+   * `calculateLine`. That makes these the tests that keep the three in step.
+   */
+  describe('the per-line discount (§3.3)', () => {
+    it('defaults to nothing and leaves the line untouched', async () => {
+      const orderId = await newOrder();
+      await addLine(orderId, partLine(articleId));
+
+      const detail = workOrderDetailSchema.parse(
+        jsonBody(await get(harness, agent, `/api/work-orders/${orderId}`)),
+      );
+
+      expect(detail.lines[0]?.discountOre).toBe(0);
+      expect(detail.totals.netOre).toBe(51_996);
+    });
+
+    it('is deducted from the line before VAT, not after', async () => {
+      const orderId = await newOrder();
+      await addLine(orderId, labourLine({ discountOre: 20_000 }));
+
+      const detail = workOrderDetailSchema.parse(
+        jsonBody(await get(harness, agent, `/api/work-orders/${orderId}`)),
+      );
+
+      // 895,00 − 200,00 = 695,00 net; 25 % of the *discounted* net is 173,75.
+      // Taking the VAT on 895,00 and discounting afterwards would give 200,00
+      // off a gross of 1 118,75, which is 25 öre adrift — the error §3.3
+      // exists to prevent.
+      expect(detail.lines[0]?.totals.netOre).toBe(69_500);
+      expect(detail.lines[0]?.totals.vatOre).toBe(17_375);
+      expect(detail.lines[0]?.totals.grossOre).toBe(86_875);
+    });
+
+    it('may take a line down to nothing but not below it', async () => {
+      const orderId = await newOrder();
+      await addLine(orderId, labourLine({ discountOre: 89_500 }));
+
+      const detail = workOrderDetailSchema.parse(
+        jsonBody(await get(harness, agent, `/api/work-orders/${orderId}`)),
+      );
+
+      expect(detail.lines[0]?.totals.grossOre).toBe(0);
+    });
+
+    it('refuses a discount larger than the line itself', async () => {
+      // A negative line would turn an arbetskvitto into a credit note, which
+      // §1.4 puts outside this system.
+      const orderId = await newOrder();
+
+      const response = await post(
+        harness,
+        agent,
+        `/api/work-orders/${orderId}/lines`,
+        labourLine({ discountOre: 89_501 }),
+      ).expect(400);
+
+      expect(JSON.stringify(jsonBody(response))).toContain('discountOre');
+    });
+
+    it('refuses a negative discount', async () => {
+      const orderId = await newOrder();
+
+      const response = await post(
+        harness,
+        agent,
+        `/api/work-orders/${orderId}/lines`,
+        labourLine({ discountOre: -1 }),
+      ).expect(400);
+
+      expect(apiErrorSchema.parse(jsonBody(response)).error.code).toBe(
+        'VALIDATION_FAILED',
+      );
+    });
+
+    it('re-checks the discount when the price is lowered under it', async () => {
+      // The gap a create-time-only check leaves: the discount was valid when
+      // it was entered, and the edit is what makes the line negative.
+      const orderId = await newOrder();
+      const lineId = await addLine(orderId, labourLine({ discountOre: 80_000 }));
+
+      const response = await patch(
+        harness,
+        agent,
+        `/api/work-orders/${orderId}/lines/${lineId}`,
+        { unitPriceOre: 50_000 },
+      ).expect(400);
+
+      expect(JSON.stringify(jsonBody(response))).toContain('discountOre');
+    });
+
+    it('re-checks the discount when the quantity is reduced under it', async () => {
+      const orderId = await newOrder();
+      const lineId = await addLine(
+        orderId,
+        partLine(articleId, { quantity: '4', discountOre: 40_000 }),
+      );
+
+      // 4 × 129,99 = 519,96, so 400,00 fits; at one litre it does not.
+      const response = await patch(
+        harness,
+        agent,
+        `/api/work-orders/${orderId}/lines/${lineId}`,
+        { quantity: '1' },
+      ).expect(400);
+
+      expect(JSON.stringify(jsonBody(response))).toContain('discountOre');
+    });
+  });
+
   describe('the snapshot (B6.2.5)', () => {
     it('does not change when the article price changes afterwards', async () => {
       const orderId = await newOrder();

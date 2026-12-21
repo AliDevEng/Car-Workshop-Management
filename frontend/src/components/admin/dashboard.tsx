@@ -40,6 +40,7 @@ import {
   formatTime,
   formatWeekdayDate,
 } from '@/lib/format/date';
+import { formatFirstName } from '@/lib/format/person-name';
 import { cn } from '@/lib/utils';
 import { PageHeader } from './page-header';
 
@@ -75,12 +76,6 @@ function vehicleLabel(booking: BookingWithRelations): string {
   }
 
   return `${booking.vehicle.registrationNumberDisplay} · ${booking.vehicle.make} ${booking.vehicle.model}`;
-}
-
-/** The first name, for the greeting. A single-word name is its own first name. */
-function firstName(name: string): string {
-  const [first = ''] = name.trim().split(/\s+/);
-  return first;
 }
 
 /**
@@ -511,7 +506,7 @@ export function DashboardOverview() {
     resolvedDate === null
       ? 'Idag'
       : `${isToday ? 'Idag · ' : ''}${formatWeekdayDate(resolvedDate)}`;
-  const greetingName = firstName(user.name);
+  const greetingName = formatFirstName(user.name);
 
   return (
     <div className="flex flex-col gap-5">

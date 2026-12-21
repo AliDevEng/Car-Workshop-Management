@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { workReceiptDetailSchema } from './arbetskvitto.js';
 import { bookingWithRelationsSchema } from './booking.js';
 import { customerSchema } from './customer.js';
 import { odometerReadingSchema } from './odometer.js';
@@ -13,9 +14,9 @@ import { workOrderDetailSchema } from './work-order.js';
  *
  * Declared in its own file rather than added to `customer.ts`: it draws on
  * every domain that hangs off a customer (vehicles, bookings, work orders,
- * quotes, protocols, odometer history), and `customer.ts` must not depend on
- * all of those just to describe an export nobody reads except an ADMIN
- * answering an erasure request.
+ * quotes, arbetskvitton, protocols, odometer history), and `customer.ts` must
+ * not depend on all of those just to describe an export nobody reads except an
+ * ADMIN answering an erasure request.
  */
 
 /**
@@ -33,6 +34,14 @@ export const customerExportSchema = z.object({
   workOrders: z.array(workOrderDetailSchema),
   quotes: z.array(quoteDetailSchema),
   serviceProtocols: z.array(serviceProtocolDetailSchema),
+  /**
+   * Arbetskvitton (§6.7a). Added with B15, and the reason it is not optional is
+   * the reason the export exists: a receipt names what this customer's car had
+   * done and what they were charged, which is exactly the "everything held
+   * about one customer" §5.5 promises. A document type added without a line
+   * here would be personal data the subject-access request silently omits.
+   */
+  workReceipts: z.array(workReceiptDetailSchema),
 });
 export type CustomerExport = z.infer<typeof customerExportSchema>;
 

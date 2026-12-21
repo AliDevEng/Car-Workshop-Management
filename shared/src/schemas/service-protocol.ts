@@ -50,6 +50,40 @@ export const checklistTemplateItemSchema = z.object({
 });
 export type ChecklistTemplateItem = z.infer<typeof checklistTemplateItemSchema>;
 
+/**
+ * **The standard checklist** — what a protocol asks unless an older one is
+ * being corrected (§6.7, decision log 2026-12-21).
+ *
+ * The workshop runs one list, so the screen does not ask which: a template
+ * picker offering a single choice is a click with no decision in it. The
+ * `ChecklistTemplate` model stays — a protocol still snapshots the list it
+ * was signed against, and a future settings screen still edits them — and
+ * this is the row every new protocol starts from, inserted by migration under
+ * a fixed id so that a fresh database and a three-year-old one agree about
+ * what "standard" meant.
+ *
+ * The keys are stable and the labels are not: a label may be reworded here
+ * without touching a protocol already signed, because each protocol keeps its
+ * own copy.
+ */
+export const STANDARD_CHECKLIST_TEMPLATE_ID =
+  '01900000-0000-7000-8000-00000000c001';
+
+export const STANDARD_CHECKLIST_TEMPLATE_NAME = 'Standardkontroll';
+
+export const STANDARD_CHECKLIST_ITEMS: readonly {
+  readonly key: string;
+  readonly label: string;
+}[] = [
+  { key: 'fault-codes', label: 'Felkoder (diagnos)' },
+  { key: 'brakes', label: 'Bromsar, bromsbelägg och bromsskivor' },
+  { key: 'fluids', label: 'Vätskor — motorolja, kylarvätska, spolarvätska' },
+  { key: 'tyres', label: 'Däck, mönsterdjup och lufttryck' },
+  { key: 'battery', label: 'Batteri och laddning' },
+  { key: 'lights', label: 'Belysning, blinkers och torkarblad' },
+  { key: 'chassis', label: 'Chassi, styrning, stötdämpare och avgassystem' },
+];
+
 /** The same line with its answer, as stored in the protocol's `checklistJson`. */
 export const checklistAnswerSchema = checklistTemplateItemSchema.extend({
   result: checklistResultSchema,
@@ -110,8 +144,9 @@ export type ChecklistTemplateListQuery = z.infer<
   typeof checklistTemplateListQuerySchema
 >;
 
-export const checklistTemplateListResponseSchema =
-  paginatedResponseSchema(checklistTemplateSchema);
+export const checklistTemplateListResponseSchema = paginatedResponseSchema(
+  checklistTemplateSchema,
+);
 export type ChecklistTemplateListResponse = z.infer<
   typeof checklistTemplateListResponseSchema
 >;

@@ -38,7 +38,14 @@ particular, part of Iteration 11 (B10) is delivered during Phase 3.
 
 ## Status
 
-**Overall: 93/96 milestones complete; 12/15 iterations Done.**
+**Overall: 99/102 milestones complete; 13/16 iterations Done.**
+
+**2026-12-21 — B15 (arbetskvitto) added and completed: 6/6 milestones.** A new,
+owner-requested `WORK_RECEIPT` document type — the combined, priced handover
+document for completed work (`PROJECT_SPEC.md` §6.7a), plus the per-line discount
+(§3.3) it depends on. Recorded in [`DECISIONS.md`](../docs/DECISIONS.md)
+(2026-12-21) and specified before code, as CLAUDE.md requires. The frontend half
+is [F14](../frontend/IMPLEMENTATION_PLAN.md#f14).
 
 | Iteration  | Reference | Phase   | Milestones done | Status      |
 | ---------- | --------- | ------- | --------------- | ----------- |
@@ -57,6 +64,7 @@ particular, part of Iteration 11 (B10) is delivered during Phase 3.
 | [13](#b12) | B12       | 7       | 6/6             | Done        |
 | [14](#b13) | B13       | 8       | 5/6             | In progress |
 | [15](#b14) | B14       | 3       | 4/4             | Done        |
+| [16](#b15) | B15       | 5       | 6/6             | Done        |
 
 **[Hardening pass H1](#hardening-pass-h1-2026-09-17) — 13/14 findings fixed,
 2026-09-17.** Not an iteration: a cross-cutting audit that probed twenty
@@ -4395,6 +4403,107 @@ The third is worth repeating here, because of what let it through:
   make and model.
 
 **Completed on:** 2026-09-23
+
+---
+
+<a id="b15"></a>
+
+## B15 — Arbetskvitto (priced work receipt)
+
+**Goal:** the combined, priced document a workshop hands over after completing a
+job — performed lines with prices and per-line discount, a VAT summary, the
+amount to pay including VAT, a free-text *övrig info* field and an optional next
+service. `PROJECT_SPEC.md` §6.7a, §4.2 (`WorkReceipt`), §4.4 (`AK-`), §3.3
+(discount).
+
+**Definition of done:** an `AK-` document can be created from a completed work
+order, finalised to an immutable PDF carrying the workshop logo, and corrected
+into a new revision; discounts round per §3.3; authorisation and audit match the
+quote module; `pnpm check` is clean.
+
+**Phase:** 5. **Entry dependencies:** B6 (work orders, totals), B7 (document
+store, PDF infra, numbering).
+
+This mirrors B7 (quotes) deliberately: snapshot-on-create, finalise-renders-PDF,
+correction-is-a-new-revision. Where a decision is already made for quotes, it is
+made the same way here.
+
+**Milestone checklist — 6/6 complete:**
+
+- [x] **B15.1** — Schema and migration: `WorkReceipt` + `WorkReceiptLine`
+      models, `DocumentType.WORK_RECEIPT`, `WorkOrderLine.discountOre`
+      (`Int @default(0)`), and the `AK` per-year sequence prefix.
+- [x] **B15.2** — Shared contracts: `discountOre` in `money.ts`
+      `calculateLine`/`LineInput`, on the work-order and quote line schemas, the
+      `AK` document-number prefix, `WORK_RECEIPT` in the `DocumentType` enum, and
+      the full `schemas/arbetskvitto.ts` entity/input/response set. Unit tests
+      for the discount arithmetic.
+- [x] **B15.3** — Work-order discount: accept `discountOre` on line create/update
+      (optional, no schema default), validate it does not exceed the line
+      subtotal (Swedish field error), and carry it through
+      `calculateWorkOrderTotals`.
+- [x] **B15.4** — Service and repository: create a `DRAFT` from a `COMPLETED`
+      order (snapshotting priced lines), edit *övrig info* / next service while
+      draft, finalise (spend `AK-`, render, store `Document`, freeze), correct
+      into a new revision, and list per work order. Audited like quotes.
+- [x] **B15.5** — PDF: the shared `DocumentHeader` gains the committed logo; a
+      new `arbetskvitto.tsx` template and its backend payload render priced
+      lines (with discount), a per-rate VAT summary, totals and *övrig info*.
+      Golden-text and byte-identical regeneration tests, as B7/B8 have.
+- [x] **B15.6** — Routes, authorisation (`authenticated`), audit and verification:
+      route-test file covering happy path, validation failure and the denial
+      case; document download reuses B7.2's `/api/documents/:id/file`.
+
+**Status:** Complete (2026-12-21). B15.2 and B15.5 were built first (shared
+domain + PDF) so the document could be reviewed visually before the service and
+routes were wired. It was, on 2026-12-21, and the owner's six findings are
+applied and recorded in the decision log — the red accent, the chosen
+performance date, km instead of mil with a reading now mandatory, first name
+only, and the removed closing paragraph.
+
+**Definition of done, verified:** an `AK-` receipt is created from a completed
+work order, finalised to a stored PDF carrying the logo, served through
+`/api/documents/:id/file`, and corrected into revision 2 with the original and
+its document left intact — `tests/work-receipts.test.ts` drives all of it
+through the real API, including the `Idempotency-Key` replay, the consecutive
+`AK-` ordinals and the `work_receipt.created`/`.finalised` audit rows. The
+per-line discount rounds per §3.3 and is re-checked on every edit that can
+invalidate it (`tests/work-order-lines.test.ts`). Authorisation is
+`authenticated` on every route, as §6.7a requires. `pnpm check` is clean.
+
+**Two notes from the 2026-12-21 PDF review, kept because they outlive it:**
+
+1. **The title overlap was a shared bug, not a receipt bug.** `Arbetskvitto`
+   printed through the document number and the dates beneath it because
+   `styles.documentTitle` set `fontSize: 20` without a `lineHeight`, and
+   react-pdf resolves an inherited unitless line height against the font size of
+   the node that declared it — the page's 9 pt. Every document had the defect;
+   only the longest title made it obvious. Fixed in `theme.ts`, so the offert
+   and the serviceprotokoll are correct now too. A golden-text test could never
+   have caught it, which is why `tests/helpers/pdf-text.ts` gained
+   `extractPdfTextBlocks` — text with its position, size and colour — and the
+   assertion is geometric.
+2. **The payload's field names are the contract the schema matches.**
+   `performedOn` is a calendar `date` and `odometerKm` is non-null; both are
+   decided in the decision log, and `WorkReceipt` in §4.2 lists them.
+
+**One defect found reviewing B15, fixed here:** the §5.5 customer export
+returned quotes and service protocols and never learned about arbetskvitton. It
+is in the decision log and in CLAUDE.md's trap table because of *how* it hides —
+the export response went on validating, so no test and no screen said anything
+was missing, and the only symptom would have been a subject-access request
+answered short. `customerExportSchema` now carries a required `workReceipts`,
+and `tests/gdpr.test.ts` asserts a finalised `AK-` reaches it.
+
+**One note from building B15.4, for whoever adds the next document type:** the
+receipt's frozen totals are summed from **discounted** lines, so `QuoteLine`
+needed `discountOre` too — otherwise an offert and an arbetskvitto taken from
+the same order would disagree about what the job costs. That widened the stored
+quote payload, which is why `QUOTE_PAYLOAD_VERSION` is now `2` and
+`parseQuotePayload` dispatches on it: a v1 payload stored before today is read
+back with `discountOre: 0` on every line rather than failing validation. Widening
+the schema in place would have been the silent alternative, and it would have
+made every pre-existing offert unprintable.
 
 ---
 
