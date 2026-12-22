@@ -4,7 +4,7 @@ set -euo pipefail
 # Restore drill (B12.4.4, B12.5, PROJECT_SPEC.md §8.6): rebuilds the database
 # and the document storage volume from one backup.sh pair. Destructive by
 # design — it replaces whatever is currently in `postgres` and the
-# `verkstad-storage` volume — so on an interactive terminal it refuses to
+# `mr-automotive-storage` volume — so on an interactive terminal it refuses to
 # proceed until "restore" is typed back; pass `--yes` to skip that prompt for
 # scripted/unattended use.
 #
@@ -54,8 +54,8 @@ set -a
 # shellcheck disable=SC1091
 source "${REPO_ROOT}/.env"
 set +a
-POSTGRES_USER="${POSTGRES_USER:-verkstad}"
-POSTGRES_DB="${POSTGRES_DB:-verkstad}"
+POSTGRES_USER="${POSTGRES_USER:-mr_automotive}"
+POSTGRES_DB="${POSTGRES_DB:-mr_automotive}"
 
 START_EPOCH=$(date +%s)
 
@@ -85,7 +85,7 @@ gunzip -c "${DB_DUMP}" | "${COMPOSE[@]}" exec -T postgres pg_restore \
 # ------------------------------------------------------------------ storage
 log "Restoring storage volume from ${STORAGE_TAR}"
 docker run --rm \
-  -v verkstad-storage:/data \
+  -v mr-automotive-storage:/data \
   -v "$(cd "$(dirname "${STORAGE_TAR}")" && pwd):/backup" \
   postgres:19 \
   sh -c "rm -rf /data/* /data/..?* /data/.[!.]* 2>/dev/null; tar xzf /backup/$(basename "${STORAGE_TAR}") -C /data"

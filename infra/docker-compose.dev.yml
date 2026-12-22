@@ -6,7 +6,7 @@
 # conversion is explicit in code (PROJECT_SPEC.md §2.1, §3.6). A container that
 # happens to sit in Europe/Stockholm hides timezone bugs until it moves.
 
-name: verkstad-dev
+name: mr-automotive-dev
 
 services:
   postgres:
@@ -14,12 +14,12 @@ services:
     # (argon2 and Prisma ship glibc binaries); keeping the database on the same
     # libc also keeps its collation behaviour identical to production.
     image: postgres:19
-    container_name: verkstad-postgres-dev
+    container_name: mr-automotive-postgres-dev
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-verkstad}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-verkstad}
-      POSTGRES_DB: ${POSTGRES_DB:-verkstad}
+      POSTGRES_USER: ${POSTGRES_USER:-mr_automotive}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mr_automotive}
+      POSTGRES_DB: ${POSTGRES_DB:-mr_automotive}
       # Deterministic collation. Left to the host locale, an index built on one
       # machine sorts differently on another, and `ORDER BY name` quietly
       # disagrees between a developer laptop and the VPS.
@@ -48,7 +48,7 @@ services:
       test:
         [
           'CMD-SHELL',
-          'pg_isready -U ${POSTGRES_USER:-verkstad} -d ${POSTGRES_DB:-verkstad}',
+          'pg_isready -U ${POSTGRES_USER:-mr_automotive} -d ${POSTGRES_DB:-mr_automotive}',
         ]
       interval: 5s
       timeout: 5s
@@ -57,4 +57,4 @@ services:
 
 volumes:
   postgres-data:
-    name: verkstad-postgres-data-dev
+    name: mr-automotive-postgres-data-dev

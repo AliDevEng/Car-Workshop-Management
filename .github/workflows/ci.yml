@@ -71,17 +71,17 @@ jobs:
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: verkstad_migrations
+          POSTGRES_DB: mr_automotive_migrations
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U postgres -d verkstad_migrations"
+          --health-cmd "pg_isready -U postgres -d mr_automotive_migrations"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
 
     env:
-      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/verkstad_migrations
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/mr_automotive_migrations
 
     steps:
       - uses: actions/checkout@v4
@@ -106,9 +106,9 @@ jobs:
         # verified. Prisma 7 takes the URL from prisma.config.ts, which reads
         # SHADOW_DATABASE_URL, rather than from a command-line flag.
         env:
-          SHADOW_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/verkstad_shadow
+          SHADOW_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/mr_automotive_shadow
         run: |
-          psql "$DATABASE_URL" -c 'CREATE DATABASE verkstad_shadow'
+          psql "$DATABASE_URL" -c 'CREATE DATABASE mr_automotive_shadow'
           pnpm --filter backend exec prisma migrate diff \
             --from-migrations prisma/migrations \
             --to-schema prisma/schema.prisma \

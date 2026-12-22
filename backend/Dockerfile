@@ -29,9 +29,12 @@ RUN npm install --global corepack@0.37.0 && corepack enable
 # definition. A regular (non `--system`) user: `--system` on Debian expects a
 # uid under 1000, and a fixed uid/gid the workshop can also chown a bind-mount
 # to on the host is the point (B12.1.1), not staying under that ceiling.
-RUN groupadd --gid 1001 verkstad \
-    && useradd --uid 1001 --gid verkstad --no-create-home --home-dir /repo \
-      --shell /usr/sbin/nologin verkstad
+# The account is called `mrauto`, not `mr-automotive`: useradd accepts a
+# hyphen, but the name is also used in `chown mrauto:mrauto` and `USER`, and a
+# short name without one removes any doubt about NAME_REGEX.
+RUN groupadd --gid 1001 mrauto \
+    && useradd --uid 1001 --gid mrauto --no-create-home --home-dir /repo \
+      --shell /usr/sbin/nologin mrauto
 WORKDIR /repo
 
 # ---------------------------------------------------------------- dependencies
@@ -138,9 +141,9 @@ COPY --from=build /repo/backend/dist backend/dist
 # directory this process writes to (generated PDFs, §8.3) — is chowned;
 # recursively chowning the full dependency tree here was measured at several
 # minutes for no behavioural difference.
-RUN mkdir -p /repo/backend/storage && chown verkstad:verkstad /repo/backend/storage
+RUN mkdir -p /repo/backend/storage && chown mrauto:mrauto /repo/backend/storage
 
-USER verkstad
+USER mrauto
 WORKDIR /repo/backend
 
 EXPOSE 3001

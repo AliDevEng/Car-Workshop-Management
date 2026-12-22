@@ -10,7 +10,7 @@ set -euo pipefail
 # Usage:   infra/scripts/backup.sh
 # Cron (02:00 Europe/Stockholm, B12.4.3 — the container itself stays on UTC,
 # PROJECT_SPEC.md §2.1, so the *host* crontab is where the timezone belongs):
-#   0 2 * * * cd /opt/verkstad && TZ=Europe/Stockholm infra/scripts/backup.sh >> /var/log/verkstad-backup.log 2>&1
+#   0 2 * * * cd /opt/mr-automotive && TZ=Europe/Stockholm infra/scripts/backup.sh >> /var/log/mr-automotive-backup.log 2>&1
 # `set -euo pipefail` is what makes a failure loud: any failing step (a dead
 # Postgres container, a full disk, `docker` itself missing) exits non-zero,
 # which is what a cron wrapper or `systemd` `OnFailure=` unit alerts on
@@ -35,8 +35,8 @@ set -a
 source "${REPO_ROOT}/.env"
 set +a
 
-POSTGRES_USER="${POSTGRES_USER:-verkstad}"
-POSTGRES_DB="${POSTGRES_DB:-verkstad}"
+POSTGRES_USER="${POSTGRES_USER:-mr_automotive}"
+POSTGRES_DB="${POSTGRES_DB:-mr_automotive}"
 
 log "Starting backup ${TIMESTAMP}"
 
@@ -59,7 +59,7 @@ log "Dumping database '${POSTGRES_DB}' to ${DB_DUMP}"
 STORAGE_TAR="${BACKUP_DIR}/storage_${TIMESTAMP}.tar.gz"
 log "Archiving storage volume to ${STORAGE_TAR}"
 docker run --rm \
-  -v verkstad-storage:/data:ro \
+  -v mr-automotive-storage:/data:ro \
   -v "${BACKUP_DIR}:/backup" \
   postgres:19 \
   tar czf "/backup/storage_${TIMESTAMP}.tar.gz" -C /data .
@@ -74,7 +74,7 @@ find "${BACKUP_DIR}" -name 'storage_*.tar.gz' -mtime "+${RETENTION_DAYS}" -print
 # ------------------------------------------------------------- off-site
 # Pluggable, not credentialed (decided with the human rather than guessed at,
 # B12.4.2): set BACKUP_OFFSITE_RCLONE_REMOTE in .env (e.g.
-# "s3:verkstad-backups") once a real destination exists, with `rclone`
+# "s3:mr-automotive-backups") once a real destination exists, with `rclone`
 # installed and configured on the host (`rclone config`) — outside this
 # script's scope, since it is a one-time operator setup step, not a
 # per-backup one. Unset, this is a documented no-op rather than a nightly

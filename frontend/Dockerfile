@@ -51,9 +51,12 @@ RUN pnpm --filter frontend build
 FROM node:${NODE_VERSION}-bookworm-slim AS runtime
 # No `corepack enable` here: the standalone server is started with a plain
 # `node server.js`, never `pnpm`, so this stage has no use for it.
-RUN groupadd --gid 1001 verkstad \
-    && useradd --uid 1001 --gid verkstad --no-create-home --home-dir /repo \
-      --shell /usr/sbin/nologin verkstad
+# The account is called `mrauto`, not `mr-automotive`: useradd accepts a
+# hyphen, but the name is also used in `chown mrauto:mrauto` and `USER`, and a
+# short name without one removes any doubt about NAME_REGEX.
+RUN groupadd --gid 1001 mrauto \
+    && useradd --uid 1001 --gid mrauto --no-create-home --home-dir /repo \
+      --shell /usr/sbin/nologin mrauto
 WORKDIR /repo
 
 ENV NODE_ENV=production
@@ -67,7 +70,7 @@ COPY --from=build /repo/frontend/.next/standalone ./
 COPY --from=build /repo/frontend/.next/static ./frontend/.next/static
 COPY --from=build /repo/frontend/public ./frontend/public
 
-USER verkstad
+USER mrauto
 WORKDIR /repo/frontend
 
 EXPOSE 3000
