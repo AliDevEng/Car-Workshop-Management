@@ -1,4 +1,4 @@
-# Verkstadssystem — Project Specification
+# M&R Automotive — Project Specification
 
 **Version:** 1.0
 **Status:** Specification frozen for implementation
@@ -17,7 +17,8 @@
 
 ### 1.1 The business
 
-A small independent Swedish car workshop (*bilverkstad*).
+A small independent Swedish car workshop (*bilverkstad*): **M&R Automotive**,
+Gustavslundsvägen 10, 241 39 Eslöv, at the domain `mrautomotive.se`.
 
 - 2 owner-administrators who also do mechanical work.
 - 1 developer (the author) who maintains IT. Beginner-to-intermediate level.
@@ -69,7 +70,7 @@ These are listed so that no one adds them by accident:
 A **pnpm workspace monorepo** with three packages:
 
 ```
-verkstad/
+mr-automotive/
 ├── frontend/    Next.js 16 (App Router) — public site + admin panel
 ├── backend/     Fastify 5 + Prisma — REST API, PDF generation, jobs
 ├── shared/      Zod schemas, domain types, unit helpers — imported by both

@@ -36,15 +36,15 @@ for a reason that has nothing to do with the renderer. `perf:seed` checks for
 this and says so; it was found by running B13.3, not by reading the code.
 
 ```bash
-PERF_URL=postgresql://verkstad:verkstad@127.0.0.1:5433/verkstad_perf
+PERF_URL=postgresql://mr_automotive:mr_automotive@127.0.0.1:5433/mr_automotive_perf
 PERF_STORAGE=$PWD/backend/storage-perf
 
 # Once. The dev stack's Postgres is on 5433 (B0.4.1).
-docker exec verkstad-postgres-dev createdb -U verkstad verkstad_perf
+docker exec mr-automotive-postgres-dev createdb -U mr_automotive mr_automotive_perf
 
 # A full reset is these three lines together, never just the first.
-docker exec verkstad-postgres-dev dropdb -U verkstad --force verkstad_perf
-docker exec verkstad-postgres-dev createdb -U verkstad verkstad_perf
+docker exec mr-automotive-postgres-dev dropdb -U mr_automotive --force mr_automotive_perf
+docker exec mr-automotive-postgres-dev createdb -U mr_automotive mr_automotive_perf
 rm -rf "$PERF_STORAGE/documents"
 
 # Schema, then the ordinary dev seed for staff, settings and templates —

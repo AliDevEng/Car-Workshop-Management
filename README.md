@@ -1,4 +1,6 @@
-# 🔧 Verkstadssystem
+# 🔧 M&R Automotive
+
+_Bilverkstad i Eslöv — Gustavslundsvägen 10, 241 39 Eslöv · mrautomotive.se_
 
 **A full-stack management platform for a small independent Swedish car workshop.**
 
@@ -169,7 +171,7 @@ pnpm dev
 ```
 
 The seed is development-only, idempotent and prints credentials for two
-administrators (`admin@verkstad.se` / `admin-developer` and `mome@verkstad.se` /
+administrators (`admin@mrautomotive.se` / `admin-developer` and `mome@mrautomotive.se` /
 `mome-admin`). Placeholder secrets from `.env.example` work in
 development but are rejected in production.
 
@@ -182,22 +184,22 @@ Once running:
 
 ### Upgrading an existing development database
 
-The dev stack runs PostgreSQL 19. A `verkstad-postgres-data-dev` volume
+The dev stack runs PostgreSQL 19. A `mr-automotive-postgres-data-dev` volume
 created by an earlier major version will not start ("database files are
 incompatible with server"). Dump it with the old image, recreate the volume,
 and restore:
 
 ```bash
 # Still on the old image (e.g. postgres:18): dump everything.
-docker exec verkstad-postgres-dev pg_dumpall -U verkstad > dev-dump.sql
+docker exec mr-automotive-postgres-dev pg_dumpall -U mr_automotive > dev-dump.sql
 
 # Recreate the volume on PostgreSQL 19.
 docker compose -f infra/docker-compose.dev.yml --env-file .env down
-docker volume rm verkstad-postgres-data-dev
+docker volume rm mr-automotive-postgres-data-dev
 docker compose -f infra/docker-compose.dev.yml --env-file .env up -d --wait
 
 # Restore. "role/database already exists" errors are expected and harmless.
-docker exec -i verkstad-postgres-dev psql -U verkstad -d postgres < dev-dump.sql
+docker exec -i mr-automotive-postgres-dev psql -U mr_automotive -d postgres < dev-dump.sql
 ```
 
 Without data worth keeping, recreate the volume and run
