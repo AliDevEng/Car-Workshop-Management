@@ -40,8 +40,8 @@ export type ChangePasswordInput = z.infer<typeof changePasswordInputSchema>;
  * rotates that id — otherwise the user is logged in and cannot save anything.
  */
 export const CSRF_TOKEN_HEADER = 'x-csrf-token';
-export const CSRF_COOKIE_NAME = 'verkstad_csrf';
-export const SESSION_COOKIE_NAME = 'verkstad_session';
+export const CSRF_COOKIE_NAME = 'mrauto_csrf';
+export const SESSION_COOKIE_NAME = 'mrauto_session';
 
 /**
  * `GET /api/auth/csrf` — the token, and the cookie it must match.
