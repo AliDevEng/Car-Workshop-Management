@@ -68,7 +68,7 @@ export default async function ServiceDetailPage({ params }: ServicePageProps) {
     provider: {
       '@type': 'AutoRepair',
       name: 'M&R AUTOMOTIVE',
-      url: 'https://verkstaden.se',
+      url: 'https://mrautomotive.se',
     },
     areaServed: { '@type': 'City', name: 'Eslöv' },
     offers: {

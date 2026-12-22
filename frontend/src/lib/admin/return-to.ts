@@ -12,12 +12,12 @@ export function sanitiseAdminReturnTo(value: string | null): string {
 
   let parsed: URL;
   try {
-    parsed = new URL(value, 'http://verkstad.local');
+    parsed = new URL(value, 'http://mrauto.local');
   } catch {
     return '/admin';
   }
 
-  if (parsed.origin !== 'http://verkstad.local') {
+  if (parsed.origin !== 'http://mrauto.local') {
     return '/admin';
   }
 

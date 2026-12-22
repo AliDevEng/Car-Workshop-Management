@@ -47,6 +47,9 @@ export type SettingKey = (typeof SETTING_KEYS)[keyof typeof SETTING_KEYS];
 export const DEFAULT_WORKSHOP_DETAILS: WorkshopDetails =
   workshopDetailsSchema.parse({
     name: 'M&R AUTOMOTIVE',
+    // TODO: 556000-0000 is a placeholder (same value as the frontend's
+    // fallbackWorkshopInfo). Replace with the business's real organisation
+    // number before launch.
     orgNumber: '556000-0000',
     address: 'Gustavslundsvägen 10',
     postalCode: '241 39',

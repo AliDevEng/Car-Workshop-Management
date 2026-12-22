@@ -2,7 +2,7 @@ import type { MetadataRoute } from 'next';
 import { services } from '@/lib/public/services';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = 'https://verkstaden.se';
+  const baseUrl = 'https://mrautomotive.se';
   const routes = ['', '/tjanster', '/om-oss', '/kontakt', '/integritetspolicy'];
 
   return [

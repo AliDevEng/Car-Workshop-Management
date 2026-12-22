@@ -39,7 +39,7 @@ type SupportedSearchResult = Extract<
   { type: 'CUSTOMER' | 'VEHICLE' | 'ARTICLE' }
 >;
 
-const RECENT_SEARCHES_KEY = 'verkstad.recentSearches';
+const RECENT_SEARCHES_KEY = 'mrauto.recentSearches';
 const recentSearchesSchema = z.array(searchResultSchema).max(8);
 
 function isSupportedResult(

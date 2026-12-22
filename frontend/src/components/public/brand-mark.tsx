@@ -1,7 +1,7 @@
 import Image from 'next/image';
-import logoBlack from '../../../public/images/MR Verkstad_Logo_Svart.png';
-import logoTransparent from '../../../public/images/MR Verkstad_Logo_Transparent.png';
-import logoWhite from '../../../public/images/MR Verkstad_Logo_Vit.png';
+import logoBlack from '../../../public/images/mr-automotive-logo-black.png';
+import logoTransparent from '../../../public/images/mr-automotive-logo-transparent.png';
+import logoWhite from '../../../public/images/mr-automotive-logo-white.png';
 import { cn } from '@/lib/utils';
 
 const markSizes = {

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { Dashboard } from 'shared';
 
-const ADMIN_EMAIL = 'admin@verkstad.se';
+const ADMIN_EMAIL = 'admin@mrautomotive.se';
 const ADMIN_PASSWORD = 'admin-developer';
 
 const populatedDashboard: Dashboard = {

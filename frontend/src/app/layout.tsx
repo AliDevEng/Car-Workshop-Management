@@ -14,7 +14,7 @@ import '@/styles/public.css';
  */
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://verkstaden.se'),
+  metadataBase: new URL('https://mrautomotive.se'),
   title: {
     default: 'M&R AUTOMOTIVE | Bilverkstad i Eslöv',
     template: '%s | M&R AUTOMOTIVE',

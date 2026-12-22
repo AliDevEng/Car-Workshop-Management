@@ -7,6 +7,6 @@ export default function robots(): MetadataRoute.Robots {
       allow: '/',
       disallow: ['/admin/', '/boka/tack'],
     },
-    sitemap: 'https://verkstaden.se/sitemap.xml',
+    sitemap: 'https://mrautomotive.se/sitemap.xml',
   };
 }

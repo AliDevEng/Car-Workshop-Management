@@ -208,7 +208,7 @@ test.describe('public routes', () => {
     );
 
     const sitemap = await (await page.request.get('/sitemap.xml')).text();
-    expect(sitemap).toContain('<loc>https://verkstaden.se/tjanster</loc>');
+    expect(sitemap).toContain('<loc>https://mrautomotive.se/tjanster</loc>');
     expect(sitemap).not.toContain('/admin');
 
     const robots = await (await page.request.get('/robots.txt')).text();

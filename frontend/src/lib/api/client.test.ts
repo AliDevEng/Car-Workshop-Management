@@ -133,7 +133,7 @@ describe('apiFetch (browser branch)', () => {
   });
 
   it('sends the CSRF header from the backend cookie on an unsafe method', async () => {
-    inBrowser(`other=1; ${CSRF_COOKIE_NAME}=abc123; verkstad_csrf_binding=zz`);
+    inBrowser(`other=1; ${CSRF_COOKIE_NAME}=abc123; mrauto_csrf_binding=zz`);
     const fetchMock = vi
       .fn()
       .mockResolvedValue(

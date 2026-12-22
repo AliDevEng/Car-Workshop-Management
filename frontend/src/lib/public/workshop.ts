@@ -15,13 +15,16 @@ export const fallbackWorkshopInfo: PublicWorkshopInfo =
   publicWorkshopInfoSchema.parse({
     workshop: {
       name: 'M&R AUTOMOTIVE',
-      orgNumber: '556677-8899',
+      // TODO: 556000-0000 is a placeholder (same value as the backend's
+      // DEFAULT_WORKSHOP_DETAILS). Replace with the business's real
+      // organisation number before launch.
+      orgNumber: '556000-0000',
       address: 'Gustavslundsvägen 10',
       postalCode: '241 39',
       city: 'Eslöv',
       phone: '+46 765 79 54 90',
       secondaryPhone: '+46 737 01 84 04',
-      email: 'hej@verkstaden.se',
+      email: 'info@mrautomotive.se',
     },
     openingHours: DEFAULT_OPENING_HOURS,
   });

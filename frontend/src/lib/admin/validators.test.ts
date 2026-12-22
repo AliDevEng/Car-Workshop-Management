@@ -6,7 +6,7 @@ describe('schemaValidator', () => {
   const validateEmail = schemaValidator(emailSchema);
 
   it('returns undefined for a value the schema accepts', () => {
-    expect(validateEmail('mekaniker@verkstaden.se')).toBeUndefined();
+    expect(validateEmail('mekaniker@mrautomotive.se')).toBeUndefined();
   });
 
   it('returns the schema’s own Swedish message for a bad value', () => {

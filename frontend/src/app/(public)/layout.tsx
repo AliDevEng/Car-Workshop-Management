@@ -21,10 +21,10 @@ export default async function PublicLayout({
     '@context': 'https://schema.org',
     '@type': 'AutoRepair',
     name: info.workshop.name,
-    url: 'https://verkstaden.se',
+    url: 'https://mrautomotive.se',
     telephone: phones,
     email: info.workshop.email,
-    image: 'https://verkstaden.se/images/workshop-team.png',
+    image: 'https://mrautomotive.se/images/workshop-team.png',
     priceRange: '$$',
     address: {
       '@type': 'PostalAddress',

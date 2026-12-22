@@ -11,8 +11,8 @@ function readCookie(name: string): string | undefined {
   }
   const prefix = `${name}=`;
   // Split on `;` and trim rather than on `'; '`: the separator is only
-  // conventionally spaced, and `verkstad_csrf_binding` sitting next to
-  // `verkstad_csrf` makes a near-miss here look like a CSRF rejection.
+  // conventionally spaced, and `mrauto_csrf_binding` sitting next to
+  // `mrauto_csrf` makes a near-miss here look like a CSRF rejection.
   const row = document.cookie
     .split(';')
     .map((entry) => entry.trim())
@@ -116,7 +116,7 @@ export async function apiFetch<Schema extends z.ZodTypeAny>(
     const parsedError = apiErrorSchema.safeParse(body);
     if (parsedError.success) {
       if (!isServer && response.status === 401) {
-        window.dispatchEvent(new CustomEvent('verkstad:unauthorized'));
+        window.dispatchEvent(new CustomEvent('mrauto:unauthorized'));
       }
       throw new ApiError(parsedError.data.error);
     }

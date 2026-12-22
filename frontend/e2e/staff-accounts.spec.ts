@@ -6,11 +6,11 @@ import { expect, test, type Page } from '@playwright/test';
  */
 
 const ADMIN = {
-  email: 'admin@verkstad.se',
+  email: 'admin@mrautomotive.se',
   password: 'admin-developer',
 };
 const MECHANIC = {
-  email: 'mekaniker@verkstaden.se',
+  email: 'mekaniker@mrautomotive.se',
   password: 'utveckling-mekaniker-2026',
 };
 
@@ -35,8 +35,8 @@ test('an admin creates an account that can sign in, then deactivates it', async 
     name: `E2E Personal ${stamp}`,
     // Typed with capitals: the form stores the address lower-cased, which
     // is what the login below then sends.
-    typedEmail: `E2E.Personal.${stamp}@Verkstaden.se`,
-    email: `e2e.personal.${stamp}@verkstaden.se`,
+    typedEmail: `E2E.Personal.${stamp}@MrAutomotive.se`,
+    email: `e2e.personal.${stamp}@mrautomotive.se`,
     password: `e2e-losenord-${stamp}`,
   };
 

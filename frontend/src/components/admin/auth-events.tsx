@@ -19,9 +19,9 @@ export function AuthEvents() {
       router.replace(adminLoginUrl(currentPath));
     }
 
-    window.addEventListener('verkstad:unauthorized', handleUnauthorized);
+    window.addEventListener('mrauto:unauthorized', handleUnauthorized);
     return () => {
-      window.removeEventListener('verkstad:unauthorized', handleUnauthorized);
+      window.removeEventListener('mrauto:unauthorized', handleUnauthorized);
     };
   }, [pathname, queryClient, router, searchParams]);
 

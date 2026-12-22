@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const ADMIN_EMAIL = 'admin@verkstad.se';
+const ADMIN_EMAIL = 'admin@mrautomotive.se';
 const ADMIN_PASSWORD = 'admin-developer';
-const MECHANIC_EMAIL = 'mekaniker@verkstaden.se';
+const MECHANIC_EMAIL = 'mekaniker@mrautomotive.se';
 const MECHANIC_PASSWORD = 'utveckling-mekaniker-2026';
 
 test.describe.configure({ mode: 'serial' });

@@ -20,7 +20,7 @@ import { expect, test, type Page } from '@playwright/test';
  * placeholder before it is ever rendered; this checks what a user sees.
  */
 
-const ADMIN_EMAIL = 'admin@verkstad.se';
+const ADMIN_EMAIL = 'admin@mrautomotive.se';
 const ADMIN_PASSWORD = 'admin-developer';
 
 /**
