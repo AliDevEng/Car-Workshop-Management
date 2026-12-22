@@ -12,9 +12,9 @@ import { redact, REDACTED_PLACEHOLDER } from './audit.js';
 describe('redact', () => {
   it('replaces secrets but keeps the field, so the change is still visible', () => {
     expect(
-      redact({ email: 'anna@verkstaden.se', password: 'hemligt' }),
+      redact({ email: 'anna@mrautomotive.se', password: 'hemligt' }),
     ).toEqual({
-      email: 'anna@verkstaden.se',
+      email: 'anna@mrautomotive.se',
       password: REDACTED_PLACEHOLDER,
     });
   });

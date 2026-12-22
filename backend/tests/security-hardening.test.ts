@@ -98,7 +98,7 @@ describe('passwordHash never reaches a response (§5.4, B11.4.5)', () => {
 
   it('is absent from the user list, a single user and a fresh creation', async () => {
     const created = await post(harness, admin, '/api/users', {
-      email: `hash-sweep-${crypto.randomUUID()}@verkstaden.se`,
+      email: `hash-sweep-${crypto.randomUUID()}@mrautomotive.se`,
       name: 'Svept Användare',
       role: 'MECHANIC',
       password: 'a-perfectly-fine-password-2026',
@@ -123,7 +123,7 @@ describe('passwordHash never reaches a response (§5.4, B11.4.5)', () => {
 
   it('is absent from a successful login response', async () => {
     const created = await post(harness, admin, '/api/users', {
-      email: `hash-sweep-login-${crypto.randomUUID()}@verkstaden.se`,
+      email: `hash-sweep-login-${crypto.randomUUID()}@mrautomotive.se`,
       name: 'Inloggad Användare',
       role: 'MECHANIC',
       password: 'this-password-must-not-leak-2026',

@@ -236,7 +236,7 @@ describe('the payload is the whole input', () => {
   it('pins the creation and modification dates from the payload', () => {
     const raw = bytes.toString('latin1');
     expect(raw).toContain('D:20261221093000Z');
-    expect(raw).toContain('(Verkstadssystem)');
+    expect(raw).toContain('(M&R Automotive)');
   });
 
   it('renders the same payload to the same bytes', async () => {

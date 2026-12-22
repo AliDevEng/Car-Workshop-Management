@@ -1,4 +1,4 @@
-// Verkstadssystem — database schema.
+// M&R Automotive — database schema.
 //
 // Models are added by the iteration that owns them (PROJECT_SPEC.md §4):
 // B2 User/Session, B3 Customer/Vehicle/OdometerReading, B4 Article/

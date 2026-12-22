@@ -279,7 +279,7 @@ describe('the hourly cleanup (B11.3.5, B11.5.3)', () => {
   async function seedUserId(): Promise<string> {
     const user = await harness.app.prisma.user.create({
       data: {
-        email: `job-cleanup-${crypto.randomUUID()}@verkstaden.se`,
+        email: `job-cleanup-${crypto.randomUUID()}@mrautomotive.se`,
         name: 'Jobbanvändare',
         role: 'MECHANIC' satisfies UserRole,
         isActive: true,

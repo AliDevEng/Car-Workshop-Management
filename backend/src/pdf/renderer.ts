@@ -25,10 +25,11 @@ export const PDF_TIMEOUT_MESSAGE =
  * makes regeneration reproducible; without them, two renders 1.2 seconds apart
  * differ. The value is deliberately not derived from `package.json` — a patch
  * bump would then change every future document's bytes for no reason a reader
- * could see.
+ * could see. The same applies to the business name: it is a fixed literal, and
+ * renaming it changes the bytes of every later render (see docs/DECISIONS.md).
  */
-export const PDF_PRODUCER = 'Verkstadssystem';
-export const PDF_CREATOR = 'Verkstadssystem';
+export const PDF_PRODUCER = 'M&R Automotive';
+export const PDF_CREATOR = 'M&R Automotive';
 
 const queue = createSerialQueue({
   timeoutMs: PDF_RENDER_TIMEOUT_MS,

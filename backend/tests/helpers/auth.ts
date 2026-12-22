@@ -45,7 +45,7 @@ export async function seedUser(
   harness: TestApp,
   options: SeedUserOptions = {},
 ): Promise<{ id: string; email: string; password: string }> {
-  const email = options.email ?? `user-${crypto.randomUUID()}@verkstaden.se`;
+  const email = options.email ?? `user-${crypto.randomUUID()}@mrautomotive.se`;
   const password = options.password ?? TEST_PASSWORD;
 
   const user = await harness.app.prisma.user.create({

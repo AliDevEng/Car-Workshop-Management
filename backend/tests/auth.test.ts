@@ -102,7 +102,7 @@ describe('login and the session lifecycle', () => {
     );
     const unknownEmail = await attemptLogin(
       harness,
-      'nobody@verkstaden.se',
+      'nobody@mrautomotive.se',
       'not-the-password',
     );
 
@@ -210,7 +210,7 @@ describe('login and the session lifecycle', () => {
       .post('/api/auth/login')
       .set('cookie', cookieHeader(bootstrap.jar))
       .set('x-csrf-token', bootstrap.token)
-      .set('user-agent', 'Mozilla/5.0 (Verkstad Test)')
+      .set('user-agent', 'Mozilla/5.0 (M&R Automotive Test)')
       .send({ email: user.email, password: TEST_PASSWORD })
       .expect(200);
 
@@ -219,7 +219,7 @@ describe('login and the session lifecycle', () => {
       select: { ipHash: true, userAgent: true },
     });
 
-    expect(session?.userAgent).toBe('Mozilla/5.0 (Verkstad Test)');
+    expect(session?.userAgent).toBe('Mozilla/5.0 (M&R Automotive Test)');
     // A salted SHA-256 (§5.5): 64 hex characters, and never a dotted quad.
     expect(session?.ipHash).toMatch(/^[0-9a-f]{64}$/);
     expect(session?.ipHash).not.toContain('127.0.0.1');

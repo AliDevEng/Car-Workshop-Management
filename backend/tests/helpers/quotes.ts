@@ -23,7 +23,7 @@ export async function createStorageRoot(): Promise<{
   path: string;
   remove: () => Promise<void>;
 }> {
-  const root = await mkdtemp(path.join(tmpdir(), 'verkstad-documents-'));
+  const root = await mkdtemp(path.join(tmpdir(), 'mr-automotive-documents-'));
   return {
     path: root,
     remove: () => rm(root, { recursive: true, force: true }),
@@ -63,7 +63,7 @@ export function goldenQuotePayload(
       city: 'Eslöv',
       phone: '+46 765 79 54 90',
       secondaryPhone: '+46 737 01 84 04',
-      email: 'info@verkstaden.se',
+      email: 'info@mrautomotive.se',
     },
     customer: {
       name: 'Åsa Öberg-Ängström',

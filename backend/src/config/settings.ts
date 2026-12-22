@@ -53,7 +53,7 @@ export const DEFAULT_WORKSHOP_DETAILS: WorkshopDetails =
     city: 'Eslöv',
     phone: '+46 765 79 54 90',
     secondaryPhone: '+46 737 01 84 04',
-    email: 'info@verkstaden.se',
+    email: 'info@mrautomotive.se',
   });
 
 export const DEFAULT_OPERATIONAL_SETTINGS: WorkshopOperationalSettings =

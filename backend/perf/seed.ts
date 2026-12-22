@@ -34,7 +34,7 @@ import {
 /**
  * B13.1 — write the performance dataset.
  *
- *   DATABASE_URL=postgresql://...:5433/verkstad_perf \
+ *   DATABASE_URL=postgresql://...:5433/mr_automotive_perf \
  *     pnpm --filter backend perf:seed
  *
  * Refuses any database whose name does not end in `_perf` (see `config.ts`).

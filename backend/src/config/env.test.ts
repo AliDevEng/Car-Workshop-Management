@@ -10,11 +10,11 @@ import { formatEnvError, parseEnv, safeParseEnv } from './env.js';
 
 const valid: Record<string, string> = {
   NODE_ENV: 'test',
-  DATABASE_URL: 'postgresql://verkstad:verkstad@127.0.0.1:5433/verkstad',
+  DATABASE_URL: 'postgresql://mr_automotive:mr_automotive@127.0.0.1:5433/mr_automotive',
   SESSION_COOKIE_SECRET: 'a'.repeat(64),
   IP_HASH_SALT: 's'.repeat(32),
   FORM_TOKEN_SECRET: 'f'.repeat(32),
-  PUBLIC_BASE_URL: 'https://verkstaden.se',
+  PUBLIC_BASE_URL: 'https://mrautomotive.se',
 };
 
 function expectFailure(
@@ -56,7 +56,7 @@ describe('environment validation', () => {
   });
 
   it.each([
-    ['DATABASE_URL', 'mysql://localhost/verkstad'],
+    ['DATABASE_URL', 'mysql://localhost/mr_automotive'],
     ['SESSION_COOKIE_SECRET', 'too-short'],
     ['IP_HASH_SALT', 'short'],
     ['FORM_TOKEN_SECRET', 'short'],
@@ -71,7 +71,7 @@ describe('environment validation', () => {
   });
 
   it('rejects a trailing slash on a base URL', () => {
-    expectFailure({ PUBLIC_BASE_URL: 'https://verkstaden.se/' });
+    expectFailure({ PUBLIC_BASE_URL: 'https://mrautomotive.se/' });
   });
 
   it('requires an API key once the provider is no longer the mock', () => {

@@ -36,7 +36,7 @@ import { CSRF_COOKIE_NAME, CSRF_TOKEN_HEADER, ForbiddenError } from 'shared';
  * page never needs to read it — and a value the page cannot read is a value an
  * injected script cannot copy into a forged request.
  */
-const CSRF_BINDING_COOKIE_NAME = 'verkstad_csrf_binding';
+const CSRF_BINDING_COOKIE_NAME = 'mrauto_csrf_binding';
 
 /**
  * The only route that may skip the check (§5.2). An explicit list, in one

@@ -8,7 +8,7 @@ import type { Database } from '../src/lib/prisma.js';
 /**
  * B13.2 — the query audit.
  *
- *   DATABASE_URL=...verkstad_perf pnpm --filter backend perf:explain
+ *   DATABASE_URL=...mr_automotive_perf pnpm --filter backend perf:explain
  *
  * Three questions, in one pass over `probes.ts`:
  *

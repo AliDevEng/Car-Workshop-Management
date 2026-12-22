@@ -1,6 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import supertest from 'supertest';
-import { ORE_MAX, apiErrorSchema, settingsResponseSchema } from 'shared';
+import {
+  ORE_MAX,
+  SESSION_COOKIE_NAME,
+  apiErrorSchema,
+  settingsResponseSchema,
+} from 'shared';
 import { expireOverdueQuotes } from '../src/modules/quotes/service.js';
 import { runQuoteExpirySweep } from '../src/jobs/quote-expiry.js';
 import { DEFAULT_SCHEDULES } from '../src/jobs/scheduler.js';
@@ -547,9 +552,9 @@ describe('a session that is touched', () => {
     const setCookie: unknown = response.headers['set-cookie'];
     const cookies = Array.isArray(setCookie) ? setCookie.map(String) : [];
 
-    expect(cookies.some((value) => value.startsWith('verkstad_session='))).toBe(
-      true,
-    );
+    expect(
+      cookies.some((value) => value.startsWith(`${SESSION_COOKIE_NAME}=`)),
+    ).toBe(true);
   });
 
   it('does not reissue it on every request', async () => {
@@ -558,9 +563,9 @@ describe('a session that is touched', () => {
     const setCookie: unknown = response.headers['set-cookie'];
     const cookies = Array.isArray(setCookie) ? setCookie.map(String) : [];
 
-    expect(cookies.some((value) => value.startsWith('verkstad_session='))).toBe(
-      false,
-    );
+    expect(
+      cookies.some((value) => value.startsWith(`${SESSION_COOKIE_NAME}=`)),
+    ).toBe(false);
   });
 });
 

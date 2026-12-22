@@ -17,7 +17,7 @@ import { loadDotEnv } from '../src/config/dotenv.js';
  * (B0.4.5) — rather than a second `PERF_DATABASE_URL` concept that would then
  * have to be kept in agreement with the first:
  *
- *   DATABASE_URL=...verkstad_perf pnpm --filter backend perf:seed
+ *   DATABASE_URL=...mr_automotive_perf pnpm --filter backend perf:seed
  */
 
 const perfEnvSchema = z.object({
@@ -25,7 +25,7 @@ const perfEnvSchema = z.object({
   /** The running server under test. Not a URL the browser ever sees. */
   PERF_BASE_URL: z.url().default('http://127.0.0.1:3001'),
   /** The staff account the harness logs in as; `prisma/seed.ts`'s admin. */
-  PERF_EMAIL: z.email().default('admin@verkstad.se'),
+  PERF_EMAIL: z.email().default('admin@mrautomotive.se'),
   PERF_PASSWORD: z.string().min(1).default('admin-developer'),
   /**
    * How B13.3.5's steady-state memory is sampled. A container name uses

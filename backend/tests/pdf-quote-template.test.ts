@@ -188,7 +188,7 @@ describe('B7.4.4 and B7.4.6 — pinned dates and byte-identical regeneration', (
     // document's information dictionary and are never drawn on a page.
     const raw = bytes.toString('latin1');
     expect(raw).toContain('D:20260910080000Z');
-    expect(raw).toContain('(Verkstadssystem)');
+    expect(raw).toContain('(M&R Automotive)');
   });
 
   /**

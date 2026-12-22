@@ -55,13 +55,13 @@ describe('settings reads', () => {
       data: {
         key: SETTING_KEYS.workshop,
         valueJson: {
-          name: 'Test Verkstad AB',
+          name: 'Test M&R Automotive AB',
           orgNumber: '556999-0001',
           address: 'Testgatan 1',
           postalCode: '111 11',
           city: 'Teststad',
           phone: '08-000 11 22',
-          email: 'test@verkstad.se',
+          email: 'test@mrautomotive.se',
         },
       },
     });
@@ -72,7 +72,7 @@ describe('settings reads', () => {
     const workshop = publicWorkshopInfoSchema.parse(
       jsonBody(response),
     ).workshop;
-    expect(workshop.name).toBe('Test Verkstad AB');
+    expect(workshop.name).toBe('Test M&R Automotive AB');
     expect(workshop.secondaryPhone).toBeNull();
   });
 
@@ -200,7 +200,7 @@ describe('B9.7.1 — writing settings', () => {
           postalCode: '111 22',
           city: 'Stockholm',
           phone: '08-000 00 00',
-          email: 'info@verkstaden.se',
+          email: 'info@mrautomotive.se',
         },
       })
       .expect(400);

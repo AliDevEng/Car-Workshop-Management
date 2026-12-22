@@ -50,7 +50,7 @@ describe('user management', () => {
 
     await withAgent(supertest(harness.app.server).post('/api/users'), agent)
       .send({
-        email: 'ny@verkstaden.se',
+        email: 'ny@mrautomotive.se',
         name: 'Ny Person',
         role: 'MECHANIC',
         password: 'a-long-enough-password',
@@ -71,7 +71,7 @@ describe('user management', () => {
       admin,
     )
       .send({
-        email: 'david@verkstaden.se',
+        email: 'david@mrautomotive.se',
         name: 'David Dahl',
         role: 'MECHANIC',
         password: 'a-perfectly-fine-password',
@@ -79,7 +79,7 @@ describe('user management', () => {
       .expect(201);
 
     const created = userSchema.parse(jsonBody(response));
-    expect(created.email).toBe('david@verkstaden.se');
+    expect(created.email).toBe('david@mrautomotive.se');
     expect(created.isActive).toBe(true);
     expect(response.text).not.toContain('password');
   });
@@ -110,7 +110,7 @@ describe('user management', () => {
 
     await withAgent(supertest(harness.app.server).post('/api/users'), admin)
       .send({
-        email: 'kort@verkstaden.se',
+        email: 'kort@mrautomotive.se',
         name: 'Kort Lösen',
         role: 'MECHANIC',
         password: 'kort',
@@ -393,7 +393,7 @@ describe('the first admin of a fresh installation (create-admin)', () => {
 
   it('creates an admin who can sign in, audited with no actor', async () => {
     const created = await createFirstAdmin(harness.app.prisma, {
-      email: 'forsta@verkstaden.se',
+      email: 'forsta@mrautomotive.se',
       name: 'Första Admin',
       passwordHash: await hashPassword('first-admin-password'),
     });
@@ -403,7 +403,7 @@ describe('the first admin of a fresh installation (create-admin)', () => {
 
     const agent = await login(
       harness,
-      'forsta@verkstaden.se',
+      'forsta@mrautomotive.se',
       'first-admin-password',
     );
     await supertest(harness.app.server)
@@ -422,7 +422,7 @@ describe('the first admin of a fresh installation (create-admin)', () => {
 
     await expect(
       createFirstAdmin(harness.app.prisma, {
-        email: 'andra@verkstaden.se',
+        email: 'andra@mrautomotive.se',
         name: 'Andra Admin',
         passwordHash: await hashPassword('second-admin-password'),
       }),
@@ -440,7 +440,7 @@ describe('the first admin of a fresh installation (create-admin)', () => {
     await seedUser(harness, { role: 'ADMIN', isActive: false });
 
     const created = await createFirstAdmin(harness.app.prisma, {
-      email: 'ny@verkstaden.se',
+      email: 'ny@mrautomotive.se',
       name: 'Ny Admin',
       passwordHash: await hashPassword('a-new-admin-password'),
     });

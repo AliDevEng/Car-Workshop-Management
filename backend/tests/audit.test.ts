@@ -31,7 +31,7 @@ describe('user-management mutations are audited', () => {
       admin,
     )
       .send({
-        email: 'erik@verkstaden.se',
+        email: 'erik@mrautomotive.se',
         name: 'Erik Ek',
         role: 'MECHANIC',
         password: 'a-perfectly-fine-password',
@@ -52,7 +52,7 @@ describe('user-management mutations are audited', () => {
     expect(entry?.userId).toBe(admin.userId);
     expect(entry?.entityType).toBe('User');
     expect(entry?.afterJson).toMatchObject({
-      email: 'erik@verkstaden.se',
+      email: 'erik@mrautomotive.se',
       role: 'MECHANIC',
       isActive: true,
     });
@@ -65,7 +65,7 @@ describe('user-management mutations are audited', () => {
 
     await withAgent(supertest(harness.app.server).post('/api/users'), admin)
       .send({
-        email: 'frida@verkstaden.se',
+        email: 'frida@mrautomotive.se',
         name: 'Frida Falk',
         role: 'MECHANIC',
         password: 'this-string-must-never-be-stored',

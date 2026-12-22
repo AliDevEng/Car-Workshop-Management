@@ -48,13 +48,13 @@ if (env.NODE_ENV === 'production') {
  */
 const SEED_USERS = [
   {
-    email: 'admin@verkstad.se',
+    email: 'admin@mrautomotive.se',
     name: 'Ali Rezai',
     role: 'ADMIN',
     password: 'admin-developer',
   },
   {
-    email: 'mome@verkstad.se',
+    email: 'mome@mrautomotive.se',
     name: 'Mohammad Rezai',
     role: 'ADMIN',
     password: 'mome-admin',
@@ -74,7 +74,7 @@ const SEED_WORKSHOP = workshopDetailsSchema.parse({
   city: 'Eslöv',
   phone: '+46 765 79 54 90',
   secondaryPhone: '+46 737 01 84 04',
-  email: 'info@verkstaden.se',
+  email: 'info@mrautomotive.se',
 });
 
 /** Stable ids so a re-run updates rather than duplicates (B3). */

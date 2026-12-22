@@ -40,7 +40,7 @@ export function goldenServiceProtocolPayload(
       city: 'Eslöv',
       phone: '+46 765 79 54 90',
       secondaryPhone: '+46 737 01 84 04',
-      email: 'info@verkstaden.se',
+      email: 'info@mrautomotive.se',
     },
     customer: {
       name: 'Åsa Öberg-Ängström',

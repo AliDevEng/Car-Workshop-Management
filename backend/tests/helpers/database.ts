@@ -45,8 +45,10 @@ export async function createIsolatedDatabase(): Promise<IsolatedDatabase> {
   const adminUrl = inject('postgresAdminUrl');
   const template = inject('templateDatabase');
   // Identifiers cannot be parameterised, so the name is generated here and
-  // never derived from anything a test supplies.
-  const name = `verkstad_test_${randomUUID().replaceAll('-', '')}`;
+  // never derived from anything a test supplies. Postgres truncates identifiers
+  // at 63 characters: `mr_automotive_test_` is 19, plus 32 hex digits of a
+  // UUID without hyphens, is 51.
+  const name = `mr_automotive_test_${randomUUID().replaceAll('-', '')}`;
 
   await withAdminClient(adminUrl, async (client) => {
     for (let attempt = 1; ; attempt += 1) {

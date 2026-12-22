@@ -39,7 +39,7 @@ describe('GET /api/audit-log', () => {
 
     const created = jsonBody(
       await post(harness, admin, '/api/users', {
-        email: `audit-target-${crypto.randomUUID()}@verkstaden.se`,
+        email: `audit-target-${crypto.randomUUID()}@mrautomotive.se`,
         name: 'Granskad Användare',
         role: 'MECHANIC',
         password: 'a-perfectly-fine-password',
@@ -78,7 +78,7 @@ describe('GET /api/audit-log', () => {
     // over, on top of whatever earlier tests in this file already wrote.
     for (let i = 0; i < 3; i += 1) {
       await post(harness, admin, '/api/users', {
-        email: `audit-page-${crypto.randomUUID()}@verkstaden.se`,
+        email: `audit-page-${crypto.randomUUID()}@mrautomotive.se`,
         name: 'Sidnumrerad Användare',
         role: 'MECHANIC',
         password: 'a-perfectly-fine-password',
@@ -111,7 +111,7 @@ describe('GET /api/audit-log', () => {
     const admin = await loginAs(harness, { role: 'ADMIN' });
 
     await post(harness, admin, '/api/users', {
-      email: `audit-secret-${crypto.randomUUID()}@verkstaden.se`,
+      email: `audit-secret-${crypto.randomUUID()}@mrautomotive.se`,
       name: 'Hemlig Användare',
       role: 'MECHANIC',
       password: 'this-string-must-never-be-readable',

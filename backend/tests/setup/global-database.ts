@@ -36,7 +36,7 @@ declare module 'vitest' {
 const execFileAsync = promisify(execFile);
 
 const POSTGRES_IMAGE = 'postgres:19';
-const TEMPLATE_DATABASE = 'verkstad_template';
+const TEMPLATE_DATABASE = 'mr_automotive_template';
 
 const backendDir = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -55,8 +55,8 @@ function withDatabase(adminUrl: string, database: string): string {
 async function startContainer(): Promise<string> {
   container = await new GenericContainer(POSTGRES_IMAGE)
     .withEnvironment({
-      POSTGRES_USER: 'verkstad_test',
-      POSTGRES_PASSWORD: 'verkstad_test',
+      POSTGRES_USER: 'mr_automotive_test',
+      POSTGRES_PASSWORD: 'mr_automotive_test',
       POSTGRES_DB: 'postgres',
       // Declared rather than inherited, matching both Compose files:
       // since PostgreSQL 18 the image defaults PGDATA to
@@ -82,7 +82,7 @@ async function startContainer(): Promise<string> {
 
   const host = container.getHost();
   const port = container.getMappedPort(5432);
-  return `postgresql://verkstad_test:verkstad_test@${host}:${port}/postgres`;
+  return `postgresql://mr_automotive_test:mr_automotive_test@${host}:${port}/postgres`;
 }
 
 async function createTemplateDatabase(adminUrl: string): Promise<void> {

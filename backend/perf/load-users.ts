@@ -31,7 +31,7 @@ export const LOAD_TEST_USER_COUNT = 20;
 export const LOAD_TEST_PASSWORD = 'prestandatest-b13-2026';
 
 export function loadTestEmail(index: number): string {
-  return `perf-vu-${String(index + 1).padStart(2, '0')}@verkstaden.se`;
+  return `perf-vu-${String(index + 1).padStart(2, '0')}@mrautomotive.se`;
 }
 
 export function loadTestName(index: number): string {
