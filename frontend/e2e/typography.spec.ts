@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { ADMIN_EMAIL, ADMIN_PASSWORD } from './credentials';
 
 /**
  * F0.3.3: å, ä and ö render in every weight.
@@ -14,8 +15,6 @@ import { expect, test, type Page } from '@playwright/test';
 
 const WEIGHTS = [400, 500, 600, 700] as const;
 const SWEDISH = 'ÅÄÖåäö';
-const ADMIN_EMAIL = 'admin@mrautomotive.se';
-const ADMIN_PASSWORD = 'admin-developer';
 
 async function login(page: Page): Promise<void> {
   await page.goto('/admin/logga-in?returnTo=/admin');

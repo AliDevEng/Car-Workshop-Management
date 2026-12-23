@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { ADMIN_EMAIL, ADMIN_PASSWORD } from './credentials';
 
 /**
  * The cross-device regression guard the UI/UX audit asks for.
@@ -19,9 +20,6 @@ import { expect, test, type Page } from '@playwright/test';
  * (`src/lib/admin/user-facing-copy.test.ts`), which is faster and catches a
  * placeholder before it is ever rendered; this checks what a user sees.
  */
-
-const ADMIN_EMAIL = 'admin@mrautomotive.se';
-const ADMIN_PASSWORD = 'admin-developer';
 
 /**
  * `--color-panel` from `styles/tokens.css`: the admin panel surface, white

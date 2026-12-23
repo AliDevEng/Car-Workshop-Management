@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { ADMIN_EMAIL, ADMIN_PASSWORD } from './credentials';
 
 /**
  * F1's Definition of Done: "every component has all its states, is keyboard
@@ -10,9 +11,6 @@ import { expect, test, type Page } from '@playwright/test';
  * gives focus back, a button that shrinks while saving, a sort control
  * offered on a column the API cannot page by.
  */
-
-const ADMIN_EMAIL = 'admin@mrautomotive.se';
-const ADMIN_PASSWORD = 'admin-developer';
 
 test.describe.configure({ mode: 'serial' });
 

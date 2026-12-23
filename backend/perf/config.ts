@@ -24,9 +24,12 @@ const perfEnvSchema = z.object({
   DATABASE_URL: z.url(),
   /** The running server under test. Not a URL the browser ever sees. */
   PERF_BASE_URL: z.url().default('http://127.0.0.1:3001'),
-  /** The staff account the harness logs in as; `prisma/seed.ts`'s admin. */
-  PERF_EMAIL: z.email().default('admin@mrautomotive.se'),
-  PERF_PASSWORD: z.string().min(1).default('admin-developer'),
+  /**
+   * The staff account the harness logs in as. Unset, it is `prisma/seed.ts`'s
+   * first admin, read from the same `SEED_ADMIN_1_*` variables in `.env`.
+   */
+  PERF_EMAIL: z.email(),
+  PERF_PASSWORD: z.string().min(1),
   /**
    * How B13.3.5's steady-state memory is sampled. A container name uses
    * `docker stats`; a pid reads the process directly. Neither is guessed at:
@@ -121,7 +124,11 @@ export function assertPerfStorage(storagePath: string): void {
 export function loadPerfConfig(): PerfConfig {
   loadDotEnv();
 
-  const result = perfEnvSchema.safeParse(process.env);
+  const result = perfEnvSchema.safeParse({
+    PERF_EMAIL: process.env['SEED_ADMIN_1_EMAIL'],
+    PERF_PASSWORD: process.env['SEED_ADMIN_1_PASSWORD'],
+    ...process.env,
+  });
   if (result.success) {
     return result.data;
   }

@@ -102,6 +102,16 @@ const envShapeSchema = z.object({
 
   STORAGE_PATH: z.string().min(1).default('./storage'),
 
+  // Development only: the two administrators `prisma/seed.ts` creates, kept
+  // in the git-ignored .env so no real name or password is in the repository.
+  // Optional because the server never reads them; the seed requires all six.
+  SEED_ADMIN_1_EMAIL: z.string().min(1).optional(),
+  SEED_ADMIN_1_NAME: z.string().min(1).optional(),
+  SEED_ADMIN_1_PASSWORD: z.string().min(1).optional(),
+  SEED_ADMIN_2_EMAIL: z.string().min(1).optional(),
+  SEED_ADMIN_2_NAME: z.string().min(1).optional(),
+  SEED_ADMIN_2_PASSWORD: z.string().min(1).optional(),
+
   // Deliberately never set. Containers run UTC and every conversion is
   // explicit in code (PROJECT_SPEC.md §2.1, §3.6). Refusing to start on a
   // wrong value is the whole point: a container that happens to sit in

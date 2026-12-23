@@ -1,14 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
+import { ADMIN_EMAIL, ADMIN_PASSWORD } from './credentials';
 
 /**
  * F11.2 — staff accounts under Inställningar: an admin creates an account,
  * the new person signs in with it, and the admin deactivates it again.
  */
 
-const ADMIN = {
-  email: 'admin@mrautomotive.se',
-  password: 'admin-developer',
-};
+const ADMIN = { email: ADMIN_EMAIL, password: ADMIN_PASSWORD };
 const MECHANIC = {
   email: 'mekaniker@mrautomotive.se',
   password: 'utveckling-mekaniker-2026',

@@ -1,8 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { addStockholmDays, stockholmDate } from 'shared';
-
-const ADMIN_EMAIL = 'admin@mrautomotive.se';
-const ADMIN_PASSWORD = 'admin-developer';
+import { ADMIN_EMAIL, ADMIN_PASSWORD } from './credentials';
 
 test.describe.configure({ mode: 'serial' });
 

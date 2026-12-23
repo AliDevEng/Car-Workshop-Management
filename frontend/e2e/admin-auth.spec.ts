@@ -1,7 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
+import { ADMIN_EMAIL, ADMIN_PASSWORD } from './credentials';
 
-const ADMIN_EMAIL = 'admin@mrautomotive.se';
-const ADMIN_PASSWORD = 'admin-developer';
 const MECHANIC_EMAIL = 'mekaniker@mrautomotive.se';
 const MECHANIC_PASSWORD = 'utveckling-mekaniker-2026';
 
@@ -27,7 +26,9 @@ test('unauthenticated admin visits redirect to login and return after sign-in', 
 }) => {
   await page.goto('/admin/styleguide');
 
-  await expect(page).toHaveURL(/\/admin\/logga-in\?returnTo=%2Fadmin%2Fstyleguide/);
+  await expect(page).toHaveURL(
+    /\/admin\/logga-in\?returnTo=%2Fadmin%2Fstyleguide/,
+  );
   await page.getByLabel('E-post').fill(ADMIN_EMAIL);
   await page.getByLabel('Lösenord').fill(ADMIN_PASSWORD);
   await page.getByRole('button', { name: 'Logga in' }).click();

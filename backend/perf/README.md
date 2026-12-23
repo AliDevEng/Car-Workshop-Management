@@ -104,7 +104,7 @@ has both.
 | `DATABASE_URL` | — | `perf:seed`, `perf:explain`. Must end in `_perf`. |
 | `STORAGE_PATH` | `./storage` | `perf:seed` and the server under test. Its directory name must contain `perf`, and it must match on both — they write and read the same PDFs. |
 | `PERF_BASE_URL` | `http://127.0.0.1:3001` | The server under test. |
-| `PERF_EMAIL` / `PERF_PASSWORD` | the dev seed's admin | Who the harness logs in as. |
+| `PERF_EMAIL` / `PERF_PASSWORD` | `SEED_ADMIN_1_EMAIL` / `SEED_ADMIN_1_PASSWORD` | Who the harness logs in as. |
 | `PERF_FORWARDED_FOR` | `false` | One address per virtual user. |
 | `PERF_SEED` | `20260921` | Replays the same scenario sequence. |
 | `PERF_MEMORY_CONTAINER` | — | Sample memory via `docker stats`. |

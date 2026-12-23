@@ -170,10 +170,12 @@ pnpm --filter backend prisma:seed
 pnpm dev
 ```
 
-The seed is development-only, idempotent and prints credentials for two
-administrators (`admin@mrautomotive.se` / `admin-developer` and `mome@mrautomotive.se` /
-`mome-admin`). Placeholder secrets from `.env.example` work in
-development but are rejected in production.
+The seed is development-only and idempotent. It creates two administrators
+from the `SEED_ADMIN_1_*` and `SEED_ADMIN_2_*` variables in `.env`, so no
+name or password is kept in the repository; fill them in before the first
+seed. The Playwright suite and the perf harness sign in as the first one.
+Placeholder secrets from `.env.example` work in development but are rejected
+in production.
 
 Once running:
 

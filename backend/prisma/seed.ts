@@ -1,5 +1,6 @@
 import {
   checklistTemplateItemSchema,
+  createUserInputSchema,
   formatRegNrForDisplay,
   isNonStandardPlate,
   normalisePhone,
@@ -8,6 +9,7 @@ import {
   workshopDetailsSchema,
 } from 'shared';
 import { pino } from 'pino';
+import { z } from 'zod';
 import { loadDotEnv } from '../src/config/dotenv.js';
 import { loadEnv } from '../src/config/env.js';
 import {
@@ -39,27 +41,55 @@ if (env.NODE_ENV === 'production') {
 }
 
 /**
- * Development credentials, hard-coded on purpose so they can always be
- * recreated with `pnpm --filter backend prisma:seed`. They are safe to keep
- * here precisely because the guard above makes this script refuse to run
- * against production — and because `.env`'s placeholder secrets are rejected
- * there too (B0.6.3). Weak passwords are accepted while the minimum length is
- * 6 (docs/DECISIONS.md); tighten both together.
+ * The two development administrators, read from the git-ignored `.env` so
+ * that real names and passwords never enter the repository. `.env.example`
+ * lists the variables with placeholder values. They are recreated with
+ * `pnpm --filter backend prisma:seed`; the guard above makes this script
+ * refuse to run against production, where the first administrator is made
+ * with `user:create-admin` instead.
+ *
+ * Parsed through `createUserInputSchema`, the schema the admin panel's form
+ * uses, so a seeded account obeys the same rules as one made by hand — the
+ * minimum password length of 6 included (docs/DECISIONS.md).
+ *
+ * `config/env.ts` reads them, as optional, because the server must start
+ * without them; this schema is where they become required.
  */
+const seedEnvSchema = z.object({
+  SEED_ADMIN_1_EMAIL: z.string(),
+  SEED_ADMIN_1_NAME: z.string(),
+  SEED_ADMIN_1_PASSWORD: z.string(),
+  SEED_ADMIN_2_EMAIL: z.string(),
+  SEED_ADMIN_2_NAME: z.string(),
+  SEED_ADMIN_2_PASSWORD: z.string(),
+});
+
+const seedEnv = seedEnvSchema.safeParse(env);
+if (!seedEnv.success) {
+  logger.fatal(
+    { missing: seedEnv.error.issues.map((issue) => issue.path.join('.')) },
+    'Set the SEED_ADMIN_* variables in .env before seeding (see .env.example).',
+  );
+  process.exit(1);
+}
+
+/** Recorded as the author of the seeded stock movements and service rules. */
+const SEED_FIRST_ADMIN = createUserInputSchema.parse({
+  email: seedEnv.data.SEED_ADMIN_1_EMAIL.trim().toLowerCase(),
+  name: seedEnv.data.SEED_ADMIN_1_NAME,
+  role: 'ADMIN',
+  password: seedEnv.data.SEED_ADMIN_1_PASSWORD,
+});
+
 const SEED_USERS = [
-  {
-    email: 'admin@mrautomotive.se',
-    name: 'Ali Rezai',
+  SEED_FIRST_ADMIN,
+  createUserInputSchema.parse({
+    email: seedEnv.data.SEED_ADMIN_2_EMAIL.trim().toLowerCase(),
+    name: seedEnv.data.SEED_ADMIN_2_NAME,
     role: 'ADMIN',
-    password: 'admin-developer',
-  },
-  {
-    email: 'mome@mrautomotive.se',
-    name: 'Mohammad Rezai',
-    role: 'ADMIN',
-    password: 'mome-admin',
-  },
-] as const;
+    password: seedEnv.data.SEED_ADMIN_2_PASSWORD,
+  }),
+];
 
 /**
  * Dev-realistic workshop details; production sets its own in B12. Parsed
@@ -462,7 +492,7 @@ try {
   }
 
   const seedAdmin = await prisma.user.findUniqueOrThrow({
-    where: { email: SEED_USERS[0].email },
+    where: { email: SEED_FIRST_ADMIN.email },
     select: { id: true },
   });
 
@@ -549,7 +579,8 @@ try {
 
   logger.info(
     {
-      users: SEED_USERS.map((user) => `${user.email} / ${user.password}`),
+      // Addresses only: the passwords live in .env and stay out of the log.
+      users: SEED_USERS.map((user) => user.email),
       customers: SEED_CUSTOMERS.length,
       vehicles: SEED_VEHICLES.length,
       articles: SEED_ARTICLES.length,
