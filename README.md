@@ -205,6 +205,42 @@ docker exec -i mr-automotive-postgres-dev psql -U mr_automotive -d postgres < de
 Without data worth keeping, recreate the volume and run
 `prisma:migrate` and `prisma:seed` instead.
 
+### Moving a development database from the old `verkstad` names
+
+Before the rename to M&R Automotive (`docs/DECISIONS.md`, 2026-12-23) the dev
+stack was the Compose project `verkstad-dev`: container
+`verkstad-postgres-dev`, volume `verkstad-postgres-data-dev`, and Postgres role
+and database `verkstad`. The renamed stack does not see that volume, and
+Postgres cannot rename its own role inside it, so the data is moved with a
+dump. The old container also holds port 5433 while it runs.
+
+```bash
+# 1. Dump from the old container while it is the only one on port 5433.
+docker compose -f infra/docker-compose.dev.yml --env-file .env down
+docker start verkstad-postgres-dev
+docker exec verkstad-postgres-dev pg_dump -U verkstad -d verkstad -Fc -f /tmp/dev.dump
+docker cp verkstad-postgres-dev:/tmp/dev.dump ./dev-before-rename.dump
+docker stop verkstad-postgres-dev
+
+# 2. Copy DATABASE_URL and POSTGRES_USER/PASSWORD/DB from .env.example into
+#    .env first, or Compose recreates the old `verkstad` role in the new volume.
+docker compose -f infra/docker-compose.dev.yml --env-file .env up -d --wait
+
+# 3. Restore into the new database. --no-owner hands every table to
+#    mr_automotive instead of the role that no longer exists.
+docker cp ./dev-before-rename.dump mr-automotive-postgres-dev:/tmp/dev.dump
+docker exec mr-automotive-postgres-dev pg_restore -U mr_automotive -d mr_automotive --no-owner --no-privileges /tmp/dev.dump
+
+# 4. Add the renamed seed accounts. The old @verkstad.se accounts stay until
+#    you deactivate them.
+pnpm --filter backend prisma:migrate
+pnpm --filter backend prisma:seed
+```
+
+Generated PDFs live in `backend/storage` on the host, not in the volume, so
+they need no move. Remove `verkstad-postgres-dev` and
+`verkstad-postgres-data-dev` only after the new database has been checked.
+
 ## 🧰 Useful commands
 
 | Command | Purpose |
