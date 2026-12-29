@@ -6,6 +6,8 @@ it needs.
 | File | Answers |
 | --- | --- |
 | `dataset.ts` | The dataset, as pure functions. No I/O, no clock, no `Math.random`. |
+| `config.ts` | What a measurement script reads from the environment. |
+| `fixtures.ts` | Real ids and search terms, read from the API before a run. |
 | `bulk-insert.ts` | Why 300 000 rows land in ~15–29 s rather than 134 s. |
 | `seed.ts` | **B13.1** — writes it. |
 | `probes.ts` | Every list read in the system, as the function its route calls. |

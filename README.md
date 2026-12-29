@@ -35,7 +35,9 @@ protocols, recommendations, audit trails and operational reporting.
 - Plan work in a mechanic-based calendar with collision protection.
 - Run work orders from intake to completion.
 - Track articles through an auditable stock ledger and stocktakes.
-- Create versioned quotes and permanent service protocols with PDFs.
+- Create versioned quotes, permanent service protocols and priced
+  arbetskvitton (work receipts) as PDFs.
+- Create and manage staff accounts.
 - Record service recommendations while keeping the final decision human.
 - Search globally and monitor daily work from an admin dashboard.
 
@@ -120,22 +122,23 @@ short public overview.
 
 ### Current snapshot
 
-As of **2026-10-01**:
+As of **2026-12-29**:
 
-- Backend: **93/96 milestones**, with **12/15 iterations done**. Every
-  remaining backend item now needs something other than code: a contracted
-  vehicle-data provider, a GitHub repository owner, or a production VPS. The
-  2026-10-01 review moved the daily vehicle-lookup spend count into the
-  database, so a restart can no longer reset it, and built the
-  provider-independent half of the real provider.
-- Hardening pass **H2** (2026-09-28) fixed seven API defects and six
-  frontend ones found by driving the running stack across phone, tablet and
-  desktop — among them a partial article update that silently reset VAT. No
-  milestone counts change; see the backend and frontend implementation plans.
-- Frontend: **67/96 milestones**, with **8/14 iterations done**. F11.2's
-  staff accounts (Inställningar → Personal) were built on 2026-12-01. The twelve F13
+- Backend: **99/104 milestones**, with **13/17 iterations done**. Open:
+  [B16](backend/IMPLEMENTATION_PLAN.md#b16) (company details and special days),
+  which is ordinary code; a contracted vehicle-data provider (B10); branch protection
+  on GitHub (B0); and a production VPS (B13).
+- Frontend: **71/101 milestones**, with **9/15 iterations done**. Staff
+  accounts (F11.2) and the arbetskvitto UI (F14) are built. The twelve F13
   admin-redesign milestones are still open: its visual system, navigation shell
   and dashboard are built, and every milestone retains tasks that are not.
+- **Company details and special days cannot yet be edited in the admin panel.** The API exists;
+  the screen is [F11.1](frontend/IMPLEMENTATION_PLAN.md#f11-1) with
+  [B16](backend/IMPLEMENTATION_PLAN.md#b16). Until both are done, a fresh
+  install shows the built-in defaults, including a placeholder organisation
+  number.
+- Hardening pass **H3** (2026-12-29) added the page Content-Security-Policy,
+  hardened the containers and tightened CI.
 - The full backend, frontend and UI/UX audit records are linked under
   [Documentation](#documentation).
 - AI-assisted diagnostics is a proposal only and is not part of the implemented

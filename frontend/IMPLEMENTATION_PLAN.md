@@ -41,7 +41,12 @@ from milestone completions only. Keep existing task IDs when adding new work.
 
 ## Status
 
-**Overall: 71/100 milestones complete; 9/15 iterations Done.**
+**Overall: 71/101 milestones complete; 9/15 iterations Done.**
+
+**2026-12-29 — F11.1 respecified as company details, opening hours and special
+days, at the user's request; F11.7 added for the price and quote defaults it used to hold.**
+Its backend half is [B16](../backend/IMPLEMENTATION_PLAN.md#b16). Nothing is
+built yet.
 
 **2026-12-21 — F14 (arbetskvitto) added and completed: 4/4 milestones.** The
 admin UI for the new, owner-requested priced work-receipt document
@@ -99,8 +104,8 @@ every new mutation should use to declare what else it makes stale — see
 | [F8](#f8)   | Calendar and booking requests             | 3     | F4, B5, B10.1–B10.4, B10.6, B14    | 6/8             | In progress |
 | [F9](#f9)   | Work orders                               | 4     | F4, B4, B5, B6                     | 7/7             | Done        |
 | [F10](#f10) | Quotes and service protocols              | 5     | F9, B7, B8                         | 5/6             | In progress |
-| [F11](#f11) | Settings, service rules and partner links | 6     | F4, B9, B10; settings contracts    | 0/6             | Not started |
-| [F13](#f13) | Admin workflow and visual redesign       | 8     | Implemented F4–F10 flows; scoped shared/backend work | 0/12 | Not started |
+| [F11](#f11) | Settings, service rules and partner links | 6     | F4, B9, B10; settings contracts    | 1/7             | In progress |
+| [F13](#f13) | Admin workflow and visual redesign       | 8     | Implemented F4–F10 flows; scoped shared/backend work | 0/12 | In progress |
 | [F14](#f14) | Arbetskvitto and per-line discount        | 5     | F9, F10, B15                       | 4/4             | Done        |
 | [F12](#f12) | Polish, accessibility and performance     | 8     | F0–F11, F13, B11, B12; B13 measurements | 0/8         | Not started |
 
@@ -2847,25 +2852,92 @@ forms. If a planned preview/import endpoint is missing from the backend plan,
 record that dependency before building the UI; do not substitute a client-only
 success state.
 
-**Milestone checklist — 1/6 complete:**
+**Milestone checklist — 1/7 complete:**
 
-- [ ] **[F11.1](#f11-1)** — Workshop settings
+- [ ] **[F11.1](#f11-1)** — Company details, opening hours and special days
 - [x] **[F11.2](#f11-2)** — Users
 - [ ] **[F11.3](#f11-3)** — Service rules
 - [ ] **[F11.4](#f11-4)** — Partner links
 - [ ] **[F11.5](#f11-5)** — Checklist templates
 - [ ] **[F11.6](#f11-6)** — Activate service advice and verify settings
+- [ ] **[F11.7](#f11-7)** — Price and quote defaults
 
 <a id="f11-1"></a>
 
-### F11.1 Workshop settings
+### F11.1 Company details, opening hours and special days
 
-**Acceptance:** Admins can edit the workshop's operational settings.
+**Acceptance:** An administrator changes the company's name, contact details,
+opening hours or special days once, and every place that shows them uses the new
+values, with no deploy. The website never lacks the details. Behaviour is
+specified in [`PROJECT_SPEC.md` §6.9](../docs/PROJECT_SPEC.md).
 
-- [ ] **F11.1.1** Name, address, organisation number, phone, email, logo
-- [ ] **F11.1.2** Opening hours per weekday, plus closed dates
-- [ ] **F11.1.3** Default hourly rate and quote validity period
-- [ ] **F11.1.4** `ADMIN`-only, audited
+**Depends on:** [B16](../backend/IMPLEMENTATION_PLAN.md#b16). Built on the
+existing `GET /api/settings` and `PATCH /api/settings`.
+
+**The tab**
+
+- [ ] **F11.1.1** A `Företagsuppgifter` tab in `/admin/installningar`, beside
+      `Personal`, shown to an `ADMIN` only. The tab is kept in the URL.
+- [ ] **F11.1.2** Fields: company name, e-mail, phone, second phone (optional),
+      street address, postal code, city and organisation number. Validation
+      comes from the `shared` schemas, with Swedish messages beside each field.
+      Help text at the name says the logotype does not change.
+- [ ] **F11.1.3** Opening hours for each of the seven weekdays: opening time,
+      closing time or `Stängt`. A closing time before the opening time is
+      rejected in the form.
+- [ ] **F11.1.4** `Specialdagar`: add a date and a name, choose `Stängt` or an
+      opening and closing time, and remove any entry. Listed in date order, with
+      an empty state. Past days are marked and can
+      be removed.
+- [ ] **F11.1.5** Loading, empty, error and saved states. Saving sends
+      `expectedUpdatedAt`; a `409` offers to reload instead of overwriting.
+      Leaving with unsaved changes warns first.
+- [ ] **F11.1.6** Before saving, say that the change shows on the website at
+      once and on documents created from now on, not on ones already issued.
+
+**Every place that shows the details**
+
+- [ ] **F11.1.7** Verify each public consumer reads the saved contact details
+      and hours: header, footer, `/kontakt` (including the map link), `/boka`,
+      `/boka/tack`, the booking overlay, `/integritetspolicy` and the
+      `LocalBusiness` JSON-LD.
+- [ ] **F11.1.8** Replace the hardcoded company name: page titles, title
+      template and Open Graph data, the service pages' JSON-LD, `/om-oss`, the
+      booking overlay, both 404 pages, the admin login and the admin rail.
+- [ ] **F11.1.9** Replace the hardcoded city in titles, descriptions, body copy
+      and the service pages' `areaServed`.
+- [ ] **F11.1.10** Show upcoming special days with the opening hours in the
+      footer and on `/kontakt`, and add them to the JSON-LD as
+      `specialOpeningHoursSpecification`. Past days are left out, and with none
+      upcoming there is no heading or empty space.
+- [ ] **F11.1.11** Build `tel:` and WhatsApp links from the normalised number
+      (`normalisePhone` in `shared`), so `070-123 45 67` does not produce a
+      broken `wa.me` link.
+
+**Always showing details**
+
+- [ ] **F11.1.12** Test first: `getWorkshopInfo` answers from the API; else from
+      the saved copy; else from the defaults in `shared`. A damaged or outdated
+      copy is ignored, never a crash.
+- [ ] **F11.1.13** Save every successful API answer to a file, written
+      atomically and read back through `publicWorkshopInfoSchema`. A failed
+      write is logged and does not fail the page.
+- [ ] **F11.1.14** Give the file a named volume in `infra/docker-compose.yml`,
+      owned by the frontend user (the root filesystem is read-only), and a
+      gitignored path in development. Verify against the Compose stack that the
+      saved details survive a frontend restart with the backend stopped.
+
+**Proof**
+
+- [ ] **F11.1.15** Playwright: sign in as `ADMIN`, change name, phone, address
+      and one day's hours and add a special day; assert them in the footer,
+      `/kontakt` and the JSON-LD. Remove the special day and assert it is gone.
+      A mechanic sees no tab. The test restores the original values.
+- [ ] **F11.1.16** `pnpm check` is clean, and the status tables in this plan and
+      the READMEs are updated.
+
+**Not in scope:** uploading a logotype, and blocking bookings on special days or
+outside opening hours.
 
 <a id="f11-2"></a>
 
@@ -2953,6 +3025,18 @@ recorded.
 - [ ] **F11.6.6** Record evidence for settings permissions, preservation of
       historical checklists and the last-active-admin safeguard.
 
+<a id="f11-7"></a>
+
+### F11.7 Price and quote defaults
+
+**Acceptance:** An administrator can change the default hourly rate and how long
+a quote is valid.
+
+- [ ] **F11.7.1** Default hourly rate and quote validity period, on the same
+      `PATCH /api/settings` contract.
+- [ ] **F11.7.2** `ADMIN`-only and audited, with the change affecting only new
+      lines and quotes.
+
 **Iteration acceptance record**
 
 - [ ] **F11 Done** — every milestone and the iteration Definition of Done pass;
@@ -2960,7 +3044,7 @@ recorded.
 
 | Field                       | Record                                                 |
 | --------------------------- | ------------------------------------------------------ |
-| Current milestone / blocker | Not started                                            |
+| Current milestone / blocker | 1/7: F11.2 done. F11.1 is next and depends on B16      |
 | Verification evidence       | Pending — add commands/results, commit or report links |
 | Completed on                | —                                                      |
 

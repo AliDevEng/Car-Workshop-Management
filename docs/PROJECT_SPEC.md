@@ -629,7 +629,8 @@ themselves stay in `Setting`. *Added 2026-10-01 (decision log, H1.13):* a count
 in process memory let every restart refill a budget denominated in real money.
 
 **Setting** — key/value store for workshop name, address, org number, phone
-numbers, opening hours, default hourly rate, quote validity days. Typed accessors in
+numbers, opening hours, special days (§6.9), default hourly rate, quote validity
+days. Typed accessors in
 `backend/src/config/settings.ts`; no raw string lookups in feature code.
 
 ### 4.3 Deletion policy
@@ -1093,6 +1094,36 @@ reachable; this changes presentation defaults, not permissions. The selected dat
 describes the schedule, while pending-work counts describe current queues and
 must be labelled accordingly. Detailed behavior and verification are owned by
 the [F13 brief](../frontend/ADMIN_PANEL_REDESIGN.md).
+
+### 6.9 Company details (Företagsuppgifter)
+
+An administrator maintains the company's own details in a tab,
+`Företagsuppgifter`, under Inställningar, without the developer.
+
+**Editable:** company name, e-mail, phone, second phone, street address, postal
+code, city, organisation number, opening hours per weekday, and special days.
+
+**Special days** are single dates with other hours than usual: either closed, or
+open with their own opening and closing time (for example 10:00–13:00). Each has
+a name ("Julafton", "Påskafton"). The administrator adds and removes them by hand;
+none are generated. The website shows those from today onwards (Swedish local
+date). With none to show, no special-days section appears at all. They are
+information only and do not restrict booking.
+
+- `ADMIN` only, enforced by the API. Every change is audited with before and
+  after, and a conflicting save is refused rather than overwriting.
+- **One source.** The values live in `Setting`. The public website, its
+  structured data, its metadata, the admin panel's own header and new PDF
+  documents all read them from there.
+- **Website:** a change shows on the next page load, with no deploy.
+- **The website always shows details.** It uses, in order: the API; the last
+  answer the API gave, saved on the web server so it survives a restart; and
+  the defaults committed in `shared`, only if the API has never answered.
+- **Documents:** a PDF snapshots the details when it is issued. Already issued
+  quotes, protocols and arbetskvitton keep the old ones; they are records
+  (§8.3) and are never regenerated.
+- **The logotype is an image and does not follow the name.** Changing the name
+  changes text only; a new logotype is a code change.
 
 ---
 

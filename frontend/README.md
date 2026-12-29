@@ -14,21 +14,21 @@ workspace's `shared` package.
 
 ## 🚦 Status
 
-**71/100 milestones complete · 9/15 iterations done**
+**71/101 milestones complete · 9/15 iterations done**
 
 | Remaining area | Progress | Blocker or next step |
 |---|---:|---|
 | [F2 — Public site](IMPLEMENTATION_PLAN.md#f2) | 5/6 | Add real workshop-owner photographs |
 | [F8 — Calendar](IMPLEMENTATION_PLAN.md#f8) | 6/8 | Complete remaining booking acceptance work |
 | [F10 — Documents](IMPLEMENTATION_PLAN.md#f10) | 5/6 | Add vehicle-scoped document listing |
-| [F11 — Settings](IMPLEMENTATION_PLAN.md#f11) | 1/6 | Users done; build settings, rules and partner-link screens |
+| [F11 — Settings](IMPLEMENTATION_PLAN.md#f11) | 1/7 | Users done; next is company details and special days ([F11.1](IMPLEMENTATION_PLAN.md#f11-1)), then rules, partner links, checklists and price defaults |
 | [F13 — Admin redesign](IMPLEMENTATION_PLAN.md#f13) | 0/12 | Visual system, shell and dashboard built; the workflow milestones in the [design brief](ADMIN_PANEL_REDESIGN.md) remain |
 | [F12 — Polish](IMPLEMENTATION_PLAN.md#f12) | 0/8 | Accessibility, performance and production acceptance |
 
 See the plan's [status table](IMPLEMENTATION_PLAN.md#status) for the complete
 iteration map.
 
-F13 adds twelve planned milestones; completed work remains at 66. The redesign
+F13 added twelve planned milestones without completing any. The redesign
 brief records the 2026-09-23 browser observations, screen organization, the
 reference-led light palette, mobile behavior, shared/backend dependencies and
 acceptance journeys.
@@ -60,8 +60,10 @@ Iteration IDs are stable, so F13 intentionally precedes F12 acceptance.
 - Customer and vehicle registers
 - Inventory, stocktake and low-stock reporting
 - Booking inbox, calendar and telephone booking
-- Work orders, quotes, protocols and PDF viewing
-- Settings and service-rule areas as the remaining planned delivery
+- Work orders, quotes, service protocols, arbetskvitton and PDF viewing
+- Staff accounts under Inställningar (administrators only)
+- Company details, service rules, partner links, checklists and price defaults
+  as the remaining planned settings screens
 
 ## 🏗️ Application shape
 
@@ -114,7 +116,7 @@ frontend/
 | Customers and vehicles | `/admin/kunder`, `/admin/fordon` |
 | Inventory | `/admin/lager` |
 | Booking | `/admin/bokningar` |
-| Work and documents | `/admin/arbetsordrar` and nested quote/protocol routes |
+| Work and documents | `/admin/arbetsordrar` and nested quote, protocol and arbetskvitto routes |
 | Settings | `/admin/installningar` |
 
 All customer-facing labels and messages are Swedish. Code, identifiers and

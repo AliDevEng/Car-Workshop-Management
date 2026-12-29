@@ -14,13 +14,14 @@ aligned with the frontend.
 
 ## 🚦 Status
 
-**99/102 milestones complete · 13/16 iterations done**
+**99/104 milestones complete · 13/17 iterations done**
 
 | Remaining area | Progress | Blocker or next step |
 |---|---:|---|
-| [B0 — Foundation](IMPLEMENTATION_PLAN.md#b0) | 9/10 | Run CI on a pull request and configure branch protection |
+| [B0 — Foundation](IMPLEMENTATION_PLAN.md#b0) | 9/10 | Configure branch protection on `main` (CI already runs on pull requests) |
 | [B10 — Vehicle data](IMPLEMENTATION_PLAN.md#b10) | 5/6 | HTTP client and credential rules built (B10.5.1, B10.5.3); the response mapping and contract run need a contracted provider (B10.5.2, B10.5.4) |
 | [B13 — Release readiness](IMPLEMENTATION_PLAN.md#b13) | 5/6 | Verify the provider and production VPS |
+| [B16 — Company details](IMPLEMENTATION_PLAN.md#b16) | 0/2 | Special days, verify every consumer; pairs with frontend F11.1 |
 
 See the plan's [status table](IMPLEMENTATION_PLAN.md#status) for the complete
 iteration map.
@@ -34,6 +35,9 @@ iteration map.
 - Maintain articles through an append-only stock ledger.
 - Run work orders with optimistic locking and idempotent stock effects.
 - Create quotes, arbetskvitton, service protocols and verified PDF documents.
+- Serve the company details and opening hours to the public site and PDFs, and
+  accept audited `ADMIN` changes to them.
+- Manage staff accounts.
 - Evaluate service rules while preserving human approval.
 - Provide audit, privacy, retention, reconciliation and cleanup operations.
 - Integrate vehicle-data providers behind a replaceable boundary.
@@ -71,7 +75,7 @@ backend/
 │   ├── jobs/        Scheduled and lock-protected maintenance jobs
 │   ├── lib/         Prisma, logging, errors and shared infrastructure
 │   ├── modules/     Routes, services and repositories by domain
-│   ├── pdf/         Quote and service-protocol rendering
+│   ├── pdf/         Quote, service-protocol and arbetskvitto rendering
 │   ├── plugins/     Fastify cross-cutting concerns
 │   ├── app.ts       Fastify application assembly
 │   └── server.ts    Runtime entry point

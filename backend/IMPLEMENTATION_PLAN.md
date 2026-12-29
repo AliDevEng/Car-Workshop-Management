@@ -38,7 +38,11 @@ particular, part of Iteration 11 (B10) is delivered during Phase 3.
 
 ## Status
 
-**Overall: 99/102 milestones complete; 13/16 iterations Done.**
+**Overall: 99/104 milestones complete; 13/17 iterations Done.**
+
+**2026-12-29 — B16 (company details) added at the user's request: 0/2
+milestones.** The backend half of
+[F11.1](../frontend/IMPLEMENTATION_PLAN.md#f11-1).
 
 **2026-12-21 — B15 (arbetskvitto) added and completed: 6/6 milestones.** A new,
 owner-requested `WORK_RECEIPT` document type — the combined, priced handover
@@ -65,6 +69,7 @@ is [F14](../frontend/IMPLEMENTATION_PLAN.md#f14).
 | [14](#b13) | B13       | 8       | 5/6             | In progress |
 | [15](#b14) | B14       | 3       | 4/4             | Done        |
 | [16](#b15) | B15       | 5       | 6/6             | Done        |
+| [17](#b16) | B16       | 6       | 0/2             | Not started |
 
 **[Hardening pass H1](#hardening-pass-h1-2026-09-17) — 13/14 findings fixed,
 2026-09-17.** Not an iteration: a cross-cutting audit that probed twenty
@@ -881,7 +886,8 @@ handler and a typed response comes back.
       **Blocked — needs a repository owner.** Branch protection is a GitHub
       setting, not a file in the tree, and cannot be applied from here. The
       workflow has also not yet run on a pull request, which B0's Definition of
-      Done requires.
+      Done requires. *Update 2026-12-29:* it now runs on Dependabot's pull
+      requests; `main` is still unprotected.
 
 <a id="b0-10"></a>
 
@@ -4514,6 +4520,49 @@ quote payload, which is why `QUOTE_PAYLOAD_VERSION` is now `2` and
 back with `discountOre: 0` on every line rather than failing validation. Widening
 the schema in place would have been the silent alternative, and it would have
 made every pre-existing offert unprintable.
+
+---
+
+<a id="b16"></a>
+
+## B16 — Company details
+
+**Goal:** every company detail, including the name and special days, is stored,
+published and used by the server. Behaviour: `PROJECT_SPEC.md` §6.9. Frontend
+half: [F11.1](../frontend/IMPLEMENTATION_PLAN.md#f11-1).
+
+**Already built:** storage and typed readers (B3.5), `GET /api/public/workshop`,
+and the audited, `ADMIN`-only, conflict-checked `PATCH /api/settings` (B9.7.1),
+which already accepts a new company name.
+
+**Definition of done:** tests prove that new documents carry saved details while
+issued ones stay as they were, and that special days can be added, removed and
+read publicly. No database migration is needed: `Setting` is key/value.
+
+- [ ] **B16.1** Saved details reach every server-side consumer
+- [ ] **B16.2** Special days are stored and published
+
+**Implementation details**
+
+- [ ] **B16.1.1** Integration test: save a new name, address, phone, e-mail and
+      organisation number, then send a quote, finalise a service protocol and
+      finalise an arbetskvitto. Each new PDF's text carries the new values.
+- [ ] **B16.1.2** A document issued before the change keeps its stored payload,
+      file and hash (§8.3).
+- [ ] **B16.1.3** One definition of the default company details, in `shared`,
+      replacing the two copies in `config/settings.ts` and the frontend's
+      `lib/public/workshop.ts`.
+- [ ] **B16.1.4** The development seed no longer overwrites saved company
+      details and opening hours when it is run again.
+- [ ] **B16.2.1** Test first: a special day is a local date, a required name
+      (length-limited) and either no times (closed) or both an opening and a
+      later closing time. Duplicate dates are rejected with a Swedish message.
+- [ ] **B16.2.2** A `specialDays` settings group in `shared` and
+      `config/settings.ts`, empty by default, with its own `updatedAt` token.
+- [ ] **B16.2.3** `GET /api/public/workshop` and `GET /api/settings` return it;
+      `PATCH /api/settings` replaces the list, so a removed day is gone.
+- [ ] **B16.2.4** Route tests cover the denial for `MECHANIC` and anonymous
+      callers and the audit row with before and after.
 
 ---
 
