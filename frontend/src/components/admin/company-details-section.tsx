@@ -186,6 +186,8 @@ function CompanyDetailsForm({
       baseline.updatedAt,
     );
     if (input === null) {
+      // Only something the schema trims away, such as a space, was typed.
+      form.reset(toFormValues(baseline));
       return;
     }
     try {

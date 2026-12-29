@@ -251,3 +251,28 @@ test('the search leaves an unsaved form when told to', async ({ page }) => {
   await page.getByText('ABC 12A').click();
   await expect(page).toHaveURL(/\/admin\/fordon\//);
 });
+
+test('a change of only a space is nothing to save', async ({ page }) => {
+  await login(page, ADMIN);
+  const form = page.getByRole('region', { name: 'Företagsuppgifter' });
+  const city = form.getByLabel('Ort');
+  const save = form.getByRole('button', { name: 'Spara ändringar' });
+  await expect(city).not.toBeEmpty();
+  const before = await city.inputValue();
+  const writes: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'PATCH') writes.push(request.url());
+  });
+
+  await city.fill(`${before} `);
+  await expect(save).toBeEnabled();
+  await save.click();
+
+  await expect(save).toBeDisabled();
+  await expect(city).toHaveValue(before);
+  expect(writes).toEqual([]);
+
+  // Nothing is unsaved any more, so nothing asks.
+  await page.getByRole('link', { name: 'Kunder' }).first().click();
+  await expect(page).toHaveURL(/\/admin\/kunder$/);
+});
