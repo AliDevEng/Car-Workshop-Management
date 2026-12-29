@@ -21,6 +21,12 @@ const COPY_FILE = path.join(
   'workshop-info.json',
 );
 
+/**
+ * How long a page waits for the API before it uses the saved copy. An API that
+ * accepts the call and never answers would otherwise hold every page open.
+ */
+const TIMEOUT_MS = 2_500;
+
 async function saveCopy(info: PublicWorkshopInfo, file: string) {
   const content = JSON.stringify(info);
   try {
@@ -48,11 +54,12 @@ async function readCopy(file: string): Promise<PublicWorkshopInfo | null> {
 }
 
 export async function resolveWorkshopInfo(
-  fetchInfo: () => Promise<PublicWorkshopInfo>,
+  fetchInfo: (signal: AbortSignal) => Promise<PublicWorkshopInfo>,
   file: string = COPY_FILE,
+  timeoutMs: number = TIMEOUT_MS,
 ): Promise<PublicWorkshopInfo> {
   try {
-    const info = await fetchInfo();
+    const info = await fetchInfo(AbortSignal.timeout(timeoutMs));
     await saveCopy(info, file);
     return info;
   } catch (error) {
@@ -65,7 +72,7 @@ export async function resolveWorkshopInfo(
 
 /** Once per request, however many layouts and pages ask. */
 export const getWorkshopInfo = cache(() =>
-  resolveWorkshopInfo(() =>
-    apiFetchServer('/public/workshop', publicWorkshopInfoSchema),
+  resolveWorkshopInfo((signal) =>
+    apiFetchServer('/public/workshop', publicWorkshopInfoSchema, { signal }),
   ),
 );

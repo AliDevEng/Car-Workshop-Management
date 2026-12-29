@@ -4,6 +4,7 @@ import {
   healthResponseSchema,
 } from 'shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createServer, type Server } from 'node:http';
 import { apiFetch } from './client';
 import { ApiError } from './errors';
 
@@ -166,4 +167,59 @@ describe('apiFetch (browser branch)', () => {
     const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(new Headers(init.headers).has(CSRF_TOKEN_HEADER)).toBe(false);
   });
+});
+
+/**
+ * Against a real socket, not a stubbed `fetch`: the point is that the limit
+ * still holds once the headers have arrived, which a stub would only claim.
+ */
+describe('apiFetch (time limit)', () => {
+  let server: Server | undefined;
+
+  afterEach(async () => {
+    vi.unstubAllEnvs();
+    server?.closeAllConnections();
+    await new Promise((resolve) => {
+      if (server === undefined) {
+        resolve(undefined);
+      } else {
+        server.close(resolve);
+      }
+    });
+    server = undefined;
+  });
+
+  it.each([
+    ['never answers', false],
+    ['never finishes the body', true],
+  ])(
+    'gives up on an API that %s',
+    async (_label, sendsHeaders) => {
+      const stalled = createServer((_request, response) => {
+        if (sendsHeaders) {
+          response.writeHead(200, { 'content-type': 'application/json' });
+          response.write('{"status":');
+        }
+      });
+      server = stalled;
+      await new Promise<void>((resolve) => {
+        stalled.listen(0, '127.0.0.1', resolve);
+      });
+      const address = stalled.address();
+      if (address === null || typeof address === 'string') {
+        throw new Error('The test server has no port');
+      }
+      vi.stubEnv(
+        'INTERNAL_API_URL',
+        `http://127.0.0.1:${String(address.port)}`,
+      );
+
+      await expect(
+        apiFetch('/health', healthResponseSchema, {
+          signal: AbortSignal.timeout(100),
+        }),
+      ).rejects.toBeInstanceOf(ApiError);
+    },
+    3_000,
+  );
 });

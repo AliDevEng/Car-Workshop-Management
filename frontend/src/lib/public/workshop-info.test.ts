@@ -53,6 +53,23 @@ describe('workshop details are always available (§6.9)', () => {
     );
   });
 
+  it('gives up on an API that never answers', async () => {
+    const hanging = (signal: AbortSignal) =>
+      new Promise<PublicWorkshopInfo>((_resolve, reject) => {
+        signal.addEventListener('abort', () => {
+          reject(new Error('aborted'));
+        });
+      });
+
+    await expect(resolveWorkshopInfo(hanging, file, 50)).resolves.toEqual(
+      fallbackWorkshopInfo,
+    );
+    await resolveWorkshopInfo(() => Promise.resolve(saved), file);
+    await expect(resolveWorkshopInfo(hanging, file, 50)).resolves.toEqual(
+      saved,
+    );
+  }, 3_000);
+
   it.each(['{ not json', '{"workshop":{"name":"half"}}'])(
     'ignores a damaged or outdated copy: %s',
     async (content) => {

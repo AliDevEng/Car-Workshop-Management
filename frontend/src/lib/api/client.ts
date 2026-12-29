@@ -47,6 +47,8 @@ export interface ApiFetchOptions {
   readonly headers?: HeadersInit;
   readonly body?: unknown;
   readonly cache?: RequestCache;
+  /** Gives up on the request, including one whose body is still arriving. */
+  readonly signal?: AbortSignal;
 }
 
 /**
@@ -93,6 +95,7 @@ export async function apiFetch<Schema extends z.ZodTypeAny>(
           method,
           headers,
           cache,
+          ...(options.signal !== undefined && { signal: options.signal }),
           body: JSON.stringify(options.body),
           ...(!isServer && { credentials: 'include' }),
         })
@@ -100,6 +103,7 @@ export async function apiFetch<Schema extends z.ZodTypeAny>(
           method,
           headers,
           cache,
+          ...(options.signal !== undefined && { signal: options.signal }),
           ...(!isServer && { credentials: 'include' }),
         });
   } catch (error) {
