@@ -3,7 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { PlusIcon, Trash2Icon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import {
   useController,
   useFieldArray,
@@ -163,6 +163,25 @@ function CompanyDetailsForm({
     control: form.control,
     name: 'specialDays',
   });
+  const rows = useRef<(HTMLDivElement | null)[]>([]);
+  const removeButtons = useRef<(HTMLButtonElement | null)[]>([]);
+  const addButton = useRef<HTMLButtonElement>(null);
+  // Where the keyboard goes once the list has been drawn again: into the new
+  // row, or to where the removed row was.
+  const focusNext = useRef<'new' | number | null>(null);
+  useEffect(() => {
+    const next = focusNext.current;
+    focusNext.current = null;
+    const last = specialDays.fields.length - 1;
+    if (next === 'new') {
+      rows.current[last]?.querySelector('button')?.focus();
+    } else if (next !== null) {
+      // The next row's button, else the previous row's, else the add button.
+      (
+        removeButtons.current[Math.min(next, last)] ?? addButton.current
+      )?.focus();
+    }
+  }, [specialDays.fields]);
   const values = useWatch({ control: form.control });
   const isDirty =
     JSON.stringify(values) !== JSON.stringify(toFormValues(baseline));
@@ -305,6 +324,9 @@ function CompanyDetailsForm({
         {specialDays.fields.map((item, index) => (
           <div
             key={item.id}
+            ref={(node) => {
+              rows.current[index] = node;
+            }}
             role="group"
             aria-label={`Specialdag ${index + 1}`}
             className="grid items-start gap-3 rounded-sharp border border-border p-3 lg:grid-cols-[14rem_1fr_auto_auto]"
@@ -350,12 +372,16 @@ function CompanyDetailsForm({
               />
             </div>
             <Button
+              ref={(node) => {
+                removeButtons.current[index] = node;
+              }}
               type="button"
               variant="outline"
               size="sm"
               className="w-fit lg:mt-7 lg:h-11"
               aria-label={`Ta bort specialdag ${index + 1}`}
               onClick={() => {
+                focusNext.current = index;
                 specialDays.remove(index);
                 recheckDates();
               }}
@@ -367,16 +393,16 @@ function CompanyDetailsForm({
         ))}
         {listError === undefined ? null : <FieldError>{listError}</FieldError>}
         <Button
+          ref={addButton}
           type="button"
           variant="secondary"
           className="w-fit"
           onClick={() => {
-            specialDays.append({
-              date: '',
-              name: '',
-              opensAt: null,
-              closesAt: null,
-            });
+            focusNext.current = 'new';
+            specialDays.append(
+              { date: '', name: '', opensAt: null, closesAt: null },
+              { shouldFocus: false },
+            );
           }}
         >
           <PlusIcon aria-hidden="true" />

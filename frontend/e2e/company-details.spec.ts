@@ -363,3 +363,28 @@ test('a double date is marked on its row until it is corrected', async ({
   await remove(1).click();
   await expect(message).toHaveCount(0);
 });
+
+test('adding and removing special days keeps the keyboard in place', async ({
+  page,
+}) => {
+  const { row, add, date, remove } = await openSpecialDays(page);
+
+  for (const number of [1, 2, 3]) {
+    await add.focus();
+    await page.keyboard.press('Enter');
+    await expect(date(number)).toBeFocused();
+    await row(number)
+      .getByLabel('Namn')
+      .fill(`Dag ${String(number)}`);
+  }
+
+  // The middle one, then the last, then the only one.
+  await remove(2).focus();
+  await page.keyboard.press('Enter');
+  await expect(row(2).getByLabel('Namn')).toHaveValue('Dag 3');
+  await expect(remove(2)).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(remove(1)).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(add).toBeFocused();
+});
