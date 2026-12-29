@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
-import Script from 'next/script';
 import type { ReactNode } from 'react';
 import { archivo, sourceSerif4 } from '@/fonts';
 import '@/styles/globals.css';
@@ -60,21 +59,34 @@ export default async function RootLayout({
 
   return (
     <html lang="sv" className={`${archivo.variable} ${sourceSerif4.variable}`}>
-      <body>
-        {nonce === null ? null : (
-          /*
+      {nonce === null ? null : (
+        <head>
+          {/*
            * `react-remove-scroll`, which Radix dialogs use to lock scrolling,
            * injects a `<style>` and reads this global to stamp the nonce on
            * it. Next sets the global itself only under webpack; under
            * Turbopack nothing does, and opening any dialog is a CSP
            * violation. Found by e2e/csp.spec.ts, not by reading.
-           */
-          <Script id="csp-nonce" nonce={nonce} strategy="beforeInteractive">
-            {`self.__webpack_nonce__ = ${JSON.stringify(nonce)};`}
-          </Script>
-        )}
-        {children}
-      </body>
+           *
+           * A plain inline `<script>`, deliberately not `next/script` with
+           * `strategy="beforeInteractive"`: that strategy postponed hydration
+           * until after the `load` event (measured: the first `/` keypress on
+           * `/admin` opened the search 1 time in 6 against 6 in 6 without it),
+           * which broke `customers-vehicles.spec.ts` F6.6.1. The browser runs
+           * this one while parsing `<head>`, before any chunk, and React only
+           * ever renders it on the server — the root layout is a server
+           * component. The nonce is base64, so `JSON.stringify` cannot close
+           * the script.
+           */}
+          <script
+            nonce={nonce}
+            dangerouslySetInnerHTML={{
+              __html: `self.__webpack_nonce__ = ${JSON.stringify(nonce)};`,
+            }}
+          />
+        </head>
+      )}
+      <body>{children}</body>
     </html>
   );
 }

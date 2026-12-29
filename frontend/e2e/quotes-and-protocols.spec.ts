@@ -11,6 +11,9 @@ async function login(page: Page, returnTo = '/admin'): Promise<void> {
   await expect(page).toHaveURL(new RegExp(`${returnTo.replace('/', '\\/')}$`));
 }
 
+/** Where the init script in the quote test collects CSP violations. */
+const CSP_VIOLATIONS = '__cspViolations';
+
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
 function uniqueStandardPlate(prefix: string): string {
@@ -97,6 +100,16 @@ test.describe('quotes and service protocols (F10)', () => {
   test('a quote can be created, sent, previewed, accepted and revised (F10.1, F10.2, F10.5, F10.6)', async ({
     page,
   }) => {
+    await page.addInitScript((key: string) => {
+      const store: string[] = [];
+      Reflect.set(window, key, store);
+      document.addEventListener('securitypolicyviolation', (event) => {
+        // The path says which step of the flow it happened on.
+        store.push(
+          `${event.violatedDirective} ${event.blockedURI} on ${location.pathname}`,
+        );
+      });
+    }, CSP_VIOLATIONS);
     await login(page);
     await createCompletedWorkOrder(page, customerName, plate);
 
@@ -132,6 +145,14 @@ test.describe('quotes and service protocols (F10)', () => {
     await expect(page.locator('iframe')).toHaveAttribute('src', /^blob:/, {
       timeout: 15_000,
     });
+    // H3.1: the page policy allows exactly this frame (`frame-src blob:`).
+    // Checked here because this is the one flow that renders a real preview.
+    expect(
+      await page.evaluate(
+        (key: string) => Reflect.get(window, key) as unknown,
+        CSP_VIOLATIONS,
+      ),
+    ).toEqual([]);
     await expect(page.getByRole('link', { name: 'Ladda ner' })).toHaveAttribute(
       'href',
       /\/api\/documents\/.+\/file/,

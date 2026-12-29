@@ -62,18 +62,16 @@ export function proxy(request: NextRequest) {
  * own guide uses: `/admin/anything.png` is not a file, it is the admin
  * catch-all route, and it would render a page with no policy. Excluding only
  * paths that really are assets leaves no URL that returns HTML unprotected.
- * Prefetches are skipped as the guide recommends; they are not rendered
- * documents.
+ *
+ * Prefetches are **not** skipped, although Next's guide suggests it. The
+ * skip is keyed on request headers the client chooses: measured against a
+ * production build, `GET /` with `Purpose: prefetch` came back as a full HTML
+ * document with no policy at all, and with `next-router-prefetch: 1` Next
+ * stamped whatever `x-nonce` the client sent onto every script. Running the
+ * proxy on them costs one nonce per request; skipping it is a way around the
+ * policy.
  */
 export const config = {
-  matcher: [
-    {
-      // A literal, not a constant: Next reads `config` statically at build.
-      source: '/((?!api(?:/|$)|_next/static|_next/image|images/).*)',
-      missing: [
-        { type: 'header', key: 'next-router-prefetch' },
-        { type: 'header', key: 'purpose', value: 'prefetch' },
-      ],
-    },
-  ],
+  // A literal, not a constant: Next reads `config` statically at build.
+  matcher: ['/((?!api(?:/|$)|_next/static|_next/image|images/).*)'],
 };
