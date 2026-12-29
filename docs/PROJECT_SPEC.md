@@ -36,7 +36,7 @@ cabin filters) are only known by walking to the shelf.
 One system that covers the whole job lifecycle:
 
 ```
-Customer books  →  Staff confirms  →  Vehicle + service history looked up
+Customer books  →  Staff confirms  →  Service history at hand
      →  Work order created  →  Quote sent  →  Work performed
      →  Parts consumed from stock  →  Service protocol (PDF) produced
 ```
@@ -60,6 +60,7 @@ These are listed so that no one adds them by accident:
 | Scraping partner websites for data | Violates their terms and breaks constantly (§7.2) |
 | Customer accounts / logins | Public booking is anonymous by design (§6.2) |
 | Real-time collaboration (websockets) | Two users; polling is sufficient and simpler |
+| Registration-number lookup against an external API | Costs too much for a small workshop. *Withdrawn 2026-12-30 (decision log); vehicle details are entered by hand (§7.1)* |
 
 ---
 
@@ -82,9 +83,9 @@ Three reasons specific to this project:
 
 1. PDF generation and scheduled jobs are long-lived server work. Keeping them
    out of the Next.js request lifecycle avoids fighting the framework.
-2. The vehicle-data API costs money per call. A separate backend gives one
-   single, testable place to enforce caching and rate limits — that boundary is
-   worth real money here.
+2. One single, testable place enforces authorisation, transactions and rate
+   limits, for the public site and the admin panel alike. *(The original second
+   reason, controlling the cost of a vehicle-data API, fell away 2026-12-30.)*
 3. The developer wants the backend experience explicitly.
 
 **Why `shared/` matters more than it looks.**
@@ -403,7 +404,7 @@ entities; obvious `id`, `createdAt`, `updatedAt` fields are implied everywhere.
 ```
 User ──┐
        ├──▶ AuditLog
-Customer ──▶ Vehicle ──▶ VehicleDataSnapshot
+Customer ──▶ Vehicle
    │            │
    │            ├──▶ ServiceRecommendation ──▶ ServiceRule
    │            │
@@ -436,11 +437,11 @@ workshop's customer list is half phone-only.
 **Vehicle** — `registrationNumber` (normalised, unique), `registrationNumberDisplay`,
 `customerId?`, `make`, `model`, `variant?`, `modelYear?`, `vin?`, `engineCode?`,
 `fuelType?`, `firstRegistrationDate?`, `lastInspectionDate?`,
-`nextInspectionDueDate?`, `lastKnownOdometerKm?`, `dataFetchedAt?`.
+`nextInspectionDueDate?`, `lastKnownOdometerKm?`.
 
-`customerId` is **optional**. A registration number is looked up before anyone
-knows whose car it is — on the public start page, for example. Requiring an
-owner would force fake customer records.
+`customerId` is **optional**. A car can be registered before anyone knows whose
+it is, or after its owner has left. Requiring an owner would force fake customer
+records.
 
 **Registration number normalisation** (`shared/regnr.ts`, used everywhere,
 including the unique index):
@@ -622,12 +623,6 @@ exists.
 `ARTICLE_NUMBER` | `FREE_TEXT`), `iconKey?`, `sortOrder`, `isActive`.
 Configured through the admin UI (§7.2).
 
-**VehicleDataCallCounter** — `key` (`staff` | `public`, primary key),
-`windowStartsAt`, `count`. The running count behind §7.1's two daily ceilings:
-a rolling 24-hour window per key, incremented by one atomic upsert. The limits
-themselves stay in `Setting`. *Added 2026-10-01 (decision log, H1.13):* a count
-in process memory let every restart refill a budget denominated in real money.
-
 **Setting** — key/value store for workshop name, address, org number, phone
 numbers, opening hours, special days (§6.9), default hourly rate, quote validity
 days. Typed accessors in
@@ -759,9 +754,9 @@ Cookie auth means CSRF must be handled explicitly.
 
 The workshop is the data controller; this system must not make that harder.
 
-- **Vehicle data is fetched without owner information.** The provider (§7.1) is
-  configured for technical data only. This is both cheaper and a genuine
-  reduction in personal-data scope.
+- **No vehicle data is fetched from outside.** Staff enter it by hand (§7.1), and
+  no registration number is sent to a third party. The one exception is a
+  person following a partner link (§7.2).
 - **Data minimisation:** the public booking form collects name, phone, optional
   email, registration number and a free-text message. Nothing else.
 - **Retention:** a scheduled job anonymises `BookingRequest` rows with status
@@ -802,7 +797,7 @@ Pages, all server-rendered, all copy in Swedish:
 
 | Route | Purpose |
 |---|---|
-| `/` | Start page with the registration-number hero (below) |
+| `/` | Start page with the booking hero (below) |
 | `/tjanster` | Services offered, priced where sensible |
 | `/tjanster/[slug]` | Detail page per service — the SEO surface |
 | `/boka` | Booking request form |
@@ -811,30 +806,14 @@ Pages, all server-rendered, all copy in Swedish:
 | `/kontakt` | Address, map, opening hours, phone and WhatsApp |
 | `/integritetspolicy` | Privacy policy (required by §5.5) |
 
-**The hero is a registration-number lookup, not a stock photo.**
-A visitor types their registration number and immediately sees the make and
-model, when the car was last inspected, when it is next due, and which services
-this workshop suggests for it. Then: *"Boka tid"*, pre-filled.
+**The hero leads to one action: sending a booking request.** The button opens
+the booking form over the page the visitor is on; `/boka` remains for direct
+links.
 
-This is the most characteristic thing the business can show, it answers the
-question the visitor actually has, and it reuses machinery built for the admin
-side. It is also the single most expensive feature to run, so:
-
-- results are cached server-side for 30 days per registration number, and the
-  cache is consulted **before** any spending decision is made — a cached hit is
-  served even when every limit below has been reached
-- rate-limited to 5 lookups per IP per hour
-- the same HMAC-signed form token used by the booking form (§6.2) is required.
-  IP rate limiting alone is not a spending control: a bot rotating addresses
-  defeats it in minutes, and the bill is real money. The token costs a legitimate
-  visitor nothing and stops the trivial attack
-- **two separate daily ceilings**, both from `Setting`: one for public lookups
-  and one for staff. A public ceiling shared with staff means an attacker can
-  stop the workshop from working, which turns a cost problem into an outage
-- above the public ceiling the hero degrades to cache-only and, failing that, to
-  a plain booking form with an honest message
-- the lookup is **not** performed during SSR — it is an explicit user action, so
-  a crawler cannot spend the workshop's API budget
+*Changed 2026-12-30 (decision log).* The hero used to be a registration-number
+lookup against a paid external service. It was withdrawn because of its cost,
+and nothing on the public site looks a vehicle up any longer. The registration
+number is still an ordinary field in the booking form.
 
 SEO baseline: per-page metadata, `LocalBusiness` and `Service` JSON-LD,
 `sitemap.ts`, `robots.ts`, real `<h1>` structure, and an OG image. For a
@@ -1129,45 +1108,24 @@ information only and do not restrict booking.
 
 ## 7. External integrations
 
-### 7.1 Vehicle data
+### 7.1 Vehicle data — withdrawn
 
-**Interface first.** `backend/src/integrations/vehicle-data/` defines:
+*Withdrawn 2026-12-30 (decision log).* The system does not look registration
+numbers up in any external service. A per-call fee is not worth paying in a
+workshop with few customers. The provider interface, its mock, the public and
+staff lookups, their spending limits and their tables have been removed.
 
-```ts
-export interface VehicleDataProvider {
-  readonly name: string;
-  lookup(normalisedRegNr: string): Promise<VehicleDataResult>;
-}
-```
+What applies instead:
 
-Two implementations: `MockVehicleDataProvider` (fixture-driven, used in all
-tests and in local development) and the real HTTP client. Which one is active is
-an env var.
+- A vehicle is created by hand with a registration number, a make and a model.
+  Everything else, inspection dates included, is entered on the vehicle page.
+- The make and model catalogue (§6.2) is reference data in our own database and
+  is unaffected.
+- Audit entries written by earlier lookups (`vehicle_data.fetched`) stay. The log
+  is append-only (§4.2).
 
-This ordering is not academic. It means the whole application can be built,
-tested and demonstrated before a contract is signed, provider pricing can be
-compared without a rewrite, and CI never spends money.
-
-Operational rules, all enforced in the provider wrapper rather than in callers:
-
-- Every result is persisted as a `VehicleDataSnapshot` with `fetchedAt` and the
-  raw payload.
-- Cache TTL: 30 days. Inspection dates change a few times a year at most.
-- A manual "hämta på nytt" button exists for staff and is itself rate-limited.
-- A daily call ceiling from `Setting`; when exceeded, lookups fall back to cache
-  and the UI says so plainly. Calls already spent are counted in the database
-  (`VehicleDataCallCounter`, §4.2), never in process memory, so a restart
-  cannot refill the budget.
-- Circuit breaker: after 5 consecutive failures, stop calling for 10 minutes and
-  serve cache. A provider outage must not take the booking form down.
-- Provider credentials never reach the frontend. The frontend calls
-  `/api/vehicles/lookup`, never the provider.
-
-Candidates to evaluate commercially (technical data only, no owner data):
-Biluppgifter's business API, Car.info, or direct access to Transportstyrelsen's
-vehicle register. Do not hard-code any of their response shapes outside the
-provider implementation — map to the internal `VehicleDataResult` at the
-boundary.
+Bringing an external lookup back is new scope and starts with a decision in the
+log, not with code.
 
 ### 7.2 Partner links
 
@@ -1191,10 +1149,16 @@ Instead: deep links, configured as data.
   "kopiera regnr och öppna" button.
 
 If the workshop later licenses TecDoc, or gets an API from its existing
-wholesaler, it slots in behind the same interface pattern as §7.1. The buttons
+wholesaler, it goes behind an interface of its own in the backend. The buttons
 stay; what happens behind them changes.
 
+*Kept unchanged, and not being extended for now (2026-12-30, decision log).*
+
 ### 7.3 Service recommendation engine
+
+*Postponed 2026-12-30 (decision log).* The engine and its API are built and stay
+in place. The remaining screens (frontend F11.3 and F11.6) are not being built
+now.
 
 A pure function, in `shared/service-rules.ts`, so it is trivially testable:
 
@@ -1477,7 +1441,7 @@ decoration there.
 
 ### 9.4 Layout
 
-Public: single-column, generous, with the registration-number lookup as the one
+Public: single-column, generous, with the hero and its booking action as the one
 bold moment. Everything around it stays quiet.
 
 Admin: persistent left navigation, dense two-column detail pages, a global
@@ -1486,8 +1450,8 @@ search field always focusable with `/`. Optimised for 1280 px desktop and a
 
 ### 9.5 Motion
 
-- Public site: **one** orchestrated moment — the lookup result revealing itself.
-  No fade-up-on-scroll on every section.
+- Public site: at most **one** orchestrated moment, in the hero. No
+  fade-up-on-scroll on every section.
 - Admin: motion only where it explains a state change — a row moving, a panel
   opening, a toast confirming. Never on load, never decorative. A mechanic
   waiting 300 ms for a list to fade in, forty times a day, is a cost.
