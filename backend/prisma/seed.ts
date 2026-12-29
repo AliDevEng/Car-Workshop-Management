@@ -391,12 +391,13 @@ try {
 
   await prisma.setting.upsert({
     where: { key: SETTING_KEYS.workshop },
-    update: { valueJson: SEED_WORKSHOP },
+    // Never overwrite what an administrator has saved (B16.1.4).
+    update: {},
     create: { key: SETTING_KEYS.workshop, valueJson: SEED_WORKSHOP },
   });
   await prisma.setting.upsert({
     where: { key: SETTING_KEYS.openingHours },
-    update: { valueJson: DEFAULT_OPENING_HOURS },
+    update: {},
     create: {
       key: SETTING_KEYS.openingHours,
       valueJson: DEFAULT_OPENING_HOURS,

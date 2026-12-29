@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   emailSchema,
+  isoDateSchema,
   isoDateTimeSchema,
   localTimeSchema,
   nameSchema,
@@ -51,26 +52,40 @@ export const weekdaySchema = z.enum(WEEKDAYS);
  * A closed day carries `null` for both times rather than being absent, so the
  * public page can render "Söndag — stängt" instead of silently omitting a row.
  */
-export const openingHoursDaySchema = z
-  .object({
-    weekday: weekdaySchema,
-    opensAt: localTimeSchema.nullable(),
-    closesAt: localTimeSchema.nullable(),
-  })
-  .refine((day) => (day.opensAt === null) === (day.closesAt === null), {
+const hoursShape = {
+  opensAt: localTimeSchema.nullable(),
+  closesAt: localTimeSchema.nullable(),
+};
+
+type Hours = {
+  readonly opensAt: string | null;
+  readonly closesAt: string | null;
+};
+
+const bothOrNeither = {
+  check: (hours: Hours) =>
+    (hours.opensAt === null) === (hours.closesAt === null),
+  params: {
     message: 'Ange både öppnings- och stängningstid, eller ingen av dem.',
     path: ['closesAt'],
-  })
-  .refine(
-    (day) =>
-      day.opensAt === null ||
-      day.closesAt === null ||
-      day.opensAt < day.closesAt,
-    {
-      message: 'Stängningstiden måste vara efter öppningstiden.',
-      path: ['closesAt'],
-    },
-  );
+  },
+};
+
+const closesAfterOpening = {
+  check: (hours: Hours) =>
+    hours.opensAt === null ||
+    hours.closesAt === null ||
+    hours.opensAt < hours.closesAt,
+  params: {
+    message: 'Stängningstiden måste vara efter öppningstiden.',
+    path: ['closesAt'],
+  },
+};
+
+export const openingHoursDaySchema = z
+  .object({ weekday: weekdaySchema, ...hoursShape })
+  .refine(bothOrNeither.check, bothOrNeither.params)
+  .refine(closesAfterOpening.check, closesAfterOpening.params);
 export type OpeningHoursDay = z.infer<typeof openingHoursDaySchema>;
 
 /** Exactly seven entries, one per weekday, so a day cannot go missing. */
@@ -84,6 +99,35 @@ export const DEFAULT_OPENING_HOURS: OpeningHours = openingHoursSchema.parse(
     closesAt: '20:00',
   })),
 );
+
+/**
+ * A single date with other hours than usual (§6.9): closed when both times are
+ * `null`, otherwise open for exactly those hours. `date` is a Swedish calendar
+ * date, never an instant.
+ */
+export const specialDaySchema = z
+  .object({ date: isoDateSchema, name: nameSchema, ...hoursShape })
+  .refine(bothOrNeither.check, bothOrNeither.params)
+  .refine(closesAfterOpening.check, closesAfterOpening.params);
+export type SpecialDay = z.infer<typeof specialDaySchema>;
+
+export const specialDaysSchema = z
+  .array(specialDaySchema)
+  .max(100, { message: 'Högst 100 specialdagar kan sparas.' })
+  .refine((days) => new Set(days.map((day) => day.date)).size === days.length, {
+    message: 'Samma datum finns redan i listan.',
+  });
+export type SpecialDays = z.infer<typeof specialDaysSchema>;
+
+/** The days still worth telling a visitor about, soonest first. */
+export function upcomingSpecialDays(
+  days: SpecialDays,
+  today: string,
+): SpecialDays {
+  return days
+    .filter((day) => day.date >= today)
+    .toSorted((first, second) => first.date.localeCompare(second.date));
+}
 
 /**
  * The workshop's own details. Used on the public site, in PDF headers and in
@@ -117,6 +161,23 @@ export const workshopDetailsSchema = z.object({
 export type WorkshopDetails = z.infer<typeof workshopDetailsSchema>;
 
 /**
+ * What a fresh install serves until an administrator saves the real details,
+ * and what the website falls back on if the API has never answered it.
+ */
+export const DEFAULT_WORKSHOP_DETAILS: WorkshopDetails =
+  workshopDetailsSchema.parse({
+    name: 'M&R AUTOMOTIVE',
+    // A placeholder until the business's own number is saved in the admin panel.
+    orgNumber: '556000-0000',
+    address: 'Gustavslundsvägen 10',
+    postalCode: '241 39',
+    city: 'Eslöv',
+    phone: '+46 765 79 54 90',
+    secondaryPhone: '+46 737 01 84 04',
+    email: 'info@mrautomotive.se',
+  });
+
+/**
  * `GET /api/public/workshop` (B3.5.2). Only fields that are deliberately
  * public: the daily lookup ceilings, the default hourly rate and anything else
  * operational stay behind authentication.
@@ -124,6 +185,7 @@ export type WorkshopDetails = z.infer<typeof workshopDetailsSchema>;
 export const publicWorkshopInfoSchema = z.object({
   workshop: workshopDetailsSchema,
   openingHours: openingHoursSchema,
+  specialDays: specialDaysSchema,
 });
 export type PublicWorkshopInfo = z.infer<typeof publicWorkshopInfoSchema>;
 
@@ -152,6 +214,7 @@ export type WorkshopOperationalSettings = z.infer<
 export const settingsResponseSchema = z.object({
   workshop: workshopDetailsSchema,
   openingHours: openingHoursSchema,
+  specialDays: specialDaysSchema,
   operational: workshopOperationalSettingsSchema,
   /**
    * The optimistic-lock token, one per group (§6.5's `version`, expressed with
@@ -171,6 +234,7 @@ export const settingsResponseSchema = z.object({
   updatedAt: z.object({
     workshop: isoDateTimeSchema.nullable(),
     openingHours: isoDateTimeSchema.nullable(),
+    specialDays: isoDateTimeSchema.nullable(),
     operational: isoDateTimeSchema.nullable(),
   }),
 });
@@ -180,6 +244,7 @@ export const updateSettingsInputSchema = z
   .object({
     workshop: workshopDetailsSchema,
     openingHours: openingHoursSchema,
+    specialDays: specialDaysSchema,
     operational: workshopOperationalSettingsSchema,
     /**
      * The `updatedAt` the caller last read, echoed back per group it is
@@ -196,6 +261,7 @@ export const updateSettingsInputSchema = z
       .object({
         workshop: isoDateTimeSchema.nullable(),
         openingHours: isoDateTimeSchema.nullable(),
+        specialDays: isoDateTimeSchema.nullable(),
         operational: isoDateTimeSchema.nullable(),
       })
       .partial(),

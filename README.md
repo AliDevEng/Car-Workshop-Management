@@ -124,17 +124,16 @@ short public overview.
 
 As of **2026-12-29**:
 
-- Backend: **99/104 milestones**, with **13/17 iterations done**. Open:
-  [B16](backend/IMPLEMENTATION_PLAN.md#b16) (company details and special days),
-  which is ordinary code; a contracted vehicle-data provider (B10); branch protection
+- Backend: **101/104 milestones**, with **14/17 iterations done**. Open: a
+  contracted vehicle-data provider (B10); branch protection
   on GitHub (B0); and a production VPS (B13).
 - Frontend: **71/101 milestones**, with **9/15 iterations done**. Staff
   accounts (F11.2) and the arbetskvitto UI (F14) are built. The twelve F13
   admin-redesign milestones are still open: its visual system, navigation shell
   and dashboard are built, and every milestone retains tasks that are not.
 - **Company details and special days cannot yet be edited in the admin panel.** The API exists;
-  the screen is [F11.1](frontend/IMPLEMENTATION_PLAN.md#f11-1) with
-  [B16](backend/IMPLEMENTATION_PLAN.md#b16). Until both are done, a fresh
+  the screen is [F11.1](frontend/IMPLEMENTATION_PLAN.md#f11-1). Until it is
+  done, a fresh
   install shows the built-in defaults, including a placeholder organisation
   number.
 - Hardening pass **H3** (2026-12-29) added the page Content-Security-Policy,

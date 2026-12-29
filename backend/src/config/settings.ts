@@ -2,12 +2,15 @@ import { z } from 'zod';
 import {
   ConflictError,
   DEFAULT_OPENING_HOURS,
+  DEFAULT_WORKSHOP_DETAILS,
   openingHoursSchema,
+  specialDaysSchema,
   workshopDetailsSchema,
   workshopOperationalSettingsSchema,
   type OpeningHours,
   type PublicWorkshopInfo,
   type SettingsResponse,
+  type SpecialDays,
   type UpdateSettingsInput,
   type WorkshopDetails,
   type WorkshopOperationalSettings,
@@ -35,6 +38,7 @@ import type { Database } from '../lib/prisma.js';
 export const SETTING_KEYS = {
   workshop: 'workshop',
   openingHours: 'opening-hours',
+  specialDays: 'special-days',
   operational: 'operational',
 } as const;
 
@@ -44,21 +48,6 @@ export type SettingKey = (typeof SETTING_KEYS)[keyof typeof SETTING_KEYS];
  * Defaults are parsed through their own schema at load time, so a typo here is
  * a failed import rather than a surprise at the first request.
  */
-export const DEFAULT_WORKSHOP_DETAILS: WorkshopDetails =
-  workshopDetailsSchema.parse({
-    name: 'M&R AUTOMOTIVE',
-    // TODO: 556000-0000 is a placeholder (same value as the frontend's
-    // fallbackWorkshopInfo). Replace with the business's real organisation
-    // number before launch.
-    orgNumber: '556000-0000',
-    address: 'Gustavslundsvägen 10',
-    postalCode: '241 39',
-    city: 'Eslöv',
-    phone: '+46 765 79 54 90',
-    secondaryPhone: '+46 737 01 84 04',
-    email: 'info@mrautomotive.se',
-  });
-
 export const DEFAULT_OPERATIONAL_SETTINGS: WorkshopOperationalSettings =
   workshopOperationalSettingsSchema.parse({
     defaultHourlyRateOre: 65_000,
@@ -105,6 +94,12 @@ export function getOpeningHours(
   );
 }
 
+export function getSpecialDays(
+  db: Database | Prisma.TransactionClient,
+): Promise<SpecialDays> {
+  return readGroup(db, SETTING_KEYS.specialDays, specialDaysSchema, []);
+}
+
 export function getOperationalSettings(
   db: Database | Prisma.TransactionClient,
 ): Promise<WorkshopOperationalSettings> {
@@ -120,11 +115,12 @@ export function getOperationalSettings(
 export async function getPublicWorkshopInfo(
   db: Database,
 ): Promise<PublicWorkshopInfo> {
-  const [workshop, openingHours] = await Promise.all([
+  const [workshop, openingHours, specialDays] = await Promise.all([
     getWorkshopDetails(db),
     getOpeningHours(db),
+    getSpecialDays(db),
   ]);
-  return { workshop, openingHours };
+  return { workshop, openingHours, specialDays };
 }
 
 /**
@@ -142,9 +138,10 @@ export async function getSettings(
 ): Promise<SettingsResponse> {
   const workshop = await getWorkshopDetails(db);
   const openingHours = await getOpeningHours(db);
+  const specialDays = await getSpecialDays(db);
   const operational = await getOperationalSettings(db);
   const updatedAt = await readGroupTimestamps(db);
-  return { workshop, openingHours, operational, updatedAt };
+  return { workshop, openingHours, specialDays, operational, updatedAt };
 }
 
 /** The optimistic-lock token per group. `null` where no row exists yet. */
@@ -162,6 +159,7 @@ async function readGroupTimestamps(
   return {
     workshop: read(SETTING_KEYS.workshop),
     openingHours: read(SETTING_KEYS.openingHours),
+    specialDays: read(SETTING_KEYS.specialDays),
     operational: read(SETTING_KEYS.operational),
   };
 }
@@ -200,6 +198,18 @@ export async function updateSettings(
         {
           expectedUpdatedAt: expected.openingHours,
           label: 'Öppettiderna',
+        },
+      );
+    }
+    if (input.specialDays !== undefined) {
+      await writeGroup(
+        tx,
+        SETTING_KEYS.specialDays,
+        actorId,
+        input.specialDays,
+        {
+          expectedUpdatedAt: expected.specialDays,
+          label: 'Specialdagarna',
         },
       );
     }
