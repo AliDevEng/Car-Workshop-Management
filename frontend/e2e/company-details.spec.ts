@@ -1,10 +1,17 @@
-import { expect, test, type Page } from '@playwright/test';
-import { settingsResponseSchema, type SettingsResponse } from 'shared';
-import { createMechanic, csrfHeaders } from './accounts';
+import {
+  test as base,
+  expect,
+  type APIRequestContext,
+  type Page,
+} from '@playwright/test';
+import {
+  CSRF_COOKIE_NAME,
+  CSRF_TOKEN_HEADER,
+  settingsResponseSchema,
+  type SettingsResponse,
+} from 'shared';
+import { createMechanic } from './accounts';
 import { ADMIN_EMAIL, ADMIN_PASSWORD } from './credentials';
-
-// Every test here reads or writes the same settings row.
-test.describe.configure({ mode: 'serial' });
 
 /**
  * F11.1 — company details and special days: saved once in the admin panel,
@@ -23,92 +30,131 @@ async function login(
   await expect(page).toHaveURL(/\/admin\/installningar/);
 }
 
-async function readSettings(page: Page): Promise<SettingsResponse> {
-  const response = await page.request.get('/api/settings');
+async function readSettings(api: APIRequestContext): Promise<SettingsResponse> {
+  const response = await api.get('/api/settings');
+  expect(response.status()).toBe(200);
   return settingsResponseSchema.parse(await response.json());
 }
 
-async function restore(page: Page, original: SettingsResponse): Promise<void> {
-  const response = await page.request.patch('/api/settings', {
-    headers: await csrfHeaders(page),
-    data: {
-      workshop: original.workshop,
-      openingHours: original.openingHours,
-      specialDays: original.specialDays,
-    },
-  });
-  expect(response.ok()).toBe(true);
+async function csrf(api: APIRequestContext): Promise<Record<string, string>> {
+  const { cookies } = await api.storageState();
+  const token = cookies.find((cookie) => cookie.name === CSRF_COOKIE_NAME);
+  return { [CSRF_TOKEN_HEADER]: token?.value ?? '' };
 }
+
+async function writeSettings(
+  api: APIRequestContext,
+  { workshop, openingHours, specialDays }: SettingsResponse,
+): Promise<void> {
+  const response = await api.patch('/api/settings', {
+    headers: await csrf(api),
+    data: { workshop, openingHours, specialDays },
+  });
+  expect(response.status()).toBe(200);
+}
+
+/**
+ * `original` is the settings before the test, put back after it. A fixture with
+ * its own session and time limit, so that they are put back also when the test
+ * fails or runs out of time, and when the API asks for a minute's pause (429).
+ */
+const test = base.extend<{ original: SettingsResponse }>({
+  original: [
+    async ({ playwright, baseURL }, use) => {
+      const api = await playwright.request.newContext({
+        ...(baseURL === undefined ? {} : { baseURL }),
+        ignoreHTTPSErrors: true,
+      });
+      await api.get('/api/auth/csrf');
+      const login = await api.post('/api/auth/login', {
+        headers: await csrf(api),
+        data: ADMIN,
+      });
+      expect(login.status()).toBe(200);
+      const original = await readSettings(api);
+
+      await use(original);
+
+      await expect(async () => {
+        await writeSettings(api, original);
+        const { workshop, openingHours, specialDays } = await readSettings(api);
+        expect({ workshop, openingHours, specialDays }).toEqual({
+          workshop: original.workshop,
+          openingHours: original.openingHours,
+          specialDays: original.specialDays,
+        });
+      }).toPass({ intervals: [500, 2_000, 10_000], timeout: 90_000 });
+      await api.dispose();
+    },
+    { timeout: 120_000 },
+  ],
+});
 
 test('saved company details and special days reach the website', async ({
   page,
+  original,
 }) => {
   await login(page, ADMIN);
-  const original = await readSettings(page);
-  // A prefix, so tests running beside this one still find the name.
   const name = `E2E ${original.workshop.name}`;
 
-  try {
-    const form = page.getByRole('region', { name: 'Företagsuppgifter' });
-    await form.getByLabel('Företagsnamn').fill(name);
-    await form.getByLabel('Telefon', { exact: true }).fill('070-111 22 33');
-    await form.getByLabel('Gatuadress').fill('Provgatan 42');
+  const form = page.getByRole('region', { name: 'Företagsuppgifter' });
+  await form.getByLabel('Företagsnamn').fill(name);
+  await form.getByLabel('Telefon', { exact: true }).fill('070-111 22 33');
+  await form.getByLabel('Gatuadress').fill('Provgatan 42');
 
-    const monday = form.getByRole('group', { name: 'Måndag' });
-    const closed = monday.getByRole('checkbox');
-    await closed.setChecked(true);
-    await closed.setChecked(false);
+  const monday = form.getByRole('group', { name: 'Måndag' });
+  const closed = monday.getByRole('checkbox');
+  await closed.setChecked(true);
+  await closed.setChecked(false);
 
-    await form.getByRole('button', { name: 'Lägg till specialdag' }).click();
-    const day = form.getByRole('group', { name: 'Specialdag 1' });
-    await day.getByRole('button', { name: 'Datum' }).click();
-    await page.getByRole('button', { name: 'Nästa månad' }).click();
-    await page
-      .getByRole('gridcell', { name: /\b15\b/ })
-      .first()
-      .click();
-    await day.getByLabel('Namn').fill('E2E inventering');
-    await day.getByRole('checkbox').setChecked(false);
+  await form.getByRole('button', { name: 'Lägg till specialdag' }).click();
+  const day = form.getByRole('group', { name: 'Specialdag 1' });
+  await day.getByRole('button', { name: 'Datum' }).click();
+  await page.getByRole('button', { name: 'Nästa månad' }).click();
+  await page
+    .getByRole('gridcell', { name: /\b15\b/ })
+    .first()
+    .click();
+  await day.getByLabel('Namn').fill('E2E inventering');
+  await day.getByRole('checkbox').setChecked(false);
 
-    await form.getByRole('button', { name: 'Spara ändringar' }).click();
-    await expect(
-      page.getByText('Företagsuppgifterna har sparats.'),
-    ).toBeVisible();
+  await form.getByRole('button', { name: 'Spara ändringar' }).click();
+  await expect(
+    page.getByText('Företagsuppgifterna har sparats.'),
+  ).toBeVisible();
 
-    await page.goto('/kontakt');
-    const main = page.getByRole('main');
-    await expect(main.getByText('070-111 22 33').first()).toBeVisible();
-    await expect(main.getByText('Provgatan 42')).toBeVisible();
-    await expect(main.getByText('E2E inventering')).toBeVisible();
-    await expect(main.getByText('10:00–13:00').first()).toBeVisible();
-    const footer = page.getByRole('contentinfo');
-    await expect(footer).toContainText(name);
-    await expect(footer).toContainText('E2E inventering');
-    const jsonLd = await page
-      .locator('script[type="application/ld+json"]')
-      .first()
-      .textContent();
-    expect(jsonLd).toContain(name);
-    expect(jsonLd).toContain('specialOpeningHoursSpecification');
-    expect(jsonLd).toContain('validFrom');
-    await expect(page).toHaveTitle(new RegExp(name));
+  await page.goto('/kontakt');
+  const main = page.getByRole('main');
+  await expect(main.getByText('070-111 22 33').first()).toBeVisible();
+  await expect(main.getByText('Provgatan 42')).toBeVisible();
+  await expect(main.getByText('E2E inventering')).toBeVisible();
+  await expect(main.getByText('10:00–13:00').first()).toBeVisible();
+  const footer = page.getByRole('contentinfo');
+  await expect(footer).toContainText(name);
+  await expect(footer).toContainText('E2E inventering');
+  const jsonLd = await page
+    .locator('script[type="application/ld+json"]')
+    .first()
+    .textContent();
+  expect(jsonLd).toContain(name);
+  expect(jsonLd).toContain('specialOpeningHoursSpecification');
+  expect(jsonLd).toContain('validFrom');
+  await expect(page).toHaveTitle(new RegExp(name));
 
-    // Removed again in the panel, it disappears from the website.
-    await page.goto('/admin/installningar');
-    await page.getByRole('button', { name: 'Ta bort specialdag 1' }).click();
-    await page.getByRole('button', { name: 'Spara ändringar' }).click();
-    await expect(
-      page.getByText('Företagsuppgifterna har sparats.'),
-    ).toBeVisible();
-    await page.goto('/kontakt');
-    await expect(page.getByText('E2E inventering')).toHaveCount(0);
-  } finally {
-    await restore(page, original);
-  }
+  // Removed again in the panel, it disappears from the website.
+  await page.goto('/admin/installningar');
+  await page.getByRole('button', { name: 'Ta bort specialdag 1' }).click();
+  await page.getByRole('button', { name: 'Spara ändringar' }).click();
+  await expect(
+    page.getByText('Företagsuppgifterna har sparats.'),
+  ).toBeVisible();
+  await page.goto('/kontakt');
+  await expect(page.getByText('E2E inventering')).toHaveCount(0);
 });
 
 test('the form refuses bad input, warns and never overwrites', async ({
   page,
+  original,
 }) => {
   await login(page, ADMIN);
   const form = page.getByRole('region', { name: 'Företagsuppgifter' });
@@ -133,13 +179,12 @@ test('the form refuses bad input, warns and never overwrites', async ({
 
   // Someone else saves the same group while this form is open. Unchanged
   // values are enough to move its version.
-  const current = await readSettings(page);
-  await restore(page, current);
+  await writeSettings(page.request, original);
   await email.fill('krock@mrautomotive.se');
   await save.click();
   await expect(form.getByRole('alert')).toContainText('någon annan');
   await form.getByRole('button', { name: 'Ladda om' }).click();
-  await expect(email).toHaveValue(current.workshop.email);
+  await expect(email).toHaveValue(original.workshop.email);
   await expect(save).toBeDisabled();
 });
 

@@ -11,6 +11,17 @@ const PORT = Number(process.env['E2E_PORT'] ?? 3000);
 const externalBaseURL = process.env['E2E_BASE_URL'];
 const baseURL = externalBaseURL ?? `http://localhost:${PORT}`;
 
+/**
+ * The specs that change the company's own details, or read the exact values.
+ * There is one set of them for the whole database, so these take turns in a
+ * single worker, also under `--repeat-each`.
+ */
+const COMPANY_DETAILS_SPECS = [
+  '**/company-details.spec.ts',
+  '**/workshop-identity.spec.ts',
+];
+const chrome = { ...devices['Desktop Chrome'], channel: 'chrome' };
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
@@ -32,9 +43,12 @@ export default defineConfig({
    * suite nobody runs. CI, which can reach the CDN, may drop the channel.
    */
   projects: [
+    { name: 'chromium', testIgnore: COMPANY_DETAILS_SPECS, use: chrome },
     {
-      name: 'chromium',
-      use: { ...devices['Desktop Chrome'], channel: 'chrome' },
+      name: 'company-details',
+      testMatch: COMPANY_DETAILS_SPECS,
+      workers: 1,
+      use: chrome,
     },
   ],
   webServer: {
