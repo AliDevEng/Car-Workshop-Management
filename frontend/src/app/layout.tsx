@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
+import Script from 'next/script';
 import type { ReactNode } from 'react';
 import { archivo, sourceSerif4 } from '@/fonts';
 import '@/styles/globals.css';
@@ -38,10 +40,41 @@ export const metadata: Metadata = {
   twitter: { card: 'summary_large_image' },
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  /*
+   * Opts every route into dynamic rendering (H3.1). The page CSP carries a
+   * per-request nonce that `proxy.ts` generates and Next stamps onto its own
+   * scripts while rendering; a page prerendered at build time has no request,
+   * so no nonce, and a strict policy would block all of its scripts. This is
+   * the cost PROJECT_SPEC.md §5.4 accepts for a nonce-based policy: pages are
+   * rendered per request instead of served from the build.
+   *
+   * Reading the request headers is what makes the route dynamic — the same
+   * effect as `connection()`, with the nonce as a use for the value.
+   */
+  const nonce = (await headers()).get('x-nonce');
+
   return (
     <html lang="sv" className={`${archivo.variable} ${sourceSerif4.variable}`}>
-      <body>{children}</body>
+      <body>
+        {nonce === null ? null : (
+          /*
+           * `react-remove-scroll`, which Radix dialogs use to lock scrolling,
+           * injects a `<style>` and reads this global to stamp the nonce on
+           * it. Next sets the global itself only under webpack; under
+           * Turbopack nothing does, and opening any dialog is a CSP
+           * violation. Found by e2e/csp.spec.ts, not by reading.
+           */
+          <Script id="csp-nonce" nonce={nonce} strategy="beforeInteractive">
+            {`self.__webpack_nonce__ = ${JSON.stringify(nonce)};`}
+          </Script>
+        )}
+        {children}
+      </body>
     </html>
   );
 }

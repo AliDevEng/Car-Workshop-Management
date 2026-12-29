@@ -1,7 +1,15 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const PORT = 3000;
-const baseURL = `http://localhost:${PORT}`;
+// `E2E_PORT` points the suite at a server that is already running — chiefly a
+// production build behind the same-origin proxy, which is the only place the
+// page Content-Security-Policy (e2e/csp.spec.ts) can be verified honestly.
+const PORT = Number(process.env['E2E_PORT'] ?? 3000);
+// `E2E_BASE_URL` points at a full production stack behind Caddy, which serves
+// its own internal CA over HTTPS when no real domain is set. It wins over
+// `E2E_PORT`, and is what lets the suite exercise the hardened containers
+// (infra/docker-compose.yml) rather than a dev server.
+const externalBaseURL = process.env['E2E_BASE_URL'];
+const baseURL = externalBaseURL ?? `http://localhost:${PORT}`;
 
 export default defineConfig({
   testDir: './e2e',
@@ -11,6 +19,7 @@ export default defineConfig({
   reporter: 'html',
   use: {
     baseURL,
+    ignoreHTTPSErrors: externalBaseURL !== undefined,
     trace: 'on-first-retry',
   },
   /*
@@ -31,6 +40,7 @@ export default defineConfig({
   webServer: {
     command: 'pnpm dev',
     url: baseURL,
+    ignoreHTTPSErrors: externalBaseURL !== undefined,
     reuseExistingServer: !process.env['CI'],
     timeout: 120_000,
   },

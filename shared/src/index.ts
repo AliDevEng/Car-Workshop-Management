@@ -1,3 +1,5 @@
+// Must stay first: it configures Zod before any schema below is constructed.
+import './zod-runtime.js';
 export * from './errors.js';
 export * from './money.js';
 export * from './quantity.js';

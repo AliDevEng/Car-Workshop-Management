@@ -3593,9 +3593,23 @@ changes. Its completion does not close the public, privacy or production checks.
 - [ ] **F12.1.5** Focus visible on every interactive element against both
       backgrounds
 - [ ] **F12.1.6** `prefers-reduced-motion` honoured everywhere
-- [ ] **F12.1.7** Verify the page Content-Security-Policy on Next-served HTML,
+- [x] **F12.1.7** Verify the page Content-Security-Policy on Next-served HTML,
       including the nonce handling specified in §5.4. Fastify headers alone do
       not cover these pages.
+      **Built and verified 2026-12-29**, ahead of the rest of F12.1 at the
+      human's request (backend plan, Hardening pass H3). `proxy.ts` sets the
+      policy with a per-request nonce; `lib/security/csp.ts` builds it; the root
+      layout renders every route per request. `e2e/csp.spec.ts` drives a
+      **production build** and asserts the browser's own
+      `securitypolicyviolation` events: none on any public route, the login
+      page, the booking overlay or seven signed-in admin routes, and an
+      un-nonced injected `<script>` and `onerror` handler do not run. The
+      suite found four real problems no reading would have: Zod's `eval`
+      probe, Sonner's un-nonced `<style>`, `react-remove-scroll` needing
+      `__webpack_nonce__` under Turbopack, and unknown `/tjanster/<slug>`
+      becoming a soft `200`. Run it with `E2E_PORT=<port>` against
+      `next start` behind a same-origin proxy, or `E2E_BASE_URL=https://…`
+      against the Compose stack.
 
 <a id="f12-2"></a>
 
