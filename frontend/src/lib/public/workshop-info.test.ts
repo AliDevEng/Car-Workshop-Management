@@ -1,4 +1,11 @@
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import {
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -92,5 +99,32 @@ describe('workshop details are always available (§6.9)', () => {
       ),
     ).resolves.toEqual(saved);
     expect(warn).toHaveBeenCalled();
+  });
+
+  it('leaves no temporary file behind when the rename fails', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    // A folder where the file should go: the write succeeds, the rename cannot.
+    await mkdir(path.join(file, 'in-the-way'), { recursive: true });
+
+    await expect(
+      resolveWorkshopInfo(() => Promise.resolve(saved), file),
+    ).resolves.toEqual(saved);
+
+    expect(warn).toHaveBeenCalled();
+    expect(await readdir(path.dirname(file))).toEqual([path.basename(file)]);
+  });
+
+  it('leaves only the copy after many simultaneous page loads', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    await Promise.all(
+      Array.from({ length: 30 }, () =>
+        resolveWorkshopInfo(() => Promise.resolve(saved), file),
+      ),
+    );
+
+    expect(warn).not.toHaveBeenCalled();
+    expect(await readdir(path.dirname(file))).toEqual([path.basename(file)]);
+    expect(JSON.parse(await readFile(file, 'utf8'))).toEqual(saved);
   });
 });
