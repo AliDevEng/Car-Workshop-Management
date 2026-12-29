@@ -80,7 +80,7 @@ unconstrained at the API; a phone-in booking route is real but new scope,
 recorded as backlog). It changes no milestone count — nothing in it was in
 anyone's checklist, which is exactly why none of it had been found.
 **H1.13 was fixed on 2026-10-01:** the daily ceiling is now counted in the
-database. H1.12, the page CSP, remains with F12.1.7.
+database. **H1.12, the page CSP, was fixed on 2026-12-29** (H3.1).
 
 **[Hardening pass H2](#hardening-pass-h2-2026-09-28) — 7/7 findings fixed,
 2026-09-28.** The same method as H1, repeated against the current stack. Its
@@ -89,6 +89,15 @@ minimum quantity and OE numbers (H2.1); the others were `500`s and envelope
 gaps on input H1 had not reached, header edits on locked work orders, quotes
 that could be sent already expired, and a `Promise.all` race in the nightly
 stock job. No milestone count changes.
+
+**[Hardening pass H3](#hardening-pass-h3-2026-12-29) — 3/3 measures done,
+2026-12-29.** Defence in depth rather than defect hunting: the page
+Content-Security-Policy with a per-request nonce (closing H1.12 and
+F12.1.7), read-only capability-less containers, and a least-privilege,
+SHA-pinned CI with Dependabot and a weekly audit. Each was verified by
+running it — a production build in a real browser, and the real Compose stack
+through Caddy — and each found something reading had not. No milestone count
+changes.
 
 **Development backlog review — 2026-10-01.** Every unticked box in this file
 was checked against the code. Excluding repository settings and the
@@ -108,7 +117,8 @@ provider and the spend ceiling it depends on:
 No milestone count changes: B10.5 stays open until all four of its tasks pass.
 After this review, every remaining unticked backend box needs something other
 than code: a provider contract (B10.5), a GitHub repository owner (B0.9.3), a
-production VPS (B13.6), or a frontend step (H1.12, owned by F12.1.7).
+production VPS (B13.6). *(H1.12, then the one frontend step, was closed by
+H3.1 on 2026-12-29.)*
 
 Verification, 2026-10-01, Node 22.21.1, PostgreSQL 16 in Docker, Windows 11:
 `pnpm check` is clean. That covers typecheck, `eslint --max-warnings 0` and
@@ -4662,13 +4672,15 @@ regression tests rather than descriptions.
 
 ### Confirmed, and deliberately not changed
 
-- [ ] **H1.12 — No Content-Security-Policy on Next-served HTML.**
+- [x] **H1.12 — No Content-Security-Policy on Next-served HTML.**
       `plugins/security.ts` correctly sets `contentSecurityPolicy: false`
       because §5.4 puts the page CSP in `next.config.ts` `headers()` — which
       has none. The system therefore has no CSP at all, which is §5.4's own
       "common and completely ineffective mistake", half-executed. **Owned by
       F12.1.7, still unticked**, so it is reported rather than built here:
       jumping a planned step is what CLAUDE.md asks not to do.
+      **Fixed 2026-12-29** as [H3.1](#hardening-pass-h3-2026-12-29), taken
+      ahead of its place in F12 with the human's explicit agreement.
 - [x] **H1.13 — The vehicle-data daily ceiling is in-process memory.** A
       restart or a redeploy refills a budget denominated in real money (§6.1,
       §7.1). Harmless today — `VEHICLE_DATA_PROVIDER` is `mock`, and mock calls
@@ -4839,6 +4851,118 @@ threshold — it had slipped with the untested `isWorkOrderLocked`, which now
 has a hand-written table test.
 
 ---
+
+<a id="hardening-pass-h3-2026-12-29"></a>
+
+## Hardening pass H3 (2026-12-29)
+
+**Not a planned iteration.** Three defence-in-depth measures chosen with the
+human on 2026-12-29 after a review of what protects the running stack beyond
+the application code. Nothing here changes behaviour a user can see, the
+database schema or a dependency. Branch: `security/csp-container-hardening-supply-chain`.
+It changes no milestone count; H3.1 is the same work as **H1.12** and
+**F12.1.7**, taken ahead of its place in the frontend plan at the human's
+explicit request.
+
+### The plan
+
+- [x] **H3.1 — Page Content-Security-Policy with a per-request nonce
+      (closes H1.12, F12.1.7).** The policy is built by one pure function
+      (`frontend/src/lib/security/csp.ts`), applied to every document request
+      by `frontend/src/proxy.ts`, and the root layout opts every route into
+      dynamic rendering, because a statically prerendered page has no request
+      to take a nonce from and its scripts would be blocked. Tests: the
+      builder's directives, nonce uniqueness, and a browser journey that
+      collects `securitypolicyviolation` events across the public and admin
+      surfaces against a **production build**, since the development policy is
+      deliberately looser.
+- [x] **H3.2 — Container hardening in `infra/docker-compose.yml`.** Read-only
+      root filesystems with `tmpfs` for the paths that must be writable,
+      `cap_drop: [ALL]`, and `no-new-privileges` on backend, frontend and
+      Caddy (Caddy keeps only the capability it needs to bind 80/443).
+      Verified by bringing the stack up and exercising a PDF write, a page
+      render and a TLS request — not by reading the file.
+- [x] **H3.3 — Supply chain in CI.** A least-privilege `permissions:` block,
+      actions pinned to commit SHAs, `.github/dependabot.yml` for npm, GitHub
+      Actions and Docker, and a weekly scheduled `pnpm audit` so an advisory
+      against unchanged code is still seen.
+
+### What running it found
+
+Each measure was verified against the real thing, and each verification
+overturned an assumption.
+
+- **H3.1.** *Reading the Next.js guide would have shipped a broken site.* Four
+  separate violations appeared only in a production browser: Zod 4 probes
+  `Function("")` when each object schema is built (a blocked `eval` it
+  swallows, but the browser reports it), so `shared/src/zod-runtime.ts` sets
+  `jitless` in browsers, first, because Zod reads it at construction;
+  Sonner injects an un-nonced `<style>` appended *before* its text, so both
+  that text and the empty string are allowed by hash; `react-remove-scroll`
+  (Radix dialogs) reads `__webpack_nonce__`, which Next sets only under
+  webpack; and — the one that mattered for users — making the root layout
+  dynamic turned every unknown `/tjanster/<slug>` from a real `404` into a
+  streamed `200`, because `dynamicParams = false` no longer rejects before
+  `loading.tsx` flushes. The existing `public-site` e2e spec caught it;
+  `proxy.ts` now answers `404` itself. A first attacker simulation also proved
+  nothing — a script created through the automation protocol inherits trust
+  under `strict-dynamic` — so the test rewrites the served HTML instead.
+- **H3.2.** Caddy, started with no `DOMAIN`, tried to write its internal CA into
+  the container's trust store and logged an `error` on every start. That store
+  is used by nothing; `skip_install_trust` removes the attempt. Postgres was
+  deliberately left out.
+- **H3.3.** The pins are the latest **v4** releases, because a workflow cannot
+  be run locally; Dependabot proposes the v7/v7/v6 majors as separate pull
+  requests that CI then tests.
+
+### Verification, 2026-12-29
+
+Windows 11, Docker 29.10.1,
+PostgreSQL 19 in Docker, Chrome stable via Playwright.
+
+- `pnpm check` is clean: typecheck, `eslint --max-warnings 0`, **1 546 tests**
+  (363 shared, 267 frontend, 916 backend plus 2 opt-in skips) and type
+  coverage **99.60 %** (floor 99.5). The new unit tests cover the policy
+  builder, the Sonner hash, the proxy matcher, the unknown-service 404 and the
+  Zod browser switch.
+- `e2e/csp.spec.ts`, 15 tests, **against a production build** behind a
+  same-origin proxy standing in for Caddy, and again against the **hardened
+  Compose stack** over HTTPS: all pass.
+- Hardened stack: `ReadonlyRootfs=true`, `CapDrop=[ALL]`,
+  `no-new-privileges` on backend, frontend and Caddy; a write under `/repo`
+  fails with `Read-only file system`; image optimisation still writes its
+  cache; `CapEff` is `0` (Caddy `0x400`, which is
+  `NET_BIND_SERVICE`); storage, `/tmp` and the Next cache are writable; and a
+  quote was created, sent (a PDF written to the volume) and previewed through
+  Caddy in a browser.
+- Not verified here and said so: the GitHub workflows (`ci.yml`, `audit.yml`,
+  `dependabot.yml`) cannot run locally and have not run on GitHub — the first
+  push is their test. The SHAs were resolved with `git ls-remote`, and
+  `pnpm/action-setup` v4.4.0 is an annotated tag, so its **commit** SHA
+  (`fc06bc12…`) is used, not the tag object's.
+- Also verified in development mode (`pnpm dev`): all 15 pass under the looser
+  development policy.
+- The wider browser suite, run serially against the production build, ends
+  96 passed / 6 failed / 6 not run. Compared with the **same specs on a
+  baseline build without these changes**: `admin-auth` (403), `staff-accounts`,
+  the protocol test, and the two specs that submit a public booking
+  (`bookings-calendar`, `work-orders`) fail there too, and none involves
+  anything H3 touched. `customers-vehicles` (F6.6.1) is a race between
+  pressing `/` and hydration: a same-build A/B through an identical route, with
+  and without the CSP header, gave 15/15 and 15/15 twice, so the policy does
+  not change it — but it is timing-sensitive and **was not shown to be stable on
+  baseline**, which was run once. It is worth waiting for hydration in that spec.
+- Pre-existing and untouched: `admin-auth.spec.ts` "forbidden admin actions"
+  signs in as `mekaniker@mrautomotive.se`, an account the seed stopped creating
+  when it moved to `.env`; and the protocol test needs a checklist template
+  named "E2E Liten service" that exists only in a long-lived dev database.
+
+### Recorded, not built
+
+- The login limiter lives in process memory (§5.1). A restart clears it, and
+  five wrong passwords lock a known email for 15 minutes. Moving it to the
+  database changes the schema and is a decision for the human; it was offered
+  and not chosen on 2026-12-29.
 
 ## Backend conventions
 

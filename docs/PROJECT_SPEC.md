@@ -714,7 +714,16 @@ Cookie auth means CSRF must be handled explicitly.
   documents, and those are served by Next.js — so the page CSP is configured in
   `next.config.ts` `headers()`, with a nonce for Next's inline bootstrap script.
   Setting a strict CSP in Fastify and assuming the site is covered is a common
-  and completely ineffective mistake here.
+  and completely ineffective mistake here. *Built 2026-12-29 (decision log).*
+  The policy is one pure function (`frontend/src/lib/security/csp.ts`) applied
+  by `frontend/src/proxy.ts`. Production allows no `'unsafe-inline'` and no
+  `'unsafe-eval'` for scripts, `frame-ancestors 'none'`, `object-src 'none'`
+  and `connect-src 'self'`. **A nonce means no page is prerendered:** the root
+  layout reads the request headers so every route renders per request, and a
+  new route must not opt back into static rendering. Third-party code that
+  injects a `<style>` without a nonce is allowed by SHA-256 hash, never by
+  `'unsafe-inline'`, and a test fails when the text changes. The policy is
+  verified against a **production build** (`e2e/csp.spec.ts`), not `pnpm dev`.
 - Global rate limit (`@fastify/rate-limit`) plus tighter per-route limits on
   public endpoints.
 - Request body size capped at 1 MB (no uploads in v1).
@@ -724,6 +733,20 @@ Cookie auth means CSRF must be handled explicitly.
   process refuses to start** if anything is missing or malformed, rather than
   failing at 02:00 on the first PDF.
 - Dependencies pinned via lockfile; `pnpm audit` in CI.
+  *Extended 2026-12-29 (decision log).* The audit also runs weekly on a
+  schedule (`.github/workflows/audit.yml`), because an advisory against
+  unchanged code is published on days nobody pushes. Dependabot
+  (`.github/dependabot.yml`) opens update pull requests for npm, GitHub
+  Actions, Docker and Compose; nothing auto-merges. CI runs with
+  `permissions: contents: read`, and every action is pinned to a commit SHA
+  with its release in a comment — a tag is a pointer its owner can move.
+- **Container hardening.** *Added 2026-12-29 (decision log).* The backend,
+  frontend and Caddy containers run with a read-only root filesystem, every
+  Linux capability dropped (Caddy keeps `NET_BIND_SERVICE` only) and
+  `no-new-privileges`, in `infra/docker-compose.yml`. A new runtime write path
+  must be named there as a `tmpfs` or a volume; writing anywhere else fails
+  with `Read-only file system`, by design. Postgres is excluded: its image
+  starts as root to fix data-directory ownership and publishes no port.
 
 ### 5.5 GDPR
 

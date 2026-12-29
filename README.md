@@ -43,6 +43,9 @@ protocols, recommendations, audit trails and operational reporting.
 
 - Role-based access for administrators and mechanics.
 - First-party sessions, CSRF protection and rate limits.
+- A strict page Content-Security-Policy with a per-request nonce, read-only
+  capability-less containers, and a pinned, least-privilege CI with weekly
+  dependency audits.
 - Optimistic locking where two staff members could overwrite each other.
 - Idempotent stock deduction and database-enforced booking exclusions.
 - Audit logs, GDPR export/anonymisation and scheduled retention jobs.
@@ -254,6 +257,8 @@ they need no move. Remove `verkstad-postgres-dev` and
 | `pnpm test` | Run unit and integration tests |
 | `pnpm test:e2e` | Run the Playwright browser suite |
 | `pnpm check` | Run type-checking, linting, tests and type coverage |
+| `E2E_PORT=3200 pnpm --filter frontend test:e2e` | Run the browser suite against an already-running production build (needed for `e2e/csp.spec.ts`; `pnpm dev` has a looser policy) |
+| `E2E_BASE_URL=https://localhost pnpm --filter frontend test:e2e` | Run it against the full Compose stack behind Caddy |
 | `pnpm db:migrate` | Create and apply a Prisma migration |
 | `pnpm db:studio` | Open Prisma Studio |
 
