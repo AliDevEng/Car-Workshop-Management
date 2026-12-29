@@ -25,6 +25,29 @@
 
 name: mr-automotive
 
+# Runtime hardening for the three services that face the network (H3.2,
+# PROJECT_SPEC.md §5.4). It limits what an attacker can do *after* getting code
+# running inside a container, which is the case every other layer assumes away:
+#
+# - `read_only`: the image's filesystem cannot be written, so a compromised
+#   process cannot plant a script or patch application code that survives the
+#   next request. Each service names the few paths that must stay writable.
+# - `cap_drop: ALL`: no Linux capabilities. The two Node services run as the
+#   unprivileged `mrauto` user on ports above 1024 and need none; Caddy adds
+#   back the single one it needs to bind 80 and 443.
+# - `no-new-privileges`: a setuid binary cannot raise privileges from inside.
+#
+# Postgres is left out on purpose: the official image starts as root, fixes
+# ownership of its data directory and drops to `postgres`, which needs
+# capabilities this block removes. It is also the one service with no published
+# port and no exposure beyond the Compose network.
+x-hardened: &hardened
+  read_only: true
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+
 services:
   postgres:
     image: postgres:19
@@ -98,11 +121,16 @@ services:
         max-file: '5'
 
   backend:
+    <<: *hardened
     build:
       context: .
       dockerfile: backend/Dockerfile
       target: runtime
     restart: unless-stopped
+    # The only writable paths: the PDF volume below, and a scratch directory.
+    # Pino logs to stdout and nothing else is written at runtime.
+    tmpfs:
+      - /tmp:size=64m,mode=1777
     env_file:
       - .env
     environment:
@@ -144,10 +172,17 @@ services:
         max-file: '5'
 
   frontend:
+    <<: *hardened
     build:
       context: .
       dockerfile: frontend/Dockerfile
     restart: unless-stopped
+    # Next writes its image-optimisation and fetch cache under `.next/cache`.
+    # In memory and owned by `mrauto` (uid/gid 1001, frontend/Dockerfile): the
+    # cache is rebuildable, so losing it on restart costs nothing.
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+      - /repo/frontend/.next/cache:size=128m,uid=1001,gid=1001,mode=0700
     environment:
       # The one frontend-only variable (PROJECT_SPEC.md §2.3): server
       # components call the backend directly over the Compose network, never
@@ -164,8 +199,16 @@ services:
         max-file: '5'
 
   caddy:
+    <<: *hardened
     image: caddy:2
     restart: unless-stopped
+    # Caddy runs as root in its image and binds 80/443, so it keeps exactly
+    # that one capability. Certificates and config persist in the two named
+    # volumes below, which are the only paths it writes besides /tmp.
+    cap_add:
+      - NET_BIND_SERVICE
+    tmpfs:
+      - /tmp:size=32m,mode=1777
     ports:
       - '80:80'
       - '443:443'

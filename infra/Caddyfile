@@ -13,6 +13,18 @@
 # human rather than guessed at — no domain is registered yet). Caddy issues
 # and renews a real Let's Encrypt certificate automatically the moment DOMAIN
 # is a real, publicly resolvable name; nothing else here changes (B12.2.2).
+# Global options (H3.2). `skip_install_trust` stops Caddy writing its internal
+# CA into the container's own system trust store. That store is not used by
+# anything here — browsers on the visitor's machine decide whether to trust the
+# certificate — and the write needs a writable filesystem and capabilities the
+# hardened container (infra/docker-compose.yml) deliberately lacks, so it
+# failed with an `error` line on every start. It only ever applied when DOMAIN
+# is unset and Caddy issues from its own CA; a real domain uses Let's Encrypt
+# and never reaches it.
+{
+	skip_install_trust
+}
+
 {$DOMAIN:localhost} {
 	encode zstd gzip
 
