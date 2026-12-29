@@ -13,6 +13,7 @@
 # human rather than guessed at — no domain is registered yet). Caddy issues
 # and renews a real Let's Encrypt certificate automatically the moment DOMAIN
 # is a real, publicly resolvable name; nothing else here changes (B12.2.2).
+#
 # Global options (H3.2). `skip_install_trust` stops Caddy writing its internal
 # CA into the container's own system trust store. That store is not used by
 # anything here — browsers on the visitor's machine decide whether to trust the
@@ -29,10 +30,10 @@
 	encode zstd gzip
 
 	# Security headers (B12.2.3). Content-Security-Policy is deliberately
-	# absent: it is the Next-served HTML's own header, owned by F12.1.7
-	# (root README, Hardening pass H1, H1.12) and set in `next.config.ts`,
-	# not here — a CSP added at the proxy without the frontend's own script/
-	# style sources named would either do nothing or break the admin panel.
+	# absent: it is the Next-served HTML's own header, with a per-request
+	# nonce, set by `frontend/src/proxy.ts` (H3.1, PROJECT_SPEC.md §5.4) —
+	# not here. A static CSP at this proxy could not carry the nonce, and a
+	# second policy would only ever narrow the first and break the site.
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options "nosniff"

@@ -711,8 +711,9 @@ Cookie auth means CSRF must be handled explicitly.
 
 - `@fastify/helmet` for security headers on **API responses only**. The
   Content-Security-Policy that actually protects users is the one on HTML
-  documents, and those are served by Next.js — so the page CSP is configured in
-  `next.config.ts` `headers()`, with a nonce for Next's inline bootstrap script.
+  documents, and those are served by Next.js — so the page CSP is set by the
+  frontend's request proxy, with a per-request nonce for Next's own scripts
+  (not `next.config.ts` `headers()`, which cannot carry a per-request value).
   Setting a strict CSP in Fastify and assuming the site is covered is a common
   and completely ineffective mistake here. *Built 2026-12-29 (decision log).*
   The policy is one pure function (`frontend/src/lib/security/csp.ts`) applied
@@ -722,8 +723,13 @@ Cookie auth means CSRF must be handled explicitly.
   layout reads the request headers so every route renders per request, and a
   new route must not opt back into static rendering. Third-party code that
   injects a `<style>` without a nonce is allowed by SHA-256 hash, never by
-  `'unsafe-inline'`, and a test fails when the text changes. The policy is
-  verified against a **production build** (`e2e/csp.spec.ts`), not `pnpm dev`.
+  `'unsafe-inline'`, and a test fails when the text changes; a component that
+  *accepts* a nonce (Radix `Select.Viewport`) is given it with
+  `readPageNonce()`. The proxy runs for prefetch requests too: skipping them
+  keys the policy on headers the client chooses. The policy is verified
+  against a **production build** (`e2e/csp.spec.ts`), not `pnpm dev`, and a
+  check must *open* what it covers — a closed select or dialog renders no
+  `<style>`.
 - Global rate limit (`@fastify/rate-limit`) plus tighter per-route limits on
   public endpoints.
 - Request body size capped at 1 MB (no uploads in v1).

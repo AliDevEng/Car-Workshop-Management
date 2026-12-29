@@ -3610,6 +3610,13 @@ changes. Its completion does not close the public, privacy or production checks.
       becoming a soft `200`. Run it with `E2E_PORT=<port>` against
       `next start` behind a same-origin proxy, or `E2E_BASE_URL=https://…`
       against the Compose stack.
+      **Pre-push review, same day** (backend plan, Hardening pass H3,
+      "Review"): three more found by running — the prefetch exclusion let a
+      client-chosen header bypass the policy, `next/script`
+      `beforeInteractive` delayed hydration and broke F6.6.1, and every
+      Radix `Select` was a violation until its viewport got the nonce. The
+      spec now has 24 tests, including client-side navigation and injected
+      `javascript:`, `<base>`, frame, object, style and form markup.
 
 <a id="f12-2"></a>
 

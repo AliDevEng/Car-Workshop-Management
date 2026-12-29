@@ -4957,6 +4957,57 @@ PostgreSQL 19 in Docker, Chrome stable via Playwright.
   when it moved to `.env`; and the protocol test needs a checklist template
   named "E2E Liten service" that exists only in a long-lived dev database.
 
+### Review, 2026-12-29
+
+A second pass, before the branch was pushed, ran each claim above against a
+production build behind a same-origin proxy and an A/B against a build of
+`94f81f5`. Three defects were found **by running**, and fixed on the branch;
+two statements above turned out to be wrong.
+
+- **F6.6.1 was a regression from H3.1, not an old race.** Same machine, same
+  database: baseline 3/3, H3 0/3. The nonce was published through
+  `next/script` with `strategy="beforeInteractive"`, which postponed hydration
+  until after `load`; the `/` shortcut on `/admin` opened the search on the
+  first keypress 1 time in 6, against 6 in 6 without that script. The earlier
+  A/B removed only the header and kept the script, so it could not see this.
+  The layout now renders a plain nonce-bearing `<script>` in `<head>`: 6 in 6,
+  and F6.6.1 passes unchanged.
+- **The prefetch exclusion was a way around the policy.** The matcher skipped
+  requests carrying `next-router-prefetch` or `Purpose: prefetch`, as Next's
+  guide suggests. Both are client-chosen headers: `GET /` with
+  `Purpose: prefetch` returned a full HTML document with **no** policy, and with
+  `next-router-prefetch: 1` Next stamped a client-supplied `x-nonce` onto all 20
+  of its scripts. The exclusion is gone; `proxy.test.ts` and `csp.spec.ts`
+  assert all three headers.
+- **Every Radix `Select` was a CSP violation.** `Select.Viewport` renders its
+  own `<style>` (scrollbar hiding) and takes a `nonce` prop that was never
+  passed, so it was blocked whenever a select opened — line type, status, and
+  so on. The 15 browser tests only ever `goto`'d pages, so no select opened.
+  Found by recording violations through the quote flow; `components/ui/select.tsx`
+  now passes `readPageNonce()` (`lib/security/nonce.ts`).
+- **Corrected: pages were already rendered per request before H3.** The
+  baseline build's `prerender-manifest.json` lists only `/_global-error`,
+  `/_not-found`, `/robots.txt` and `/sitemap.xml`, and baseline already sends
+  `Cache-Control: private, no-cache, no-store` on `/`. Reading `headers()` in
+  the root layout makes it explicit, but it is not a new performance cost.
+- **Corrected: the soft 404 predates H3.** Baseline answers
+  `/tjanster/finns-inte` with `200`. The proxy's rewrite fixes an existing
+  defect rather than one H3 introduced, and the rewrite was confirmed to carry
+  the nonce (`x-middleware-request-x-nonce`). A side effect, not changed: the
+  service-specific `tjanster/[slug]/not-found.tsx` is unreachable, before and
+  after, and the generic 404 is what both builds show.
+
+Tests added: unit tests for `proxy()` itself (redirect, nonce on request and
+response, a client-sent nonce or policy discarded, the three prefetch headers,
+the 404 rewrite) and for `readPageNonce`; and in `csp.spec.ts`, injected
+`javascript:` URLs, `<base>`, external frames, objects, stylesheets and style
+elements, an off-site form post, an allowed `data:` image, client-side
+navigation through the public menu and the admin rail with back and forward,
+a Sonner toast checked as actually styled, a dialog, a sheet and an open
+select. `quotes-and-protocols.spec.ts` now also asserts no violation once the
+PDF preview has framed its `blob:`. `csp.spec.ts` (24 tests) passes against the
+production build and in `pnpm dev`.
+
 ### Recorded, not built
 
 - The login limiter lives in process memory (§5.1). A restart clears it, and
