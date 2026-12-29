@@ -276,3 +276,90 @@ test('a change of only a space is nothing to save', async ({ page }) => {
   await page.getByRole('link', { name: 'Kunder' }).first().click();
   await expect(page).toHaveURL(/\/admin\/kunder$/);
 });
+
+test('an empty address and a missing date are explained in Swedish', async ({
+  page,
+}) => {
+  await login(page, ADMIN);
+  const form = page.getByRole('region', { name: 'Företagsuppgifter' });
+  await expect(form.getByLabel('Gatuadress')).not.toBeEmpty();
+  await form.getByLabel('Gatuadress').fill('');
+  await form.getByLabel('Ort').fill('');
+  await form.getByLabel('Telefon', { exact: true }).fill('');
+  await form.getByRole('button', { name: 'Lägg till specialdag' }).click();
+  await form.getByRole('button', { name: 'Spara ändringar' }).click();
+
+  for (const message of [
+    'Gatuadressen får inte vara tom.',
+    'Orten får inte vara tom.',
+    'Telefonnumret får inte vara tomt.',
+    'Ange ett datum.',
+    'Namnet får inte vara tomt.',
+  ]) {
+    await expect(form.getByText(message, { exact: true })).toBeVisible();
+  }
+  await expect(form.getByText(/Too small|Invalid|expected/)).toHaveCount(0);
+});
+
+/** The parts of the special-days list, once the form has loaded. */
+async function openSpecialDays(page: Page) {
+  await login(page, ADMIN);
+  const form = page.getByRole('region', { name: 'Företagsuppgifter' });
+  await expect(form.getByLabel('Gatuadress')).not.toBeEmpty();
+  const row = (number: number) =>
+    form.getByRole('group', { name: `Specialdag ${String(number)}` });
+  await expect(row(1)).toHaveCount(0);
+  return {
+    form,
+    row,
+    add: form.getByRole('button', { name: 'Lägg till specialdag' }),
+    date: (number: number) =>
+      row(number).getByRole('button', { name: 'Datum' }),
+    remove: (number: number) =>
+      form.getByRole('button', {
+        name: `Ta bort specialdag ${String(number)}`,
+      }),
+  };
+}
+
+test('a double date is marked on its row until it is corrected', async ({
+  page,
+}) => {
+  const { form, row, add, date, remove } = await openSpecialDays(page);
+  const message = form.getByText('Samma datum finns redan i listan.');
+  const save = form.getByRole('button', { name: 'Spara ändringar' });
+  const pick = async (number: number, day: RegExp) => {
+    // The calendar opens on the month of the date already chosen.
+    const isNew = (await date(number).innerText()).includes('Välj datum');
+    await date(number).click();
+    if (isNew) {
+      await page.getByRole('button', { name: 'Nästa månad' }).click();
+    }
+    await page.getByRole('gridcell', { name: day }).first().click();
+  };
+  for (const number of [1, 2, 3]) {
+    await add.click();
+    await pick(number, number === 3 ? /\b17\b/ : /\b15\b/);
+    await row(number)
+      .getByLabel('Namn')
+      .fill(`Dag ${String(number)}`);
+  }
+
+  await save.click();
+  await expect(
+    row(2).getByText('Samma datum finns redan i listan.'),
+  ).toBeVisible();
+  await expect(message).toHaveCount(1);
+  await pick(2, /\b16\b/);
+  await expect(message).toHaveCount(0);
+
+  // Correcting or removing the *other* day clears it as well.
+  await pick(2, /\b15\b/);
+  await expect(message).toHaveCount(1);
+  await pick(1, /\b16\b/);
+  await expect(message).toHaveCount(0);
+  await pick(1, /\b15\b/);
+  await expect(message).toHaveCount(1);
+  await remove(1).click();
+  await expect(message).toHaveCount(0);
+});

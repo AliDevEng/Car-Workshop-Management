@@ -38,9 +38,9 @@ describe('special days (§6.9)', () => {
       { ...closed, name: 'Julafton igen' },
     ]);
 
-    expect(result.error?.issues[0]?.message).toBe(
-      'Samma datum finns redan i listan.',
-    );
+    expect(result.error?.issues).toMatchObject([
+      { message: 'Samma datum finns redan i listan.', path: [1, 'date'] },
+    ]);
   });
 
   it('lists today and later in date order, leaving out past days', () => {

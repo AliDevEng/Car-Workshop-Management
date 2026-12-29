@@ -116,8 +116,19 @@ export type SpecialDay = z.infer<typeof specialDaySchema>;
 export const specialDaysSchema = z
   .array(specialDaySchema)
   .max(100, { message: 'Högst 100 specialdagar kan sparas.' })
-  .refine((days) => new Set(days.map((day) => day.date)).size === days.length, {
-    message: 'Samma datum finns redan i listan.',
+  .superRefine((days, context) => {
+    const seen = new Set<string>();
+    for (const [index, { date }] of days.entries()) {
+      // On the repeated day, so the form can point at the row.
+      if (seen.has(date)) {
+        context.addIssue({
+          code: 'custom',
+          message: 'Samma datum finns redan i listan.',
+          path: [index, 'date'],
+        });
+      }
+      seen.add(date);
+    }
   });
 export type SpecialDays = z.infer<typeof specialDaysSchema>;
 

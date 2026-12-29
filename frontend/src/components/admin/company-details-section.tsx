@@ -169,9 +169,30 @@ function CompanyDetailsForm({
   useUnsavedWarning(isDirty);
 
   const today = stockholmDate(new Date());
+  const { isSubmitted } = form.formState;
   const listError =
     form.formState.errors.specialDays?.root?.message ??
     form.formState.errors.specialDays?.message;
+
+  /**
+   * Two days can share a date, so correcting or removing one of them has to
+   * check the others again. As in the rest of the form that starts with the
+   * first save, and a new row without a date is not an error until the next.
+   */
+  function recheckDates(): void {
+    if (!isSubmitted) {
+      return;
+    }
+    const names = form.getValues('specialDays').flatMap((day, index) => {
+      const name = `specialDays.${index}.date` as const;
+      return day.date !== '' || form.getFieldState(name).error !== undefined
+        ? [name]
+        : [];
+    });
+    if (names.length > 0) {
+      void form.trigger(names);
+    }
+  }
 
   function load(next: SettingsResponse): void {
     setBaseline(next);
@@ -301,6 +322,7 @@ function CompanyDetailsForm({
                     value={field.value === '' ? null : field.value}
                     onChange={(date) => {
                       field.onChange(date ?? '');
+                      recheckDates();
                     }}
                   />
                   {field.value !== '' && field.value < today ? (
@@ -335,6 +357,7 @@ function CompanyDetailsForm({
               aria-label={`Ta bort specialdag ${index + 1}`}
               onClick={() => {
                 specialDays.remove(index);
+                recheckDates();
               }}
             >
               <Trash2Icon aria-hidden="true" />
