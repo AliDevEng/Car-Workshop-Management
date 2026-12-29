@@ -40,9 +40,10 @@ particular, part of Iteration 11 (B10) is delivered during Phase 3.
 
 **Overall: 101/104 milestones complete; 14/17 iterations Done.**
 
-**2026-12-29 — B16 (company details) added at the user's request: 0/2
-milestones.** The backend half of
-[F11.1](../frontend/IMPLEMENTATION_PLAN.md#f11-1).
+**2026-12-29 — B16 (company details) added at the user's request, and
+completed: 2/2 milestones.** The backend half of
+[F11.1](../frontend/IMPLEMENTATION_PLAN.md#f11-1). A review the same day led to
+[fixes](#b16-review).
 
 **2026-12-21 — B15 (arbetskvitto) added and completed: 6/6 milestones.** A new,
 owner-requested `WORK_RECEIPT` document type — the combined, priced handover
@@ -4567,6 +4568,21 @@ read publicly. No database migration is needed: `Setting` is key/value.
 **Verification:** 2026-12-29. `pnpm check` clean — 921 backend tests passed, 2
 skipped by design, type coverage 99.60 %. `tests/company-details.test.ts` covers
 propagation to all three PDFs, the untouched earlier document and special days.
+
+<a id="b16-review"></a>
+
+**Review fixes (2026-12-29).** The frontend half is under
+[F11.1](../frontend/IMPLEMENTATION_PLAN.md#f11-1-review).
+
+- [x] **B16.R1** An empty or too long field and a missing or impossible date are
+      answered in Swedish, naming the field (`shared/schemas/primitives.ts`).
+- [x] **B16.R2** An entered telephone number needs at least six digits
+      (`phoneInputSchema`). Reading keeps the older, wider `phoneSchema`, so a
+      number saved before the rule still loads.
+- [x] **B16.R3** A repeated special day is reported on its own row,
+      `specialDays.<n>.date`.
+- [x] **B16.R4** A route test proves that visitors behind the proxy have a rate
+      limit each, also when the frontend server makes the call.
 
 ---
 

@@ -2949,10 +2949,42 @@ consumers F11.1.7 lists all read `getWorkshopInfo`; the browser test asserts the
 footer, `/kontakt`, the title and the JSON-LD.
 
 **Found while verifying, not caused by this and not fixed:**
-`admin-auth.spec.ts` expects a mechanic account that no seed creates, the F10.3
-protocol test times out, and `customers-vehicles` F6.6.1 and
-`booking-by-phone` fail intermittently (`/` pressed right after load opens the
-search only some of the time in `pnpm dev`, with and without this change).
+`customers-vehicles` F6.6.1 and `booking-by-phone` fail intermittently (`/`
+pressed right after load opens the search only some of the time in `pnpm dev`,
+with and without this change).
+
+<a id="f11-1-review"></a>
+
+**Review fixes (2026-12-29).** The `shared` and backend half is under
+[B16](../backend/IMPLEMENTATION_PLAN.md#b16-review).
+
+- [x] **F11.1.R1** An API that accepts a call and never answers no longer holds
+      every page open: after 2.5 seconds, reading the body included, the saved
+      copy is used, else the defaults.
+- [x] **F11.1.R2** Server-rendered calls pass on the visitor's address, so one
+      visitor cannot use up the API's rate limit for everybody. Safe only while
+      Caddy is the one public entrance: it replaces whatever
+      `X-Forwarded-For` the visitor sent. Publishing the backend or frontend
+      port, or putting a CDN in front, means revisiting this.
+- [x] **F11.1.R3** The search and the browser's back and forward buttons ask
+      before dropping unsaved edits. Opening a link in a new tab does not. The
+      listener is added in `instrumentation-client.ts`, because the router's own
+      runs first otherwise and the form is gone.
+- [x] **F11.1.R4** Changing only a space resets the form instead of leaving a
+      save button that does nothing.
+- [x] **F11.1.R5** A repeated special day is marked on its row and cleared as
+      soon as either date is corrected.
+- [x] **F11.1.R6** Adding and removing special days keeps the keyboard focus in
+      the list.
+- [x] **F11.1.R7** A failed write of the saved copy leaves no `.tmp` file, and
+      writes take turns.
+- [x] **F11.1.R8** The login page shows its form when the session cannot be
+      checked, and a sign-in attempt says that the server cannot be reached.
+- [x] **F11.1.R9** `/favicon.ico` exists, cut from the logotype.
+- [x] **F11.1.R10** The specs that change or read the exact company details run
+      in a Playwright project with one worker, and the originals are put back
+      with retries. `admin-auth` creates its mechanic, and the F10.3 test
+      follows the standard checklist.
 
 <a id="f11-2"></a>
 
@@ -3059,7 +3091,7 @@ a quote is valid.
 
 | Field                       | Record                                                 |
 | --------------------------- | ------------------------------------------------------ |
-| Current milestone / blocker | 1/7: F11.2 done. F11.1 is next and depends on B16      |
+| Current milestone / blocker | 2/7: F11.1 and F11.2 done. F11.3 is next              |
 | Verification evidence       | Pending — add commands/results, commit or report links |
 | Completed on                | —                                                      |
 
