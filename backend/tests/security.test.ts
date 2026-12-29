@@ -46,6 +46,39 @@ describe('the global rate limit', () => {
   });
 });
 
+describe('the global rate limit behind the proxy', () => {
+  it('counts each visitor on their own, also when Next makes the call', async () => {
+    // Every server-rendered page calls from the frontend container's one
+    // address, with the visitor's in X-Forwarded-For. Counting the caller
+    // instead would let one busy visitor lock everybody out.
+    const harness = await createTestApp({
+      database: 'none',
+      env: { TRUST_PROXY: 'true' },
+    });
+    const visit = (visitor: string) =>
+      supertest(harness.app.server)
+        .get('/api/health')
+        .set('x-forwarded-for', visitor);
+
+    try {
+      let last = await visit('203.0.113.7');
+      for (
+        let attempt = 0;
+        attempt < 400 && last.status !== 429;
+        attempt += 1
+      ) {
+        last = await visit('203.0.113.7');
+      }
+
+      expect(last.status).toBe(429);
+      expect((await visit('203.0.113.8')).status).toBe(200);
+      expect((await visit('203.0.113.7')).status).toBe(429);
+    } finally {
+      await harness.close();
+    }
+  });
+});
+
 describe('security headers', () => {
   let harness: TestApp;
 
