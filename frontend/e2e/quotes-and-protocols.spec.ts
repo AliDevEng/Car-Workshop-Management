@@ -11,6 +11,18 @@ async function login(page: Page, returnTo = '/admin'): Promise<void> {
   await expect(page).toHaveURL(new RegExp(`${returnTo.replace('/', '\\/')}$`));
 }
 
+/** `Standardkontroll`, the checklist every protocol uses. */
+const REMARK = 'Bromsar, bromsbelägg och bromsskivor';
+const CHECKLIST = [
+  'Felkoder (diagnos)',
+  REMARK,
+  'Vätskor — motorolja, kylarvätska, spolarvätska',
+  'Däck, mönsterdjup och lufttryck',
+  'Batteri och laddning',
+  'Belysning, blinkers och torkarblad',
+  'Chassi, styrning, stötdämpare och avgassystem',
+];
+
 /** Where the init script in the quote test collects CSP violations. */
 const CSP_VIOLATIONS = '__cspViolations';
 
@@ -137,7 +149,7 @@ test.describe('quotes and service protocols (F10)', () => {
     await expect(page.getByText('Offerten är skickad.')).toBeVisible();
     await expect(page.getByText('Skickad', { exact: true })).toBeVisible();
     await expect(
-      page.getByRole('heading', { name: /^OF-2026-/ }),
+      page.getByRole('heading', { name: /^OF-\d{4}-/ }),
     ).toBeVisible();
 
     // F10.5.1 — the inline PDF preview loads (a real fetched blob, not a
@@ -184,7 +196,7 @@ test.describe('quotes and service protocols (F10)', () => {
     // Back on the work order, both versions are listed (F10.2.1).
     await page.goto(page.url().replace(/\/offerter\/.+$/, ''));
     await expect(page.getByText(/Utkast v2/)).toBeVisible();
-    await expect(page.getByText(/^OF-2026-/)).toBeVisible();
+    await expect(page.getByText(/^OF-\d{4}-/)).toBeVisible();
   });
 
   test('a service protocol requires every checklist item answered, then finalises and can be corrected (F10.3, F10.4, F10.6)', async ({
@@ -198,28 +210,27 @@ test.describe('quotes and service protocols (F10)', () => {
     await page.getByRole('link', { name: 'Skapa serviceprotokoll' }).click();
     await expect(page).toHaveURL(/\/protokoll\/ny$/);
 
-    // No template chosen yet: submitting is refused silently (no checklist
-    // to be incomplete) rather than navigating anywhere.
+    // The standard checklist is there from the start; nothing is chosen.
+    for (const label of CHECKLIST) {
+      await expect(page.getByRole('group', { name: label })).toBeVisible();
+    }
+
     await page.getByRole('button', { name: 'Skapa protokoll' }).click();
+    await expect(
+      page.getByText(`${String(CHECKLIST.length)} punkter saknar svar.`),
+    ).toBeVisible();
+    await expect(page.getByText('Obesvarad')).toHaveCount(CHECKLIST.length);
     await expect(page).toHaveURL(/\/protokoll\/ny$/);
 
-    await page.getByLabel('Checklistmall').click();
-    await page.getByRole('option', { name: /E2E Liten service/ }).click();
-    await expect(page.getByText('Oljeniva')).toBeVisible();
-    await expect(page.getByText('Bromsar')).toBeVisible();
-
-    await page.getByRole('button', { name: 'Skapa protokoll' }).click();
-    await expect(page.getByText('2 punkter saknar svar.')).toBeVisible();
-    await expect(page.getByText('Obesvarad')).toHaveCount(2);
-
-    await page
-      .getByRole('group', { name: 'Oljeniva' })
-      .getByRole('button', { name: 'Utan anmärkning' })
-      .click();
-    await page
-      .getByRole('group', { name: 'Bromsar' })
-      .getByRole('button', { name: 'Anmärkning', exact: true })
-      .click();
+    for (const label of CHECKLIST) {
+      await page
+        .getByRole('group', { name: label })
+        .getByRole('button', {
+          name: label === REMARK ? 'Anmärkning' : 'Utan anmärkning',
+          exact: true,
+        })
+        .click();
+    }
     await expect(page.getByText('Obesvarad')).toHaveCount(0);
 
     await page.locator('#protocol-odometer').fill('1234,5');
@@ -242,7 +253,7 @@ test.describe('quotes and service protocols (F10)', () => {
       page.getByText('Serviceprotokollet är finaliserat.'),
     ).toBeVisible();
     await expect(
-      page.getByRole('heading', { name: /^SP-2026-/ }),
+      page.getByRole('heading', { name: /^SP-\d{4}-/ }),
     ).toBeVisible();
     await expect(
       page.getByText('Finaliserad', { exact: true }).first(),
@@ -260,8 +271,9 @@ test.describe('quotes and service protocols (F10)', () => {
     await page.getByRole('link', { name: 'Skapa korrigering' }).click();
     await expect(page).toHaveURL(/\/protokoll\/ny\?korrigera=.+/);
     // Pre-filled from the original (§6.7's correction, not a blank form).
-    await expect(page.getByText('Oljeniva')).toBeVisible();
-    await expect(page.getByText('Bromsar')).toBeVisible();
+    for (const label of CHECKLIST) {
+      await expect(page.getByRole('group', { name: label })).toBeVisible();
+    }
     await expect(page.getByText('Obesvarad')).toHaveCount(0);
   });
 });

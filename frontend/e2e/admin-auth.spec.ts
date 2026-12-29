@@ -1,8 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
+import { createMechanic } from './accounts';
 import { ADMIN_EMAIL, ADMIN_PASSWORD } from './credentials';
-
-const MECHANIC_EMAIL = 'mekaniker@mrautomotive.se';
-const MECHANIC_PASSWORD = 'utveckling-mekaniker-2026';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -75,10 +73,10 @@ test('global search opens from the keyboard and navigates to vehicles', async ({
 test('forbidden admin actions return a clear Swedish 403 envelope', async ({
   page,
 }) => {
-  await login(page, '/admin', {
-    email: MECHANIC_EMAIL,
-    password: MECHANIC_PASSWORD,
-  });
+  await login(page);
+  const mechanic = await createMechanic(page);
+  await page.context().clearCookies();
+  await login(page, '/admin', mechanic);
 
   const response = await page.evaluate(async () => {
     const result = await fetch('/api/users', { credentials: 'include' });
