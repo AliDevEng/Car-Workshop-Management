@@ -1,14 +1,16 @@
 import type { ReactNode } from 'react';
+import { stockholmDate } from 'shared';
 import { SiteFooter } from '@/components/public/site-footer';
 import { SiteHeader } from '@/components/public/site-header';
 import { NavigationProgress } from '@/components/public/navigation-progress';
 import { BookingProvider } from '@/components/public/booking-provider';
 import {
   getTelephoneHref,
-  getWorkshopInfo,
   getWorkshopPhones,
   serialiseJsonLd,
+  specialOpeningHoursJsonLd,
 } from '@/lib/public/workshop';
+import { getWorkshopInfo } from '@/lib/public/workshop-info';
 
 export default async function PublicLayout({
   children,
@@ -41,10 +43,15 @@ export default async function PublicLayout({
         opens: day.opensAt,
         closes: day.closesAt,
       })),
+    specialOpeningHoursSpecification: specialOpeningHoursJsonLd(
+      info.specialDays,
+      stockholmDate(new Date()),
+    ),
   };
 
   return (
     <BookingProvider
+      workshopName={info.workshop.name}
       workshopPhone={info.workshop.phone}
       telephoneHref={getTelephoneHref(info.workshop.phone)}
     >

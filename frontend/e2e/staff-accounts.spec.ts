@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { createMechanic } from './accounts';
 import { ADMIN_EMAIL, ADMIN_PASSWORD } from './credentials';
 
 /**
@@ -7,22 +8,19 @@ import { ADMIN_EMAIL, ADMIN_PASSWORD } from './credentials';
  */
 
 const ADMIN = { email: ADMIN_EMAIL, password: ADMIN_PASSWORD };
-const MECHANIC = {
-  email: 'mekaniker@mrautomotive.se',
-  password: 'utveckling-mekaniker-2026',
-};
-
 test.describe.configure({ mode: 'serial' });
 
 async function login(
   page: Page,
   credentials: { readonly email: string; readonly password: string },
 ): Promise<void> {
-  await page.goto('/admin/logga-in?returnTo=%2Fadmin%2Finstallningar');
+  await page.goto(
+    '/admin/logga-in?returnTo=%2Fadmin%2Finstallningar%3Fflik%3Dpersonal',
+  );
   await page.getByLabel('E-post').fill(credentials.email);
   await page.getByLabel('Lösenord', { exact: true }).fill(credentials.password);
   await page.getByRole('button', { name: 'Logga in' }).click();
-  await expect(page).toHaveURL(/\/admin\/installningar$/);
+  await expect(page).toHaveURL(/\/admin\/installningar(\?flik=personal)?$/);
 }
 
 test('an admin creates an account that can sign in, then deactivates it', async ({
@@ -58,7 +56,7 @@ test('an admin creates an account that can sign in, then deactivates it', async 
   await dialog.getByRole('button', { name: 'Skapa konto' }).click();
   await expect(dialog).toBeHidden();
 
-  const row = staff.getByRole('row', { name: new RegExp(account.name) });
+  const row = staff.getByRole('listitem').filter({ hasText: account.name });
   await expect(row).toContainText(account.email);
   await expect(row).toContainText('Administratör');
   await expect(row).toContainText('Aktiv');
@@ -75,14 +73,19 @@ test('an admin creates an account that can sign in, then deactivates it', async 
 
   const createdRow = page
     .getByRole('region', { name: 'Personal' })
-    .getByRole('row', { name: new RegExp(account.name) });
+    .getByRole('listitem')
+    .filter({ hasText: account.name });
   await createdRow.getByRole('button', { name: 'Inaktivera' }).click();
   await page.getByRole('button', { name: 'Inaktivera konto' }).click();
+  await page.getByRole('button', { name: /Visa inaktiverade konton/ }).click();
   await expect(createdRow).toContainText('Inaktiverad');
 });
 
 test('a mechanic is not shown staff accounts', async ({ page }) => {
-  await login(page, MECHANIC);
+  await login(page, ADMIN);
+  const mechanic = await createMechanic(page);
+  await page.context().clearCookies();
+  await login(page, mechanic);
 
   await expect(
     page.getByRole('heading', { name: 'Inställningar' }),

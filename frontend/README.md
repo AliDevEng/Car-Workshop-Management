@@ -14,14 +14,14 @@ workspace's `shared` package.
 
 ## 🚦 Status
 
-**71/101 milestones complete · 9/15 iterations done**
+**72/101 milestones complete · 9/15 iterations done**
 
 | Remaining area | Progress | Blocker or next step |
 |---|---:|---|
 | [F2 — Public site](IMPLEMENTATION_PLAN.md#f2) | 5/6 | Add real workshop-owner photographs |
 | [F8 — Calendar](IMPLEMENTATION_PLAN.md#f8) | 6/8 | Complete remaining booking acceptance work |
 | [F10 — Documents](IMPLEMENTATION_PLAN.md#f10) | 5/6 | Add vehicle-scoped document listing |
-| [F11 — Settings](IMPLEMENTATION_PLAN.md#f11) | 1/7 | Users done; next is company details and special days ([F11.1](IMPLEMENTATION_PLAN.md#f11-1)), then rules, partner links, checklists and price defaults |
+| [F11 — Settings](IMPLEMENTATION_PLAN.md#f11) | 2/7 | Users and company details done; next are rules, partner links, checklists and price defaults |
 | [F13 — Admin redesign](IMPLEMENTATION_PLAN.md#f13) | 0/12 | Visual system, shell and dashboard built; the workflow milestones in the [design brief](ADMIN_PANEL_REDESIGN.md) remain |
 | [F12 — Polish](IMPLEMENTATION_PLAN.md#f12) | 0/8 | Accessibility, performance and production acceptance |
 
@@ -61,9 +61,10 @@ Iteration IDs are stable, so F13 intentionally precedes F12 acceptance.
 - Inventory, stocktake and low-stock reporting
 - Booking inbox, calendar and telephone booking
 - Work orders, quotes, service protocols, arbetskvitton and PDF viewing
-- Staff accounts under Inställningar (administrators only)
-- Company details, service rules, partner links, checklists and price defaults
-  as the remaining planned settings screens
+- Company details, opening hours, special days and staff accounts under
+  Inställningar (administrators only)
+- Service rules, partner links, checklists and price defaults as the remaining
+  planned settings screens
 
 ## 🏗️ Application shape
 
@@ -84,6 +85,8 @@ flowchart LR
 - Server Components use `INTERNAL_API_URL` and call Fastify directly.
 - The authenticated admin layout verifies the session server-side.
 - There is deliberately no `app/api/`; Caddy owns `/api/*` in production.
+- Workshop details come from the API, else the last answer saved in
+  `frontend/.data/` (a volume in production), else the defaults in `shared`.
 
 ## 📂 Structure
 

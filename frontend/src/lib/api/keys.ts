@@ -4,6 +4,7 @@
  * cannot drift from the key a hook actually used.
  */
 export const queryKeys = {
+  settings: () => ['settings'] as const,
   health: () => ['health'] as const,
   currentUser: () => ['auth', 'me'] as const,
   search: (query: string) => ['search', query] as const,

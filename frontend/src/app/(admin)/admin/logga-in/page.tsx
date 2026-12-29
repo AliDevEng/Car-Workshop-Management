@@ -7,6 +7,7 @@ import { BrandMark } from '@/components/public/brand-mark';
 import { ApiError } from '@/lib/api';
 import { apiFetchServer } from '@/lib/api/server';
 import { sanitiseAdminReturnTo } from '@/lib/admin/return-to';
+import { getWorkshopInfo } from '@/lib/public/workshop-info';
 
 export const metadata: Metadata = {
   title: 'Logga in',
@@ -39,6 +40,8 @@ export default async function LoginPage({
     );
   }
 
+  const { workshop } = await getWorkshopInfo();
+
   return (
     <main className="grid min-h-screen place-items-center px-4 py-8">
       <section className="w-full max-w-sm">
@@ -46,7 +49,7 @@ export default async function LoginPage({
           <BrandMark size="feature" surface="light" />
           <div>
             <h1 className="type-display text-2xl font-semibold">Logga in</h1>
-            <p className="text-sm text-muted-foreground">M&amp;R AUTOMOTIVE</p>
+            <p className="text-sm text-muted-foreground">{workshop.name}</p>
           </div>
         </div>
         <Suspense fallback={null}>

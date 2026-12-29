@@ -38,6 +38,8 @@ protocols, recommendations, audit trails and operational reporting.
 - Create versioned quotes, permanent service protocols and priced
   arbetskvitton (work receipts) as PDFs.
 - Create and manage staff accounts.
+- Edit the company details, opening hours and special days shown on the website
+  and printed on documents.
 - Record service recommendations while keeping the final decision human.
 - Search globally and monitor daily work from an admin dashboard.
 
@@ -127,15 +129,14 @@ As of **2026-12-29**:
 - Backend: **101/104 milestones**, with **14/17 iterations done**. Open: a
   contracted vehicle-data provider (B10); branch protection
   on GitHub (B0); and a production VPS (B13).
-- Frontend: **71/101 milestones**, with **9/15 iterations done**. Staff
+- Frontend: **72/101 milestones**, with **9/15 iterations done**. Staff
   accounts (F11.2) and the arbetskvitto UI (F14) are built. The twelve F13
   admin-redesign milestones are still open: its visual system, navigation shell
   and dashboard are built, and every milestone retains tasks that are not.
-- **Company details and special days cannot yet be edited in the admin panel.** The API exists;
-  the screen is [F11.1](frontend/IMPLEMENTATION_PLAN.md#f11-1). Until it is
-  done, a fresh
-  install shows the built-in defaults, including a placeholder organisation
-  number.
+- **Company details and special days** are edited by an administrator under
+  Inställningar → Företagsuppgifter (F11.1, B16). A fresh install still shows
+  built-in defaults, including a placeholder organisation number, until the
+  real ones are saved there.
 - Hardening pass **H3** (2026-12-29) added the page Content-Security-Policy,
   hardened the containers and tightened CI.
 - The full backend, frontend and UI/UX audit records are linked under

@@ -69,6 +69,10 @@ ENV PORT=3000
 COPY --from=build /repo/frontend/.next/standalone ./
 COPY --from=build /repo/frontend/.next/static ./frontend/.next/static
 COPY --from=build /repo/frontend/public ./frontend/public
+# Mount point for the saved workshop details (§6.9). A new named volume takes
+# its ownership from this directory, so it must exist and belong to the user
+# the server runs as.
+RUN mkdir -p frontend/.data && chown mrauto:mrauto frontend/.data
 
 USER mrauto
 WORKDIR /repo/frontend

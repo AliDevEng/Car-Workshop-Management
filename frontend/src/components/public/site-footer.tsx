@@ -1,10 +1,11 @@
 import { ArrowUpRight, Clock3, Mail, MapPin, Phone } from 'lucide-react';
 import Link from 'next/link';
-import type { PublicWorkshopInfo } from 'shared';
+import { stockholmDate, type PublicWorkshopInfo } from 'shared';
 import { WhatsAppButton } from '@/components/public/whatsapp-button';
 import { BrandMark } from '@/components/public/brand-mark';
 import {
   formatOpeningHours,
+  formatSpecialDays,
   getMapUrl,
   getTelephoneHref,
   getWorkshopPhones,
@@ -14,6 +15,10 @@ export function SiteFooter({ info }: { readonly info: PublicWorkshopInfo }) {
   const address = `${info.workshop.address}, ${info.workshop.postalCode} ${info.workshop.city}`;
   const hours = formatOpeningHours(info.openingHours);
   const phones = getWorkshopPhones(info.workshop);
+  const specialDays = formatSpecialDays(
+    info.specialDays,
+    stockholmDate(new Date()),
+  );
 
   return (
     <footer className="workshop-footer bg-steel text-concrete-2">
@@ -75,6 +80,23 @@ export function SiteFooter({ info }: { readonly info: PublicWorkshopInfo }) {
                 </div>
               ))}
             </dl>
+            {specialDays.length === 0 ? null : (
+              <>
+                <h3 className="mt-5 font-sans text-sm font-bold">
+                  Specialdagar
+                </h3>
+                <dl className="mt-3 grid grid-cols-[1fr_auto] gap-x-6 gap-y-2 text-sm text-concrete/75">
+                  {specialDays.map((day) => (
+                    <div key={day.date} className="contents">
+                      <dt>
+                        {day.name}, {day.dateLabel}
+                      </dt>
+                      <dd className="tabular-nums">{day.hours}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </>
+            )}
           </div>
         </div>
         <div className="flex flex-col gap-1 pt-3 text-xs text-concrete/55 sm:flex-row sm:items-center sm:justify-between">

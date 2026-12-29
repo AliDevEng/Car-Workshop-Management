@@ -11,13 +11,16 @@ import {
   HeartHandshake,
   ScanSearch,
 } from 'lucide-react';
+import { getWorkshopInfo } from '@/lib/public/workshop-info';
 
-export const metadata: Metadata = {
-  title: 'Om oss',
-  description:
-    'Lär känna den oberoende bilverkstaden i Eslöv som kombinerar personligt ansvar med modern diagnostik.',
-  alternates: { canonical: '/om-oss' },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { workshop } = await getWorkshopInfo();
+  return {
+    title: 'Om oss',
+    description: `Lär känna den oberoende bilverkstaden i ${workshop.city} som kombinerar personligt ansvar med modern diagnostik.`,
+    alternates: { canonical: '/om-oss' },
+  };
+}
 
 const values = [
   {
@@ -37,7 +40,9 @@ const values = [
   },
 ] as const;
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const { workshop } = await getWorkshopInfo();
+
   return (
     <main id="main-content">
       <header className="service-cover about-cover">
@@ -57,7 +62,7 @@ export default function AboutPage() {
             Ett löfte: <em>vi står för jobbet.</em>
           </h1>
           <p>
-            M&amp;R AUTOMOTIVE är liten med flit. Den som tar emot bilen förstår
+            {workshop.name} är liten med flit. Den som tar emot bilen förstår
             också vad som händer med den.
           </p>
         </div>

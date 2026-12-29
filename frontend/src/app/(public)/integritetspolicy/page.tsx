@@ -1,13 +1,15 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { getWorkshopInfo } from '@/lib/public/workshop';
+import { getWorkshopInfo } from '@/lib/public/workshop-info';
 
-export const metadata: Metadata = {
-  title: 'Integritetspolicy',
-  description:
-    'Så behandlar M&R AUTOMOTIVE personuppgifter vid kontakt och bokning.',
-  alternates: { canonical: '/integritetspolicy' },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { workshop } = await getWorkshopInfo();
+  return {
+    title: 'Integritetspolicy',
+    description: `Så behandlar ${workshop.name} personuppgifter vid kontakt och bokning.`,
+    alternates: { canonical: '/integritetspolicy' },
+  };
+}
 
 export default async function PrivacyPage() {
   const info = await getWorkshopInfo();

@@ -13,6 +13,7 @@ import { ServiceCard } from '@/components/public/service-card';
 import { WorkshopGallery } from '@/components/public/workshop-gallery';
 import { services } from '@/lib/public/services';
 import { BOOKING_ACTION_LABEL } from '@/lib/public/booking-copy';
+import { getWorkshopInfo } from '@/lib/public/workshop-info';
 
 const promises = [
   {
@@ -32,12 +33,14 @@ const promises = [
   },
 ];
 
-export const metadata: Metadata = {
-  title: 'Bilverkstad i Eslöv',
-  description:
-    'Bilservice, felsökning och avancerade reparationer i Eslöv. Skicka en bokningsförfrågan så hjälper vi dig att hitta en tid som passar.',
-  alternates: { canonical: '/' },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { workshop } = await getWorkshopInfo();
+  return {
+    title: `Bilverkstad i ${workshop.city}`,
+    description: `Bilservice, felsökning och avancerade reparationer i ${workshop.city}. Skicka en bokningsförfrågan så hjälper vi dig att hitta en tid som passar.`,
+    alternates: { canonical: '/' },
+  };
+}
 
 export default function HomePage() {
   return (

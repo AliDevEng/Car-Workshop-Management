@@ -3,14 +3,18 @@ import { Phone } from 'lucide-react';
 import { normaliseRegNr } from 'shared';
 import { BookingForm } from '@/components/public/booking-form';
 import { services } from '@/lib/public/services';
-import { getTelephoneHref, getWorkshopInfo } from '@/lib/public/workshop';
+import { getTelephoneHref } from '@/lib/public/workshop';
+import { getWorkshopInfo } from '@/lib/public/workshop-info';
 import { BOOKING_EXPLANATION } from '@/lib/public/booking-copy';
 
-export const metadata: Metadata = {
-  title: 'Bokningsförfrågan',
-  description: 'Skicka en bokningsförfrågan till M&R AUTOMOTIVE.',
-  robots: { index: false, follow: true },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { workshop } = await getWorkshopInfo();
+  return {
+    title: 'Bokningsförfrågan',
+    description: `Skicka en bokningsförfrågan till ${workshop.name}.`,
+    robots: { index: false, follow: true },
+  };
+}
 
 type BookingPageProps = {
   readonly searchParams: Promise<{ regnr?: string; tjanst?: string }>;

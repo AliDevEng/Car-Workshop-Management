@@ -16,6 +16,7 @@ import {
 import { notFound } from 'next/navigation';
 import { getService, services } from '@/lib/public/services';
 import { serialiseJsonLd } from '@/lib/public/workshop';
+import { getWorkshopInfo } from '@/lib/public/workshop-info';
 
 type ServicePageProps = {
   readonly params: Promise<{ slug: string }>;
@@ -41,12 +42,13 @@ export async function generateMetadata({
   if (service === undefined) {
     return { title: 'Tjänsten hittades inte' };
   }
+  const { workshop } = await getWorkshopInfo();
   return {
     title: service.name,
     description: service.shortDescription,
     alternates: { canonical: `/tjanster/${service.slug}` },
     openGraph: {
-      title: `${service.name} | M&R AUTOMOTIVE`,
+      title: `${service.name} | ${workshop.name}`,
       description: service.shortDescription,
       url: `/tjanster/${service.slug}`,
     },
@@ -60,6 +62,7 @@ export default async function ServiceDetailPage({ params }: ServicePageProps) {
     notFound();
   }
 
+  const { workshop } = await getWorkshopInfo();
   const serviceJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Service',
@@ -67,10 +70,10 @@ export default async function ServiceDetailPage({ params }: ServicePageProps) {
     description: service.description,
     provider: {
       '@type': 'AutoRepair',
-      name: 'M&R AUTOMOTIVE',
+      name: workshop.name,
       url: 'https://mrautomotive.se',
     },
-    areaServed: { '@type': 'City', name: 'Eslöv' },
+    areaServed: { '@type': 'City', name: workshop.city },
     offers: {
       '@type': 'Offer',
       description: service.fromPrice,

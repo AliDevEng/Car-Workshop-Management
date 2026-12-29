@@ -1,25 +1,33 @@
 import type { Metadata } from 'next';
+import { stockholmDate } from 'shared';
 import { Clock3, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
 import {
   formatOpeningHours,
+  formatSpecialDays,
   getMapUrl,
   getTelephoneHref,
-  getWorkshopInfo,
   getWorkshopPhones,
   getWhatsAppUrl,
 } from '@/lib/public/workshop';
+import { getWorkshopInfo } from '@/lib/public/workshop-info';
 
-export const metadata: Metadata = {
-  title: 'Kontakt',
-  description:
-    'Kontakta M&R AUTOMOTIVE i Eslöv. Här hittar du telefon, WhatsApp, e-post, adress, karta och aktuella öppettider.',
-  alternates: { canonical: '/kontakt' },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { workshop } = await getWorkshopInfo();
+  return {
+    title: 'Kontakt',
+    description: `Kontakta ${workshop.name} i ${workshop.city}. Här hittar du telefon, WhatsApp, e-post, adress, karta och aktuella öppettider.`,
+    alternates: { canonical: '/kontakt' },
+  };
+}
 
 export default async function ContactPage() {
   const info = await getWorkshopInfo();
   const hours = formatOpeningHours(info.openingHours);
   const phones = getWorkshopPhones(info.workshop);
+  const specialDays = formatSpecialDays(
+    info.specialDays,
+    stockholmDate(new Date()),
+  );
 
   return (
     <main id="main-content">
@@ -32,7 +40,7 @@ export default async function ContactPage() {
         </div>
         <p className="page-lead">
           Ring om det är bråttom. Skicka en bokningsförfrågan när det passar. Du
-          hittar oss enkelt i Eslöv, mitt i Skåne.
+          hittar oss enkelt i {info.workshop.city}.
         </p>
       </header>
       <section className="site-container contact-content">
@@ -117,6 +125,31 @@ export default async function ContactPage() {
                 </div>
               ))}
             </dl>
+            {specialDays.length === 0 ? null : (
+              <section aria-labelledby="special-days-heading" className="mt-6">
+                <h3
+                  id="special-days-heading"
+                  className="font-sans text-sm font-bold"
+                >
+                  Specialdagar
+                </h3>
+                <dl className="mt-2 grid grid-cols-[1fr_auto] gap-x-8">
+                  {specialDays.map((day) => (
+                    <div key={day.date} className="contents">
+                      <dt className="border-b border-steel/15 py-2">
+                        {day.name}
+                        <span className="block text-sm text-steel/70">
+                          {day.dateLabel}
+                        </span>
+                      </dt>
+                      <dd className="border-b border-steel/15 py-2 font-sans font-semibold tabular-nums">
+                        {day.hours}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            )}
             <p className="mt-6 text-sm leading-relaxed text-steel/70">
               Behöver bilen lämnas före öppning? Ring oss så hittar vi en
               lösning.

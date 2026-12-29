@@ -5,6 +5,7 @@ import { AdminShell } from '@/components/admin/admin-shell';
 import { QueryProvider } from '@/lib/api/query-provider';
 import { apiFetchServer } from '@/lib/api/server';
 import { ApiError } from '@/lib/api';
+import { getWorkshopInfo } from '@/lib/public/workshop-info';
 
 async function getCurrentUser() {
   try {
@@ -23,10 +24,13 @@ export default async function AuthenticatedAdminLayout({
   readonly children: ReactNode;
 }) {
   const user = await getCurrentUser();
+  const { workshop } = await getWorkshopInfo();
 
   return (
     <QueryProvider>
-      <AdminShell user={user}>{children}</AdminShell>
+      <AdminShell user={user} workshopName={workshop.name}>
+        {children}
+      </AdminShell>
     </QueryProvider>
   );
 }

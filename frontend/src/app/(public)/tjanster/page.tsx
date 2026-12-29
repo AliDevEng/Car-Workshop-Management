@@ -4,13 +4,16 @@ import { BookingButton } from '@/components/public/booking-provider';
 import { ServiceCard } from '@/components/public/service-card';
 import { services } from '@/lib/public/services';
 import { BOOKING_ACTION_LABEL } from '@/lib/public/booking-copy';
+import { getWorkshopInfo } from '@/lib/public/workshop-info';
 
-export const metadata: Metadata = {
-  title: 'Tjänster',
-  description:
-    'Bilservice, felsökning, bromsar, däck, AC och avancerade mekaniska reparationer i Eslöv.',
-  alternates: { canonical: '/tjanster' },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { workshop } = await getWorkshopInfo();
+  return {
+    title: 'Tjänster',
+    description: `Bilservice, felsökning, bromsar, däck, AC och avancerade mekaniska reparationer i ${workshop.city}.`,
+    alternates: { canonical: '/tjanster' },
+  };
+}
 
 export default function ServicesPage() {
   return (

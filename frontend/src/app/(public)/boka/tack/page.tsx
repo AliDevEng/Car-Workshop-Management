@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowRight, Phone } from 'lucide-react';
-import { getTelephoneHref, getWorkshopInfo } from '@/lib/public/workshop';
+import { getTelephoneHref } from '@/lib/public/workshop';
+import { getWorkshopInfo } from '@/lib/public/workshop-info';
 import { BOOKING_CONFIRMATION } from '@/lib/public/booking-copy';
 
 export const metadata: Metadata = {

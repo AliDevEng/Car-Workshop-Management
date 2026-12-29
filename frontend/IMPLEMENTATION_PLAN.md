@@ -41,12 +41,12 @@ from milestone completions only. Keep existing task IDs when adding new work.
 
 ## Status
 
-**Overall: 71/101 milestones complete; 9/15 iterations Done.**
+**Overall: 72/101 milestones complete; 9/15 iterations Done.**
 
 **2026-12-29 — F11.1 respecified as company details, opening hours and special
 days, at the user's request; F11.7 added for the price and quote defaults it used to hold.**
-Its backend half is [B16](../backend/IMPLEMENTATION_PLAN.md#b16). Nothing is
-built yet.
+Its backend half is [B16](../backend/IMPLEMENTATION_PLAN.md#b16). Both were
+built and verified the same day.
 
 **2026-12-21 — F14 (arbetskvitto) added and completed: 4/4 milestones.** The
 admin UI for the new, owner-requested priced work-receipt document
@@ -104,7 +104,7 @@ every new mutation should use to declare what else it makes stale — see
 | [F8](#f8)   | Calendar and booking requests             | 3     | F4, B5, B10.1–B10.4, B10.6, B14    | 6/8             | In progress |
 | [F9](#f9)   | Work orders                               | 4     | F4, B4, B5, B6                     | 7/7             | Done        |
 | [F10](#f10) | Quotes and service protocols              | 5     | F9, B7, B8                         | 5/6             | In progress |
-| [F11](#f11) | Settings, service rules and partner links | 6     | F4, B9, B10; settings contracts    | 1/7             | In progress |
+| [F11](#f11) | Settings, service rules and partner links | 6     | F4, B9, B10; settings contracts    | 2/7             | In progress |
 | [F13](#f13) | Admin workflow and visual redesign       | 8     | Implemented F4–F10 flows; scoped shared/backend work | 0/12 | In progress |
 | [F14](#f14) | Arbetskvitto and per-line discount        | 5     | F9, F10, B15                       | 4/4             | Done        |
 | [F12](#f12) | Polish, accessibility and performance     | 8     | F0–F11, F13, B11, B12; B13 measurements | 0/8         | Not started |
@@ -2852,9 +2852,9 @@ forms. If a planned preview/import endpoint is missing from the backend plan,
 record that dependency before building the UI; do not substitute a client-only
 success state.
 
-**Milestone checklist — 1/7 complete:**
+**Milestone checklist — 2/7 complete:**
 
-- [ ] **[F11.1](#f11-1)** — Company details, opening hours and special days
+- [x] **[F11.1](#f11-1)** — Company details, opening hours and special days
 - [x] **[F11.2](#f11-2)** — Users
 - [ ] **[F11.3](#f11-3)** — Service rules
 - [ ] **[F11.4](#f11-4)** — Partner links
@@ -2876,68 +2876,83 @@ existing `GET /api/settings` and `PATCH /api/settings`.
 
 **The tab**
 
-- [ ] **F11.1.1** A `Företagsuppgifter` tab in `/admin/installningar`, beside
+- [x] **F11.1.1** A `Företagsuppgifter` tab in `/admin/installningar`, beside
       `Personal`, shown to an `ADMIN` only. The tab is kept in the URL.
-- [ ] **F11.1.2** Fields: company name, e-mail, phone, second phone (optional),
+- [x] **F11.1.2** Fields: company name, e-mail, phone, second phone (optional),
       street address, postal code, city and organisation number. Validation
       comes from the `shared` schemas, with Swedish messages beside each field.
       Help text at the name says the logotype does not change.
-- [ ] **F11.1.3** Opening hours for each of the seven weekdays: opening time,
+- [x] **F11.1.3** Opening hours for each of the seven weekdays: opening time,
       closing time or `Stängt`. A closing time before the opening time is
       rejected in the form.
-- [ ] **F11.1.4** `Specialdagar`: add a date and a name, choose `Stängt` or an
+- [x] **F11.1.4** `Specialdagar`: add a date and a name, choose `Stängt` or an
       opening and closing time, and remove any entry. Listed in date order, with
       an empty state. Past days are marked and can
       be removed.
-- [ ] **F11.1.5** Loading, empty, error and saved states. Saving sends
+- [x] **F11.1.5** Loading, empty, error and saved states. Saving sends
       `expectedUpdatedAt`; a `409` offers to reload instead of overwriting.
       Leaving with unsaved changes warns first.
-- [ ] **F11.1.6** Before saving, say that the change shows on the website at
+- [x] **F11.1.6** Before saving, say that the change shows on the website at
       once and on documents created from now on, not on ones already issued.
 
 **Every place that shows the details**
 
-- [ ] **F11.1.7** Verify each public consumer reads the saved contact details
+- [x] **F11.1.7** Verify each public consumer reads the saved contact details
       and hours: header, footer, `/kontakt` (including the map link), `/boka`,
       `/boka/tack`, the booking overlay, `/integritetspolicy` and the
       `LocalBusiness` JSON-LD.
-- [ ] **F11.1.8** Replace the hardcoded company name: page titles, title
+- [x] **F11.1.8** Replace the hardcoded company name: page titles, title
       template and Open Graph data, the service pages' JSON-LD, `/om-oss`, the
       booking overlay, both 404 pages, the admin login and the admin rail.
-- [ ] **F11.1.9** Replace the hardcoded city in titles, descriptions, body copy
+- [x] **F11.1.9** Replace the hardcoded city in titles, descriptions, body copy
       and the service pages' `areaServed`.
-- [ ] **F11.1.10** Show upcoming special days with the opening hours in the
+- [x] **F11.1.10** Show upcoming special days with the opening hours in the
       footer and on `/kontakt`, and add them to the JSON-LD as
       `specialOpeningHoursSpecification`. Past days are left out, and with none
       upcoming there is no heading or empty space.
-- [ ] **F11.1.11** Build `tel:` and WhatsApp links from the normalised number
+- [x] **F11.1.11** Build `tel:` and WhatsApp links from the normalised number
       (`normalisePhone` in `shared`), so `070-123 45 67` does not produce a
       broken `wa.me` link.
 
 **Always showing details**
 
-- [ ] **F11.1.12** Test first: `getWorkshopInfo` answers from the API; else from
+- [x] **F11.1.12** Test first: `getWorkshopInfo` answers from the API; else from
       the saved copy; else from the defaults in `shared`. A damaged or outdated
       copy is ignored, never a crash.
-- [ ] **F11.1.13** Save every successful API answer to a file, written
+- [x] **F11.1.13** Save every successful API answer to a file, written
       atomically and read back through `publicWorkshopInfoSchema`. A failed
       write is logged and does not fail the page.
-- [ ] **F11.1.14** Give the file a named volume in `infra/docker-compose.yml`,
+- [x] **F11.1.14** Give the file a named volume in `infra/docker-compose.yml`,
       owned by the frontend user (the root filesystem is read-only), and a
       gitignored path in development. Verify against the Compose stack that the
       saved details survive a frontend restart with the backend stopped.
 
 **Proof**
 
-- [ ] **F11.1.15** Playwright: sign in as `ADMIN`, change name, phone, address
+- [x] **F11.1.15** Playwright: sign in as `ADMIN`, change name, phone, address
       and one day's hours and add a special day; assert them in the footer,
       `/kontakt` and the JSON-LD. Remove the special day and assert it is gone.
       A mechanic sees no tab. The test restores the original values.
-- [ ] **F11.1.16** `pnpm check` is clean, and the status tables in this plan and
+- [x] **F11.1.16** `pnpm check` is clean, and the status tables in this plan and
       the READMEs are updated.
 
 **Not in scope:** uploading a logotype, and blocking bookings on special days or
 outside opening hours.
+
+**Verification:** 2026-12-29. `pnpm check` clean (370 shared, 294 frontend, 921
+backend tests, 2 skipped by design; type coverage 99.54 %). Playwright:
+`company-details`, `staff-accounts`, `public-site` and `booking-overlay`, 34
+passed against the dev stack; `csp` and `company-details`, 27 passed against the
+Compose production stack behind Caddy. There, with the backend stopped and the
+frontend restarted, `/kontakt` still showed the saved name and number. The
+consumers F11.1.7 lists all read `getWorkshopInfo`; the browser test asserts the
+footer, `/kontakt`, the title and the JSON-LD.
+
+**Found while verifying, not caused by this and not fixed:**
+`admin-auth.spec.ts` expects a mechanic account that no seed creates, the F10.3
+protocol test times out, and `customers-vehicles` F6.6.1 and
+`booking-by-phone` fail intermittently (`/` pressed right after load opens the
+search only some of the time in `pnpm dev`, with and without this change).
 
 <a id="f11-2"></a>
 

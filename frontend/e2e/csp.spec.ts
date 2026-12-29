@@ -204,6 +204,20 @@ test.describe('page Content-Security-Policy', () => {
     }
   });
 
+  test('the company details pickers raise no violation', async ({ page }) => {
+    await recordViolations(page);
+    await login(page, '/admin/installningar');
+    const form = page.getByRole('region', { name: 'Företagsuppgifter' });
+    await form.getByRole('button', { name: 'Lägg till specialdag' }).click();
+    const day = form.getByRole('group', { name: 'Specialdag 1' });
+    await day.getByRole('button', { name: 'Datum' }).click();
+    await page.keyboard.press('Escape');
+    await day.getByRole('checkbox').setChecked(false);
+    await day.getByRole('button', { name: /^Öppnar/ }).click();
+    await page.keyboard.press('Escape');
+    expect(await violations(page)).toEqual([]);
+  });
+
   test('a prefetch header does not get a document past the policy', async ({
     request,
   }) => {

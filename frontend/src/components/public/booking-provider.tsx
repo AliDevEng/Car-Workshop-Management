@@ -28,10 +28,12 @@ const BookingContext = createContext<OpenBooking | null>(null);
 
 export function BookingProvider({
   children,
+  workshopName,
   workshopPhone,
   telephoneHref,
 }: {
   readonly children: ReactNode;
+  readonly workshopName: string;
   readonly workshopPhone: string;
   readonly telephoneHref: string;
 }) {
@@ -100,7 +102,7 @@ export function BookingProvider({
             onInteractOutside={(event) => event.preventDefault()}
           >
             <div className="booking-dialog-header">
-              <p className="section-kicker">M&amp;R AUTOMOTIVE</p>
+              <p className="section-kicker">{workshopName}</p>
               <Dialog.Title
                 ref={titleRef}
                 tabIndex={-1}

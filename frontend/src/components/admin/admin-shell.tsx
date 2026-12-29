@@ -443,9 +443,11 @@ function MobileNavigation({ user }: { readonly user: CurrentUser }) {
 
 export function AdminShell({
   user,
+  workshopName,
   children,
 }: {
   readonly user: CurrentUser;
+  readonly workshopName: string;
   readonly children: ReactNode;
 }) {
   return (
@@ -467,11 +469,8 @@ export function AdminShell({
           >
             <BrandMark size="compact" surface="transparent" />
             <span className="nav-label min-w-0 max-[1099px]:sr-only">
-              <span className="type-display block text-lg font-semibold">
-                M&amp;R
-              </span>
-              <span className="block text-xs text-muted-foreground">
-                Automotive
+              <span className="type-display line-clamp-3 block text-sm font-semibold break-words">
+                {workshopName}
               </span>
             </span>
           </Link>

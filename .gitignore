@@ -69,6 +69,8 @@ storage/
 # `storage/` so a measurement cannot bury real development documents among
 # thousands of generated ones (`perf/config.ts` refuses to share one).
 storage-perf/
+# The website's saved copy of the workshop details (frontend, §6.9).
+.data/
 infra/backups/
 pgdata/
 *.sql

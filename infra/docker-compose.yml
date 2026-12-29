@@ -183,6 +183,11 @@ services:
     tmpfs:
       - /tmp:size=64m,mode=1777
       - /repo/frontend/.next/cache:size=128m,uid=1001,gid=1001,mode=0700
+    # The last answer the API gave about the workshop, served when it cannot be
+    # reached (§6.9). A volume, so it survives a restart; rebuildable, so it is
+    # not backed up.
+    volumes:
+      - frontend-data:/repo/frontend/.data
     environment:
       # The one frontend-only variable (PROJECT_SPEC.md §2.3): server
       # components call the backend directly over the Compose network, never
@@ -250,6 +255,8 @@ volumes:
     name: mr-automotive-postgres-data
   storage:
     name: mr-automotive-storage
+  frontend-data:
+    name: mr-automotive-frontend-data
   caddy-data:
     name: mr-automotive-caddy-data
   caddy-config:
