@@ -1,0 +1,34 @@
+# Weekly dependency audit (H3.3, PROJECT_SPEC.md §5.4).
+#
+# The `audit` job in ci.yml runs on push and pull request, which is when the
+# lockfile changes — and exactly when it is *not* what matters. A new advisory
+# is published against a package this repository already uses, on a day nobody
+# pushes. This runs on a schedule so that is noticed within a week, and a
+# failure shows up as a red scheduled run rather than waiting for the next
+# unrelated change to trip over it.
+name: Weekly dependency audit
+
+on:
+  schedule:
+    # Monday 05:00 UTC, before the Dependabot window opens at 06:00 Stockholm.
+    - cron: '0 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: pnpm audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Same threshold as ci.yml: high and critical fail, lower ones are
+      # reported in the log without failing the run.
+      - run: pnpm audit --audit-level high

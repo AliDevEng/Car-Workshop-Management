@@ -1,0 +1,59 @@
+# Dependency and supply-chain updates (H3.3, PROJECT_SPEC.md §5.4).
+#
+# Updates arrive as pull requests, so `.github/workflows/ci.yml` tests every one
+# before it can be merged. Nothing here auto-merges: a workshop's release is a
+# human decision. Minor and patch releases are grouped, one pull request per
+# ecosystem per week; a major release is its own pull request so it can be
+# read on its own.
+#
+# `pnpm audit` in CI only runs when someone pushes. Dependabot's security
+# updates and `.github/workflows/audit.yml` are what notice an advisory against
+# code nobody has touched.
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    # One pnpm workspace; Dependabot reads the root lockfile for all packages.
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Europe/Stockholm
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Europe/Stockholm
+    groups:
+      actions:
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: docker
+    directories:
+      - /backend
+      - /frontend
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Europe/Stockholm
+
+  - package-ecosystem: docker-compose
+    directory: /infra
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Europe/Stockholm
