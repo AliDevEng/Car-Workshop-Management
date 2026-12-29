@@ -109,6 +109,20 @@ test.describe('public routes', () => {
     await expect(next).toBeFocused();
   });
 
+  test('the page icon exists and nothing on the start page is missing', async ({
+    page,
+  }) => {
+    const missing: string[] = [];
+    page.on('response', (response) => {
+      if (response.status() === 404) missing.push(response.url());
+    });
+    await page.goto('/', { waitUntil: 'networkidle' });
+    const href = await page.locator('link[rel="icon"]').getAttribute('href');
+    expect((await page.request.get(href ?? '')).status()).toBe(200);
+    expect((await page.request.get('/favicon.ico')).status()).toBe(200);
+    expect(missing).toEqual([]);
+  });
+
   test('an unmatched visitor URL offers a route home', async ({ page }) => {
     const response = await page.goto('/sidan-finns-inte');
     expect(response?.status()).toBe(404);
