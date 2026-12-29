@@ -25,6 +25,10 @@ const chrome = { ...devices['Desktop Chrome'], channel: 'chrome' };
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
+  // Every worker calls the API from this one machine, and it allows 300 calls a
+  // minute per address. With a worker per two cores the suite goes past that
+  // and unrelated tests fail on 429.
+  workers: 2,
   forbidOnly: !!process.env['CI'],
   retries: process.env['CI'] ? 2 : 0,
   reporter: 'html',
