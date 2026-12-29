@@ -31,6 +31,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { confirmLeaving } from '@/lib/admin/leave-guard';
 import { apiFetch, ApiError } from '@/lib/api';
 import { cn } from '@/lib/utils';
 
@@ -222,6 +223,10 @@ export function GlobalSearch() {
   }, [results]);
 
   function openResult(result: SupportedSearchResult): void {
+    if (!confirmLeaving()) {
+      setOpen(false);
+      return;
+    }
     const nextRecent = [
       result,
       ...recent.filter(

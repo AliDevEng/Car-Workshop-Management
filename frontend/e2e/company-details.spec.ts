@@ -3,6 +3,9 @@ import { settingsResponseSchema, type SettingsResponse } from 'shared';
 import { createMechanic, csrfHeaders } from './accounts';
 import { ADMIN_EMAIL, ADMIN_PASSWORD } from './credentials';
 
+// Every test here reads or writes the same settings row.
+test.describe.configure({ mode: 'serial' });
+
 /**
  * F11.1 — company details and special days: saved once in the admin panel,
  * shown on the public website. The original values are put back afterwards.
@@ -152,4 +155,99 @@ test('a mechanic is not shown the company details', async ({ page }) => {
   await expect(
     page.getByRole('tab', { name: 'Företagsuppgifter' }),
   ).toHaveCount(0);
+});
+
+/** The company form with one unsaved change in it, reached through a link. */
+async function editUnsaved(page: Page) {
+  await login(page, ADMIN);
+  await page.getByRole('link', { name: 'Kunder' }).first().click();
+  await expect(page).toHaveURL(/\/admin\/kunder$/);
+  await page.getByRole('link', { name: 'Inställningar' }).first().click();
+  await expect(page).toHaveURL(/\/admin\/installningar/);
+  const address = page
+    .getByRole('region', { name: 'Företagsuppgifter' })
+    .getByLabel('Gatuadress');
+  await expect(address).not.toBeEmpty();
+  await address.fill('Osparad gata 1');
+  return address;
+}
+
+test('every way out of an unsaved form asks first', async ({ page }) => {
+  const questions: string[] = [];
+  let answer: 'accept' | 'dismiss' = 'dismiss';
+  page.on('dialog', (dialog) => {
+    questions.push(dialog.type());
+    void (answer === 'accept' ? dialog.accept() : dialog.dismiss());
+  });
+  const address = await editUnsaved(page);
+  const stays = async (asked: string[]) => {
+    await expect.poll(() => questions).toEqual(asked);
+    await expect(page).toHaveURL(/\/admin\/installningar/);
+    await expect(address).toHaveValue('Osparad gata 1');
+    questions.length = 0;
+  };
+  const search = async () => {
+    await page
+      .getByRole('button', { name: 'Sök kund, fordon eller artikel' })
+      .click();
+    await page
+      .getByPlaceholder('Sök på namn, telefon, regnr eller artikelnummer')
+      .fill('ABC');
+    await page.getByText('ABC 12A').click();
+  };
+
+  await page.getByRole('link', { name: 'Kunder' }).first().click();
+  await stays(['confirm']);
+
+  await search();
+  await stays(['confirm']);
+
+  await page.evaluate(() => {
+    window.history.back();
+  });
+  await stays(['confirm']);
+  // Still the same place in the history, so a second try asks again.
+  await page.evaluate(() => {
+    window.history.back();
+  });
+  await stays(['confirm']);
+
+  await page.evaluate(() => {
+    window.location.reload();
+  });
+  await stays(['beforeunload']);
+
+  // Neither of these leaves the page.
+  const [tab] = await Promise.all([
+    page.context().waitForEvent('page'),
+    page
+      .getByRole('link', { name: 'Kunder' })
+      .first()
+      .click({ modifiers: ['ControlOrMeta'] }),
+  ]);
+  await tab.close();
+  await page.getByRole('link', { name: 'Inställningar' }).first().click();
+  await stays([]);
+
+  answer = 'accept';
+  await page.evaluate(() => {
+    window.history.back();
+  });
+  await expect(page).toHaveURL(/\/admin\/kunder$/);
+  expect(questions).toEqual(['confirm']);
+});
+
+test('the search leaves an unsaved form when told to', async ({ page }) => {
+  await editUnsaved(page);
+  page.on('dialog', (dialog) => {
+    void dialog.accept();
+  });
+  await page
+    .getByRole('button', { name: 'Sök kund, fordon eller artikel' })
+    .click();
+  await page
+    .getByPlaceholder('Sök på namn, telefon, regnr eller artikelnummer')
+    .fill('ABC');
+  await page.getByText('ABC 12A').click();
+  await expect(page).toHaveURL(/\/admin\/fordon\//);
 });
