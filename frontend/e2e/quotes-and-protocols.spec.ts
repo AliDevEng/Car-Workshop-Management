@@ -1,7 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import { ADMIN_EMAIL, ADMIN_PASSWORD } from './credentials';
 
-test.describe.configure({ mode: 'serial' });
+test.describe.configure({ mode: 'serial', timeout: 60_000 });
+
+/**
+ * `pnpm dev` compiles a page the first time it is opened. The document pages
+ * are opened by this file alone, and took 4.9 s on a freshly started server.
+ */
+const FIRST_OPEN = { timeout: 20_000 };
 
 async function login(page: Page, returnTo = '/admin'): Promise<void> {
   await page.goto(`/admin/logga-in?returnTo=${encodeURIComponent(returnTo)}`);
@@ -132,7 +138,7 @@ test.describe('quotes and service protocols (F10)', () => {
       .click();
 
     // Navigated to the new quote's own page.
-    await expect(page).toHaveURL(/\/offerter\/.+/);
+    await expect(page).toHaveURL(/\/offerter\/.+/, FIRST_OPEN);
     await expect(
       page.getByRole('heading', { name: /Utkast v1/ }),
     ).toBeVisible();
@@ -208,7 +214,7 @@ test.describe('quotes and service protocols (F10)', () => {
     await createCompletedWorkOrder(page, protocolCustomer, protocolPlate);
 
     await page.getByRole('link', { name: 'Skapa serviceprotokoll' }).click();
-    await expect(page).toHaveURL(/\/protokoll\/ny$/);
+    await expect(page).toHaveURL(/\/protokoll\/ny$/, FIRST_OPEN);
 
     // The standard checklist is there from the start; nothing is chosen.
     for (const label of CHECKLIST) {
@@ -239,7 +245,7 @@ test.describe('quotes and service protocols (F10)', () => {
     await expect(
       page.getByText('Serviceprotokollet är skapat som utkast.'),
     ).toBeVisible();
-    await expect(page).toHaveURL(/\/protokoll\/[^/]+$/);
+    await expect(page).toHaveURL(/\/protokoll\/[^/]+$/, FIRST_OPEN);
     await expect(page.getByText('Utkast', { exact: true })).toBeVisible();
 
     await page
