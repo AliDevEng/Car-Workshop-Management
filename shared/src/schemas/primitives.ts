@@ -315,6 +315,17 @@ export const phoneSchema = z
   });
 
 /**
+ * A telephone number someone is entering now. `++++++` passes the rule above
+ * and gives a link that cannot be dialled, so an input needs digits as well.
+ *
+ * Separate from {@link phoneSchema} because that one also reads what is already
+ * stored, and a number saved before this rule must not make its page fail.
+ */
+export const phoneInputSchema = phoneSchema.regex(/^(?:\D*\d){6}/, {
+  message: 'Telefonnumret måste innehålla minst 6 siffror.',
+});
+
+/**
  * Swedish organisation number. Accepts the everyday form `556677-8899`, the
  * unhyphenated `5566778899`, and the 12-digit form some registers print
  * (`165566778899`) — a customer copying the number off an invoice should not

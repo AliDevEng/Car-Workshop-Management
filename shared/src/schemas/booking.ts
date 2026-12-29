@@ -10,6 +10,7 @@ import {
   nameSchema,
   noteSchema,
   optionalIdSchema,
+  phoneInputSchema,
   phoneSchema,
   registrationNumberInputSchema,
   shortTextSchema,
@@ -133,7 +134,7 @@ export const publicBookingRequestInputSchema = z.object({
   formToken: z.string().min(1),
   regNr: registrationNumberInputSchema.optional(),
   customerName: nameSchema,
-  phone: phoneSchema,
+  phone: phoneInputSchema,
   email: emailSchema.optional(),
   requestedDate: isoDateSchema.optional(),
   requestedTimeOfDay: requestedTimeOfDaySchema.optional(),
@@ -279,7 +280,7 @@ export const bookingCustomerInputSchema = z.discriminatedUnion('mode', [
      */
     type: customerTypeSchema.optional(),
     name: nameSchema,
-    phone: phoneSchema,
+    phone: phoneInputSchema,
     email: emailSchema.optional(),
   }),
 ]);

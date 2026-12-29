@@ -14,7 +14,7 @@ import {
   customerTypeSchema,
   emailSchema,
   orgNumberSchema,
-  phoneSchema,
+  phoneInputSchema,
   shortTextSchema,
 } from 'shared';
 import { useQueryClient } from '@tanstack/react-query';
@@ -58,7 +58,7 @@ import {
 import { formatDate } from '@/lib/format/date';
 import { schemaValidator } from '@/lib/admin/validators';
 
-const validatePhone = schemaValidator(phoneSchema);
+const validatePhone = schemaValidator(phoneInputSchema);
 const validateEmail = schemaValidator(emailSchema);
 const validateOrgNumber = schemaValidator(orgNumberSchema);
 const validateAddress = schemaValidator(shortTextSchema);

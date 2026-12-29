@@ -8,6 +8,7 @@ import {
   nameSchema,
   nonNegativeOreSchema,
   orgNumberSchema,
+  phoneInputSchema,
   phoneSchema,
   streetAddressSchema,
 } from './primitives.js';
@@ -161,6 +162,12 @@ export const workshopDetailsSchema = z.object({
 });
 export type WorkshopDetails = z.infer<typeof workshopDetailsSchema>;
 
+/** The same details as an administrator saves them, with numbers that dial. */
+export const workshopDetailsInputSchema = workshopDetailsSchema.extend({
+  phone: phoneInputSchema,
+  secondaryPhone: phoneInputSchema.nullable().default(null),
+});
+
 /**
  * What a fresh install serves until an administrator saves the real details,
  * and what the website falls back on if the API has never answered it.
@@ -243,7 +250,7 @@ export type SettingsResponse = z.infer<typeof settingsResponseSchema>;
 
 export const updateSettingsInputSchema = z
   .object({
-    workshop: workshopDetailsSchema,
+    workshop: workshopDetailsInputSchema,
     openingHours: openingHoursSchema,
     specialDays: specialDaysSchema,
     operational: workshopOperationalSettingsSchema,

@@ -3,14 +3,14 @@ import {
   openingHoursSchema,
   specialDaysSchema,
   WEEKDAYS,
-  workshopDetailsSchema,
+  workshopDetailsInputSchema,
   type SettingsResponse,
   type UpdateSettingsInput,
 } from 'shared';
 
 /** The three settings groups the company-details form edits (§6.9). */
 export const companyDetailsFormSchema = z.object({
-  workshop: workshopDetailsSchema,
+  workshop: workshopDetailsInputSchema,
   openingHours: openingHoursSchema,
   specialDays: specialDaysSchema,
 });

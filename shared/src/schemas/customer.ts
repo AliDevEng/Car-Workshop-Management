@@ -8,6 +8,7 @@ import {
   nameSchema,
   noteSchema,
   orgNumberSchema,
+  phoneInputSchema,
   phoneSchema,
   searchQuerySchema,
   shortTextSchema,
@@ -75,7 +76,7 @@ export const createCustomerInputSchema = z.object({
   name: nameSchema,
   orgNumber: orgNumberSchema.optional(),
   email: emailSchema.optional(),
-  phone: phoneSchema,
+  phone: phoneInputSchema,
   address: shortTextSchema.optional(),
   notes: noteSchema.optional(),
 });
