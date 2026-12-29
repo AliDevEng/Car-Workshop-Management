@@ -58,7 +58,12 @@ export const optionalIdSchema = idSchema.nullable();
 export const isoDateTimeSchema = z.iso.datetime();
 
 /** A calendar date with no time component — a `date` column, not `timestamptz`. */
-export const isoDateSchema = z.iso.date();
+export const isoDateSchema = z.iso.date({
+  error: (issue) =>
+    issue.input === undefined || issue.input === ''
+      ? 'Ange ett datum.'
+      : 'Ange ett giltigt datum.',
+});
 
 /**
  * Local wall-clock time, `HH:MM`. Opening hours are stored this way on purpose:
@@ -255,19 +260,43 @@ export const nameSchema = singleLine(
     .max(200, { message: 'Namnet är för långt.' }),
 );
 
+/** The town of a postal address. A name, with messages that say which one. */
+export const citySchema = singleLine(
+  z
+    .string()
+    .trim()
+    .min(1, { message: 'Orten får inte vara tom.' })
+    .max(200, { message: 'Orten är för lång.' }),
+);
+
 /** A single-line free-text field — a description, a location, a reason. */
-export const shortTextSchema = singleLine(z.string().trim().min(1).max(500));
+export const shortTextSchema = singleLine(
+  z
+    .string()
+    .trim()
+    .min(1, { message: 'Fältet får inte vara tomt.' })
+    .max(500, { message: 'Texten är för lång. Högst 500 tecken.' }),
+);
+
+/** A street address that must be there. */
+export const streetAddressSchema = singleLine(
+  z
+    .string()
+    .trim()
+    .min(1, { message: 'Gatuadressen får inte vara tom.' })
+    .max(500, { message: 'Gatuadressen är för lång. Högst 500 tecken.' }),
+);
 
 /** A multi-line note. Generous, but bounded: an unbounded column is a payload. */
 export const noteSchema = z
   .string()
   .trim()
-  .max(4000)
+  .max(4000, { message: 'Texten är för lång. Högst 4000 tecken.' })
   .refine(isPrintableText, { message: PRINTABLE_TEXT_MESSAGE });
 
 export const emailSchema = z
   .email({ message: 'Ange en giltig e-postadress.' })
-  .max(320);
+  .max(320, { message: 'E-postadressen är för lång.' });
 
 /**
  * A telephone number **as the customer gave it**. Kept deliberately permissive:
@@ -277,6 +306,8 @@ export const emailSchema = z
 export const phoneSchema = z
   .string()
   .trim()
+  // `abort` stops here, so an empty field gets one message rather than three.
+  .min(1, { message: 'Telefonnumret får inte vara tomt.', abort: true })
   .min(6, { message: 'Telefonnumret är för kort.' })
   .max(32, { message: 'Telefonnumret är för långt.' })
   .regex(/^[+()\-. \d]+$/, {

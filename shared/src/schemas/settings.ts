@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  citySchema,
   emailSchema,
   isoDateSchema,
   isoDateTimeSchema,
@@ -8,7 +9,7 @@ import {
   nonNegativeOreSchema,
   orgNumberSchema,
   phoneSchema,
-  shortTextSchema,
+  streetAddressSchema,
 } from './primitives.js';
 
 /**
@@ -136,14 +137,14 @@ export function upcomingSpecialDays(
 export const workshopDetailsSchema = z.object({
   name: nameSchema,
   orgNumber: orgNumberSchema,
-  address: shortTextSchema,
+  address: streetAddressSchema,
   postalCode: z
     .string()
     .trim()
     .regex(/^\d{3}\s?\d{2}$/, {
       message: 'Ange postnumret som 123 45.',
     }),
-  city: nameSchema,
+  city: citySchema,
   phone: phoneSchema,
   // Missing on settings saved before the workshop added its second number.
   // Normalise that older shape to `null` so the output is JSON-safe and the
