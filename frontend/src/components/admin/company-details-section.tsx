@@ -42,7 +42,10 @@ const TEXT_FIELDS = [
     label: 'Företagsnamn',
     description: 'Logotypen är en bild och ändras inte när namnet ändras.',
     type: 'text',
+    // Alone on its row: the help text would push its input below a neighbour's.
+    className: 'md:col-span-2',
   },
+  { name: 'workshop.orgNumber', label: 'Organisationsnummer', type: 'text' },
   { name: 'workshop.email', label: 'E-post', type: 'email' },
   { name: 'workshop.phone', label: 'Telefon', type: 'tel' },
   {
@@ -50,10 +53,14 @@ const TEXT_FIELDS = [
     label: 'Telefon 2 (valfritt)',
     type: 'tel',
   },
-  { name: 'workshop.address', label: 'Gatuadress', type: 'text' },
+  {
+    name: 'workshop.address',
+    label: 'Gatuadress',
+    type: 'text',
+    className: 'md:col-span-2',
+  },
   { name: 'workshop.postalCode', label: 'Postnummer', type: 'text' },
   { name: 'workshop.city', label: 'Ort', type: 'text' },
-  { name: 'workshop.orgNumber', label: 'Organisationsnummer', type: 'text' },
 ] as const;
 
 /** Offered when a closed day is switched to open. */
@@ -206,33 +213,37 @@ function CompanyDetailsForm({
       <fieldset className="grid gap-4 md:grid-cols-2">
         <legend className="mb-3 font-semibold">Kontaktuppgifter</legend>
         {TEXT_FIELDS.map((item) => (
-          <FormField
+          <div
             key={item.name}
-            control={form.control}
-            name={item.name}
-            label={item.label}
-            {...('description' in item
-              ? { description: item.description }
-              : {})}
+            {...('className' in item ? { className: item.className } : {})}
           >
-            {({ field, aria }) => (
-              <Input
-                {...aria}
-                {...field}
-                type={item.type}
-                value={field.value ?? ''}
-                onChange={(event) => {
-                  // The second number is optional, stored as `null`.
-                  field.onChange(
-                    item.name === 'workshop.secondaryPhone' &&
-                      event.target.value === ''
-                      ? null
-                      : event.target.value,
-                  );
-                }}
-              />
-            )}
-          </FormField>
+            <FormField
+              control={form.control}
+              name={item.name}
+              label={item.label}
+              {...('description' in item
+                ? { description: item.description }
+                : {})}
+            >
+              {({ field, aria }) => (
+                <Input
+                  {...aria}
+                  {...field}
+                  type={item.type}
+                  value={field.value ?? ''}
+                  onChange={(event) => {
+                    // The second number is optional, stored as `null`.
+                    field.onChange(
+                      item.name === 'workshop.secondaryPhone' &&
+                        event.target.value === ''
+                        ? null
+                        : event.target.value,
+                    );
+                  }}
+                />
+              )}
+            </FormField>
+          </div>
         ))}
       </fieldset>
 
@@ -307,7 +318,7 @@ function CompanyDetailsForm({
                 <Input {...aria} {...field} placeholder="Julafton" />
               )}
             </FormField>
-            <div className="lg:pt-6">
+            <div className="lg:pt-7">
               <HoursFields
                 control={form.control}
                 prefix={`specialDays.${index}`}
@@ -318,7 +329,7 @@ function CompanyDetailsForm({
               type="button"
               variant="outline"
               size="sm"
-              className="w-fit lg:mt-6"
+              className="w-fit lg:mt-7 lg:h-11"
               aria-label={`Ta bort specialdag ${index + 1}`}
               onClick={() => {
                 specialDays.remove(index);

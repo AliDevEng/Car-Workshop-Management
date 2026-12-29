@@ -142,7 +142,7 @@ export default async function ContactPage() {
                           {day.dateLabel}
                         </span>
                       </dt>
-                      <dd className="border-b border-steel/15 py-2 font-sans font-semibold tabular-nums">
+                      <dd className="border-b border-steel/15 py-2 font-sans font-semibold whitespace-nowrap tabular-nums">
                         {day.hours}
                       </dd>
                     </div>

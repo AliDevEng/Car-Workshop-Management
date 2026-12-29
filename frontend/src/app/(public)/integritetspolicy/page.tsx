@@ -27,13 +27,13 @@ export default async function PrivacyPage() {
           Vi samlar bara in det vi behöver för att kunna hjälpa dig och din bil.
         </p>
       </header>
-      <article className="site-container policy-content grid gap-6 lg:grid-cols-[minmax(16rem,20rem)_1fr] lg:gap-10">
+      <article className="site-container policy-content grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(16rem,20rem)_minmax(0,1fr)] lg:gap-10">
         <aside className="policy-contact h-fit p-7 text-sm leading-relaxed lg:sticky lg:top-28">
           <p className="font-sans font-bold">Personuppgiftsansvarig</p>
           <p className="mt-3">{info.workshop.name}</p>
           <p>Org.nr {info.workshop.orgNumber}</p>
           <a
-            className="mt-3 block break-all font-semibold underline underline-offset-4"
+            className="mt-3 block wrap-anywhere font-semibold underline underline-offset-4"
             href={`mailto:${info.workshop.email}`}
           >
             {info.workshop.email}
@@ -81,7 +81,10 @@ export default async function PrivacyPage() {
             <h2>Kontakta oss om dina uppgifter</h2>
             <p>
               Mejla{' '}
-              <a href={`mailto:${info.workshop.email}`}>
+              <a
+                className="wrap-anywhere"
+                href={`mailto:${info.workshop.email}`}
+              >
                 {info.workshop.email}
               </a>{' '}
               eller använd kontaktuppgifterna på vår{' '}

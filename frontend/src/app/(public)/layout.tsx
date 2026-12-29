@@ -55,7 +55,7 @@ export default async function PublicLayout({
       workshopPhone={info.workshop.phone}
       telephoneHref={getTelephoneHref(info.workshop.phone)}
     >
-      <div className="public-scope min-h-screen">
+      <div className="public-scope flex min-h-screen flex-col [&>main]:flex-1">
         <NavigationProgress />
         <a href="#main-content" className="skip-link">
           Hoppa till innehållet

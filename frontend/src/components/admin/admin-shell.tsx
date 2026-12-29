@@ -469,7 +469,7 @@ export function AdminShell({
           >
             <BrandMark size="compact" surface="transparent" />
             <span className="nav-label min-w-0 max-[1099px]:sr-only">
-              <span className="type-display line-clamp-3 block text-sm font-semibold break-words">
+              <span className="type-display line-clamp-3 text-sm font-semibold break-words">
                 {workshopName}
               </span>
             </span>

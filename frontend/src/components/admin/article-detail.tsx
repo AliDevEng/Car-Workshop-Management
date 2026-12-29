@@ -35,7 +35,13 @@ import {
 } from '@/components/admin/states';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
 import { ApiError } from '@/lib/api';
 import {
   useArticle,
@@ -57,7 +63,9 @@ const movementColumns: readonly DataTableColumn<StockMovementWithUser>[] = [
     id: 'occurredAt',
     header: 'Datum',
     cell: (movement: StockMovementWithUser) => (
-      <span className="tabular-nums">{formatDateTime(movement.occurredAt)}</span>
+      <span className="tabular-nums">
+        {formatDateTime(movement.occurredAt)}
+      </span>
     ),
   },
   {
@@ -102,7 +110,11 @@ const movementColumns: readonly DataTableColumn<StockMovementWithUser>[] = [
   },
 ];
 
-export function ArticleDetailPage({ articleId }: { readonly articleId: string }) {
+export function ArticleDetailPage({
+  articleId,
+}: {
+  readonly articleId: string;
+}) {
   const articleQuery = useArticle(articleId);
   const currentUserQuery = useCurrentUser();
   const isAdmin = currentUserQuery.data?.role === 'ADMIN';
@@ -137,7 +149,9 @@ export function ArticleDetailPage({ articleId }: { readonly articleId: string })
         onRetry={() => {
           void articleQuery.refetch();
         }}
-        {...(error.requestId === undefined ? {} : { requestId: error.requestId })}
+        {...(error.requestId === undefined
+          ? {}
+          : { requestId: error.requestId })}
       />
     );
   }
@@ -147,7 +161,10 @@ export function ArticleDetailPage({ articleId }: { readonly articleId: string })
   }
 
   const article = articleQuery.data;
-  const levelStatus = stockLevelStatus(article.stockQuantity, article.minimumQuantity);
+  const levelStatus = stockLevelStatus(
+    article.stockQuantity,
+    article.minimumQuantity,
+  );
   const articleNumberPartnerLinks = (partnerLinksQuery.data?.data ?? []).filter(
     (link: PartnerLink) => link.placeholderType === 'ARTICLE_NUMBER',
   );
@@ -166,7 +183,9 @@ export function ArticleDetailPage({ articleId }: { readonly articleId: string })
     try {
       const next = await setActive.mutateAsync(!article.isActive);
       notifySuccess(
-        next.isActive ? 'Artikeln är återaktiverad.' : 'Artikeln är inaktiverad.',
+        next.isActive
+          ? 'Artikeln är återaktiverad.'
+          : 'Artikeln är inaktiverad.',
       );
       setConfirmDeactivate(false);
     } catch (caught) {
@@ -185,7 +204,7 @@ export function ArticleDetailPage({ articleId }: { readonly articleId: string })
         title={article.name}
         description={`${article.sku} · ${UNIT_LABELS[article.unit]}`}
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {article.isActive ? null : <Badge tone="neutral">Inaktiv</Badge>}
             <ArticleFormDialog
               mode={{ kind: 'edit', article }}
@@ -202,7 +221,7 @@ export function ArticleDetailPage({ articleId }: { readonly articleId: string })
                 <Button
                   type="button"
                   variant="outline"
-                  className="ml-2 text-destructive hover:text-destructive"
+                  className="text-destructive hover:text-destructive"
                   onClick={() => {
                     setConfirmDeactivate(true);
                   }}
@@ -267,7 +286,9 @@ export function ArticleDetailPage({ articleId }: { readonly articleId: string })
                   <p className="text-3xl font-semibold tabular-nums">
                     {formatQuantity(article.stockQuantity, article.unit)}
                   </p>
-                  {levelStatus === null ? null : <StatusBadge status={levelStatus} />}
+                  {levelStatus === null ? null : (
+                    <StatusBadge status={levelStatus} />
+                  )}
                 </div>
                 <dl className="grid grid-cols-2 gap-4 text-sm">
                   <div>
@@ -366,7 +387,10 @@ export function ArticleDetailPage({ articleId }: { readonly articleId: string })
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-muted-foreground">Momssats</span>
                   <span className="tabular-nums">
-                    {new Intl.NumberFormat('sv-SE').format(article.vatRateBps / 100)} %
+                    {new Intl.NumberFormat('sv-SE').format(
+                      article.vatRateBps / 100,
+                    )}{' '}
+                    %
                   </span>
                 </div>
               </CardContent>
@@ -378,7 +402,11 @@ export function ArticleDetailPage({ articleId }: { readonly articleId: string })
               </CardHeader>
               <CardContent>
                 {article.oeNumbers.length === 0 ? (
-                  <EmptyState inline icon={HashIcon} message="Inga OE-nummer sparade." />
+                  <EmptyState
+                    inline
+                    icon={HashIcon}
+                    message="Inga OE-nummer sparade."
+                  />
                 ) : (
                   <div className="flex flex-wrap gap-1.5">
                     {article.oeNumbers.map((oeNumber: string) => (
@@ -413,12 +441,20 @@ export function ArticleDetailPage({ articleId }: { readonly articleId: string })
                 ) : (
                   <div className="flex flex-col gap-3">
                     {article.oeNumbers.map((oeNumber: string) => (
-                      <div key={oeNumber} className="flex flex-wrap items-center gap-2">
+                      <div
+                        key={oeNumber}
+                        className="flex flex-wrap items-center gap-2"
+                      >
                         <Badge tone="neutral" className="tabular-nums">
                           {oeNumber}
                         </Badge>
                         {articleNumberPartnerLinks.map((link: PartnerLink) => (
-                          <Button key={link.id} asChild variant="secondary" size="sm">
+                          <Button
+                            key={link.id}
+                            asChild
+                            variant="secondary"
+                            size="sm"
+                          >
                             <a
                               href={buildPartnerUrl(link, oeNumber)}
                               target="_blank"

@@ -98,11 +98,11 @@ export function PageHeader({
   return (
     <header
       className={cn(
-        'flex flex-col gap-3 border-b border-border pb-5 md:flex-row md:items-end md:justify-between',
+        'flex flex-col gap-3 border-b border-border pb-5 md:flex-row md:flex-wrap md:items-end md:justify-between',
         className,
       )}
     >
-      <div className="flex min-w-0 items-start gap-3">
+      <div className="flex min-w-0 items-start gap-3 md:flex-[1_1_16rem]">
         {icon === undefined ? null : (
           <IconTile icon={icon} accent={accent} size="lg" className="mt-1" />
         )}
@@ -126,7 +126,7 @@ export function PageHeader({
         </div>
       </div>
       {actions === undefined ? null : (
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
+        <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">
           {actions}
         </div>
       )}

@@ -995,12 +995,15 @@
     min-height: clamp(17rem, 24vw, 24rem);
   }
   .service-cover-copy {
+    /* How far the 1440 px container sits in from the edge of a wide screen. */
+    --container-inset: max(0px, (100vw - 1440px) / 2);
+
     grid-column: 1;
     grid-row: 1;
-    padding-left: max(
-      var(--public-gutter),
-      calc((100vw - 1440px) / 2 + var(--public-gutter))
-    );
+    /* The inset is padding, so the width limit has to grow with it. Without
+       that the text column shrinks above 1440 px, to one letter at 2560 px. */
+    max-width: calc(48rem + var(--container-inset));
+    padding-left: calc(var(--container-inset) + var(--public-gutter));
   }
   .service-cover-copy .text-action {
     margin-bottom: 1rem;

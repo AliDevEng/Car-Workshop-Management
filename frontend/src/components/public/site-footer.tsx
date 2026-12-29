@@ -23,7 +23,7 @@ export function SiteFooter({ info }: { readonly info: PublicWorkshopInfo }) {
   return (
     <footer className="workshop-footer bg-steel text-concrete-2">
       <div className="site-container pt-7 pb-4 sm:pt-9 sm:pb-5">
-        <div className="grid gap-6 border-b border-white/15 pb-6 sm:grid-cols-2 md:grid-cols-[1.2fr_1fr_1fr] lg:gap-10">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 border-b border-white/15 pb-6 sm:grid-cols-2 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)] lg:gap-10">
           <div className="sm:col-span-2 md:col-span-1">
             <Link
               href="/"
@@ -62,8 +62,10 @@ export function SiteFooter({ info }: { readonly info: PublicWorkshopInfo }) {
                 </a>
               ))}
               <a className="footer-link" href={`mailto:${info.workshop.email}`}>
-                <Mail aria-hidden="true" className="size-4" />
-                {info.workshop.email}
+                <Mail aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                <span className="min-w-0 wrap-anywhere">
+                  {info.workshop.email}
+                </span>
               </a>
             </address>
           </div>
@@ -88,10 +90,12 @@ export function SiteFooter({ info }: { readonly info: PublicWorkshopInfo }) {
                 <dl className="mt-3 grid grid-cols-[1fr_auto] gap-x-6 gap-y-2 text-sm text-concrete/75">
                   {specialDays.map((day) => (
                     <div key={day.date} className="contents">
-                      <dt>
+                      <dt className="min-w-0 wrap-anywhere">
                         {day.name}, {day.dateLabel}
                       </dt>
-                      <dd className="tabular-nums">{day.hours}</dd>
+                      <dd className="whitespace-nowrap tabular-nums">
+                        {day.hours}
+                      </dd>
                     </div>
                   ))}
                 </dl>
