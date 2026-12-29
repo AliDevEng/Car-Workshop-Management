@@ -1,10 +1,9 @@
 import type { Metadata } from 'next';
-import { redirect } from 'next/navigation';
+import { redirect, unstable_rethrow } from 'next/navigation';
 import { Suspense } from 'react';
 import { currentUserSchema } from 'shared';
 import { LoginForm } from '@/components/admin/login-form';
 import { BrandMark } from '@/components/public/brand-mark';
-import { ApiError } from '@/lib/api';
 import { apiFetchServer } from '@/lib/api/server';
 import { sanitiseAdminReturnTo } from '@/lib/admin/return-to';
 import { getWorkshopInfo } from '@/lib/public/workshop-info';
@@ -14,15 +13,22 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+/** How long the form waits for the session check before it is shown anyway. */
+const SESSION_CHECK_TIMEOUT_MS = 2_500;
+
+/**
+ * Only decides whether the form can be skipped, so a check that cannot be made
+ * — the API is down, slow or throttling — counts as signed out.
+ */
 async function hasActiveSession(): Promise<boolean> {
   try {
-    await apiFetchServer('/auth/me', currentUserSchema);
+    await apiFetchServer('/auth/me', currentUserSchema, {
+      signal: AbortSignal.timeout(SESSION_CHECK_TIMEOUT_MS),
+    });
     return true;
   } catch (error) {
-    if (error instanceof ApiError && error.code === 'UNAUTHORIZED') {
-      return false;
-    }
-    throw error;
+    unstable_rethrow(error);
+    return false;
   }
 }
 

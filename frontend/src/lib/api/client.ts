@@ -28,6 +28,13 @@ async function parseJson(response: Response): Promise<unknown> {
   try {
     return await response.json();
   } catch {
+    // The API answers its own failures in JSON, so this is the proxy in front
+    // of it saying that the API is down.
+    if (response.status >= 500) {
+      throw ApiError.networkFailure(
+        'Servern kan inte nås just nu. Försök igen om en stund.',
+      );
+    }
     throw ApiError.invalidResponse(
       `Servern svarade med ogiltig data (status ${String(response.status)}).`,
     );

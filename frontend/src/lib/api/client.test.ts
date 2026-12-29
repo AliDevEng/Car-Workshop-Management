@@ -89,6 +89,17 @@ describe('apiFetch', () => {
     ).rejects.toBeInstanceOf(ApiError);
   });
 
+  it('says that the server is away when a proxy answers for it', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(new Response('', { status: 502 })),
+    );
+
+    await expect(apiFetch('/health', healthResponseSchema)).rejects.toThrow(
+      'Servern kan inte nås just nu. Försök igen om en stund.',
+    );
+  });
+
   it('throws ApiError.networkFailure when fetch itself rejects', async () => {
     vi.stubGlobal(
       'fetch',
