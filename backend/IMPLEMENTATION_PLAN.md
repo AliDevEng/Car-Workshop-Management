@@ -60,7 +60,9 @@ and type coverage (99.53 %) are clean; 389 shared, 301 frontend and 866 backend
 tests pass, with one opt-in skip. Migration
 `20261230120000_remove_vehicle_lookup` was run on a copy of the development
 database with lookup rows added: the two tables and the column went, and the
-vehicles, inspection dates, settings and audit log were unchanged.
+vehicles, inspection dates, settings and audit log were unchanged. It was then run
+on the development database itself, after a backup, with every row otherwise
+identical before and after.
 `e2e/customers-vehicles.spec.ts` registers a vehicle by hand and edits both
 inspection dates.
 
