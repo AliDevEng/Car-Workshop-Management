@@ -29,6 +29,7 @@ export type DocumentNumberPrefix =
 
 /** §4.4's format. `documentNumberSchema` in `shared` validates the same shape. */
 const SEQUENCE_DIGITS = 4;
+const YEAR_DIGITS = 4;
 
 /**
  * §4.4's format, as a pure function of the three things that make it up.
@@ -44,6 +45,29 @@ export function formatDocumentNumber(
   sequence: number,
 ): string {
   return `${prefix}-${String(year)}-${String(sequence).padStart(SEQUENCE_DIGITS, '0')}`;
+}
+
+/**
+ * What somebody typed in a search box, as the beginning of a document number:
+ * `ao 2026 12` becomes `AO-2026-12`. `null` when it is not one.
+ *
+ * At least one digit is required. `OF` alone begins every quote there is, and
+ * "of" is also the beginning of ordinary words.
+ */
+export function documentNumberPrefix(
+  prefix: DocumentNumberPrefix,
+  typed: string,
+): string | null {
+  const compact = typed.toUpperCase().replace(/[\s-]/g, '');
+  if (!compact.startsWith(prefix)) {
+    return null;
+  }
+  const digits = compact.slice(prefix.length);
+  if (!/^\d+$/.test(digits) || digits.length > YEAR_DIGITS + SEQUENCE_DIGITS) {
+    return null;
+  }
+  const sequence = digits.slice(YEAR_DIGITS);
+  return `${prefix}-${digits.slice(0, YEAR_DIGITS)}${sequence === '' ? '' : `-${sequence}`}`;
 }
 
 /**

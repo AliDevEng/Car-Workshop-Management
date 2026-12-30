@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { skuSchema, unitSchema } from './article.js';
 import {
+  documentNumberSchema,
   idSchema,
   nameSchema,
   normalisedRegistrationNumberSchema,
@@ -8,17 +9,32 @@ import {
   searchQuerySchema,
 } from './primitives.js';
 import { customerTypeSchema } from './customer.js';
+import { quoteStatusSchema } from './quote.js';
+import { workOrderStatusSchema } from './work-order.js';
 
 /**
  * The one search box in the top bar — PROJECT_SPEC.md §6.3. Staff live in it,
- * so it covers customers, vehicles and articles from a single field.
+ * so it covers customers, vehicles and articles from a single field, and work
+ * orders and quotes by document number.
+ *
+ * This is also the order the results come in. The two numbered kinds are first:
+ * they match nothing but a document number, so when they match at all they are
+ * what was asked for — and Enter opens the first result.
  */
-export const SEARCH_RESULT_TYPES = ['CUSTOMER', 'VEHICLE', 'ARTICLE'] as const;
+export const SEARCH_RESULT_TYPES = [
+  'WORK_ORDER',
+  'QUOTE',
+  'CUSTOMER',
+  'VEHICLE',
+  'ARTICLE',
+] as const;
 export type SearchResultType = (typeof SEARCH_RESULT_TYPES)[number];
 
 export const SEARCH_RESULT_TYPE_LABELS: Readonly<
   Record<SearchResultType, string>
 > = {
+  WORK_ORDER: 'Arbetsordrar',
+  QUOTE: 'Offerter',
   CUSTOMER: 'Kunder',
   VEHICLE: 'Fordon',
   ARTICLE: 'Artiklar',
@@ -31,6 +47,28 @@ export const SEARCH_RESULT_TYPE_LABELS: Readonly<
  * row nobody notices.
  */
 export const searchResultSchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('WORK_ORDER'),
+    id: idSchema,
+    /** Never null: a draft has no number and therefore cannot be found. */
+    number: documentNumberSchema,
+    status: workOrderStatusSchema,
+    registrationNumberDisplay: z.string(),
+    make: nameSchema,
+    model: nameSchema,
+    customerName: nameSchema,
+  }),
+  z.object({
+    type: z.literal('QUOTE'),
+    id: idSchema,
+    /** The quote's page lives under its order, so a link needs both ids. */
+    workOrderId: idSchema,
+    number: documentNumberSchema,
+    revision: z.number().int().min(1),
+    status: quoteStatusSchema,
+    registrationNumberDisplay: z.string(),
+    customerName: nameSchema,
+  }),
   z.object({
     type: z.literal('CUSTOMER'),
     id: idSchema,

@@ -4,6 +4,10 @@ import {
   type SearchResult,
 } from 'shared';
 import type { Database } from '../../lib/prisma.js';
+import {
+  DOCUMENT_NUMBER_PREFIXES,
+  documentNumberPrefix,
+} from '../../lib/document-numbering.js';
 import { articleSearchWhere } from '../articles/repository.js';
 import { customerSearchWhere } from '../customers/repository.js';
 import { vehicleSearchWhere } from '../vehicles/repository.js';
@@ -11,7 +15,8 @@ import { vehicleSearchWhere } from '../vehicles/repository.js';
 /**
  * The one search box in the top bar (PROJECT_SPEC.md §6.3, B3.4, B4.6).
  *
- * Customers, vehicles and articles from one field. Each category is capped so
+ * Customers, vehicles and articles from one field, and work orders and quotes
+ * by document number. Each category is capped so
  * one crowded kind cannot fill the list, and the result is a discriminated
  * union so the frontend's per-kind switch is exhaustive at compile time.
  *
@@ -20,6 +25,95 @@ import { vehicleSearchWhere } from '../vehicles/repository.js';
  * means, including the two-column phone rule (§8.2).
  */
 
+/** `id` settles a tie, so the same search gives the same rows every time. */
+const NEWEST_CHANGE_FIRST: { updatedAt?: 'desc'; id?: 'desc' }[] = [
+  { updatedAt: 'desc' },
+  { id: 'desc' },
+];
+
+const documentSubjectSelect = {
+  customer: { select: { name: true } },
+  vehicle: {
+    select: { registrationNumberDisplay: true, make: true, model: true },
+  },
+} as const;
+
+/**
+ * By number only, never by description: an exact number or its beginning. A
+ * draft has none and so is never found. Highest number first, which is unique
+ * and therefore needs no second sort key.
+ */
+async function searchWorkOrders(
+  db: Database,
+  q: string,
+): Promise<SearchResult[]> {
+  const prefix = documentNumberPrefix(DOCUMENT_NUMBER_PREFIXES.WORK_ORDER, q);
+  if (prefix === null) {
+    return [];
+  }
+  const rows = await db.workOrder.findMany({
+    where: { number: { startsWith: prefix } },
+    select: { id: true, number: true, status: true, ...documentSubjectSelect },
+    orderBy: { number: 'desc' },
+    take: SEARCH_RESULTS_PER_CATEGORY,
+  });
+
+  return rows.flatMap((row): SearchResult[] =>
+    row.number === null
+      ? []
+      : [
+          {
+            type: 'WORK_ORDER',
+            id: row.id,
+            number: row.number,
+            status: row.status,
+            registrationNumberDisplay: row.vehicle.registrationNumberDisplay,
+            make: row.vehicle.make,
+            model: row.vehicle.model,
+            customerName: row.customer.name,
+          },
+        ],
+  );
+}
+
+async function searchQuotes(db: Database, q: string): Promise<SearchResult[]> {
+  const prefix = documentNumberPrefix(DOCUMENT_NUMBER_PREFIXES.QUOTE, q);
+  if (prefix === null) {
+    return [];
+  }
+  const rows = await db.quote.findMany({
+    where: { number: { startsWith: prefix } },
+    select: {
+      id: true,
+      workOrderId: true,
+      number: true,
+      revision: true,
+      status: true,
+      workOrder: { select: documentSubjectSelect },
+    },
+    orderBy: { number: 'desc' },
+    take: SEARCH_RESULTS_PER_CATEGORY,
+  });
+
+  return rows.flatMap((row): SearchResult[] =>
+    row.number === null
+      ? []
+      : [
+          {
+            type: 'QUOTE',
+            id: row.id,
+            workOrderId: row.workOrderId,
+            number: row.number,
+            revision: row.revision,
+            status: row.status,
+            registrationNumberDisplay:
+              row.workOrder.vehicle.registrationNumberDisplay,
+            customerName: row.workOrder.customer.name,
+          },
+        ],
+  );
+}
+
 async function searchCustomers(
   db: Database,
   q: string,
@@ -27,7 +121,7 @@ async function searchCustomers(
   const rows = await db.customer.findMany({
     where: { isActive: true, ...customerSearchWhere(q) },
     select: { id: true, name: true, type: true, phone: true },
-    orderBy: { updatedAt: 'desc' },
+    orderBy: NEWEST_CHANGE_FIRST,
     take: SEARCH_RESULTS_PER_CATEGORY,
   });
 
@@ -54,7 +148,7 @@ async function searchVehicles(
       model: true,
       customer: { select: { name: true } },
     },
-    orderBy: { updatedAt: 'desc' },
+    orderBy: NEWEST_CHANGE_FIRST,
     take: SEARCH_RESULTS_PER_CATEGORY,
   });
 
@@ -76,7 +170,7 @@ async function searchArticles(
   const rows = await db.article.findMany({
     where: { isActive: true, ...articleSearchWhere(q) },
     select: { id: true, sku: true, name: true, unit: true },
-    orderBy: { updatedAt: 'desc' },
+    orderBy: NEWEST_CHANGE_FIRST,
     take: SEARCH_RESULTS_PER_CATEGORY,
   });
 
@@ -90,11 +184,19 @@ async function searchArticles(
 }
 
 export async function search(db: Database, q: string): Promise<SearchResponse> {
-  const [customers, vehicles, articles] = await Promise.all([
-    searchCustomers(db, q),
-    searchVehicles(db, q),
-    searchArticles(db, q),
-  ]);
+  const [workOrders, quotes, customers, vehicles, articles] = await Promise.all(
+    [
+      searchWorkOrders(db, q),
+      searchQuotes(db, q),
+      searchCustomers(db, q),
+      searchVehicles(db, q),
+      searchArticles(db, q),
+    ],
+  );
 
-  return { query: q, results: [...customers, ...vehicles, ...articles] };
+  // In the order of `SEARCH_RESULT_TYPES`, which explains it.
+  return {
+    query: q,
+    results: [...workOrders, ...quotes, ...customers, ...vehicles, ...articles],
+  };
 }
