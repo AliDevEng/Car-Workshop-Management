@@ -30,16 +30,24 @@ import {
 } from '@/lib/admin/search-results';
 import { apiFetch, ApiError } from '@/lib/api';
 
+/**
+ * The last answer and the query it belongs to. Loading and failure are read
+ * from it, so neither can outlive the text it was about.
+ */
+interface SearchOutcome {
+  readonly query: string;
+  readonly results: readonly SearchResult[];
+  readonly error: ApiError | null;
+}
+
+const NO_OUTCOME: SearchOutcome = { query: '', results: [], error: null };
+
 export function GlobalSearch() {
   const { id: userId } = useCurrentUser();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState<readonly SearchResult[]>([]);
-  /** The query `results` answers, which trails what is being typed. */
-  const [answeredQuery, setAnsweredQuery] = useState('');
+  const [outcome, setOutcome] = useState<SearchOutcome>(NO_OUTCOME);
   const [recent, setRecent] = useState<readonly SearchResult[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<ApiError | null>(null);
   const resultButtonRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const router = useRouter();
 
@@ -82,29 +90,27 @@ export function GlobalSearch() {
 
     let cancelled = false;
     const timer = window.setTimeout(() => {
-      setIsLoading(true);
-      setError(null);
       const params = new URLSearchParams({ q: trimmed });
       void apiFetch(`/search?${params.toString()}`, searchResponseSchema)
         .then((response) => {
           if (!cancelled) {
-            setResults(response.results);
-            setAnsweredQuery(trimmed);
+            setOutcome({
+              query: trimmed,
+              results: response.results,
+              error: null,
+            });
           }
         })
         .catch((caught: unknown) => {
           if (!cancelled) {
-            setResults([]);
-            setError(
-              caught instanceof ApiError
-                ? caught
-                : ApiError.invalidResponse('Sökningen kunde inte visas.'),
-            );
-          }
-        })
-        .finally(() => {
-          if (!cancelled) {
-            setIsLoading(false);
+            setOutcome({
+              query: trimmed,
+              results: [],
+              error:
+                caught instanceof ApiError
+                  ? caught
+                  : ApiError.invalidResponse('Sökningen kunde inte visas.'),
+            });
           }
         });
     }, 250);
@@ -115,6 +121,14 @@ export function GlobalSearch() {
     };
   }, [query]);
 
+  function changeQuery(next: string): void {
+    setQuery(next);
+    if (next.trim().length === 0) {
+      // A new search must not begin with the rows of the one just cleared.
+      setOutcome(NO_OUTCOME);
+    }
+  }
+
   function openResult(result: SearchResult): void {
     if (!confirmLeaving()) {
       setOpen(false);
@@ -122,16 +136,16 @@ export function GlobalSearch() {
     }
     rememberSearchResult(window.localStorage, userId, result);
     setOpen(false);
-    setQuery('');
+    changeQuery('');
     router.push(searchResultHref(result));
   }
 
   const shownRecent = query.trim().length === 0;
-  const hasResults = results.length > 0;
-  const rows = shownRecent ? recent : results;
+  const rows = shownRecent ? recent : outcome.results;
   // Enter opens the first row, so it must wait for the rows of what was typed:
   // `AO-2026-0012` must not open the first hit for `AO-2026-001`.
-  const rowsAreCurrent = shownRecent || answeredQuery === query.trim();
+  const rowsAreCurrent = shownRecent || outcome.query === query.trim();
+  const error = !shownRecent && rowsAreCurrent ? outcome.error : null;
 
   return (
     <>
@@ -188,7 +202,7 @@ export function GlobalSearch() {
               autoFocus
               value={query}
               onChange={(event) => {
-                setQuery(event.currentTarget.value);
+                changeQuery(event.currentTarget.value);
               }}
               onKeyDown={(event) => {
                 if (event.key === 'Enter') {
@@ -221,8 +235,11 @@ export function GlobalSearch() {
             </Button>
           </div>
 
-          <div className="max-h-[540px] overflow-y-auto p-2">
-            {error === null || shownRecent ? null : (
+          <div
+            className="max-h-[540px] overflow-y-auto p-2"
+            aria-busy={!rowsAreCurrent}
+          >
+            {error === null ? null : (
               <ErrorState
                 message={error.message}
                 className="py-8"
@@ -232,26 +249,23 @@ export function GlobalSearch() {
               />
             )}
 
-            {error === null && !shownRecent && isLoading ? (
+            {/* The previous rows stay while the next answer is on its way. */}
+            {!rowsAreCurrent && rows.length === 0 ? (
               <p className="px-3 py-8 text-center text-sm text-muted-foreground">
                 Söker...
               </p>
             ) : null}
 
-            {error === null &&
-            !isLoading &&
-            shownRecent &&
-            recent.length === 0 ? (
+            {shownRecent && recent.length === 0 ? (
               <p className="px-3 py-8 text-center text-sm text-muted-foreground">
                 Senaste träffar visas här när du har öppnat något.
               </p>
             ) : null}
 
             {error === null &&
-            !isLoading &&
             !shownRecent &&
             rowsAreCurrent &&
-            !hasResults ? (
+            rows.length === 0 ? (
               <p className="px-3 py-8 text-center text-sm text-muted-foreground">
                 Inget matchar sökningen. Arbetsordrar och offerter hittas på
                 sitt nummer.
@@ -270,7 +284,7 @@ export function GlobalSearch() {
 
             {shownRecent
               ? null
-              : groupSearchResults(results).map((group) => (
+              : groupSearchResults(outcome.results).map((group) => (
                   <SearchResultGroup
                     key={group.type}
                     title={SEARCH_RESULT_TYPE_LABELS[group.type]}

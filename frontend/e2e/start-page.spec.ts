@@ -351,6 +351,45 @@ test('a quote opens under its order, and Enter waits for the answer', async ({
   );
 });
 
+test('clearing or changing the search leaves nothing of the old one behind', async ({
+  page,
+}) => {
+  await login(page);
+  // `seg` is never answered, `fel` fails, and anything else finds nothing.
+  await page.route('**/api/search?**', async (route) => {
+    const q = new URL(route.request().url()).searchParams.get('q') ?? '';
+    if (q === 'seg') {
+      return;
+    }
+    if (q === 'fel') {
+      await route.fulfill({ status: 500, body: '' });
+      return;
+    }
+    const answer: SearchResponse = { query: q, results: [] };
+    await route.fulfill({ json: answer });
+  });
+
+  await page.keyboard.press('/');
+  const dialog = page.getByRole('dialog');
+  const input = page.getByPlaceholder(SEARCH_PLACEHOLDER);
+  const slowRequest = page.waitForRequest(/search\?q=seg/);
+  await input.fill('seg');
+  await slowRequest;
+  await expect(dialog.getByText('Söker...')).toBeVisible();
+  await input.fill('');
+  await expect(
+    dialog.getByText('Senaste träffar visas här när du har öppnat något.'),
+  ).toBeVisible();
+
+  await input.fill('fel');
+  await expect(dialog.getByRole('alert')).toBeVisible();
+  await input.fill('seg');
+  await expect(dialog.getByRole('alert')).toHaveCount(0);
+  await expect(dialog.getByText('Söker...')).toBeVisible();
+  await input.fill('annat');
+  await expect(dialog.getByText('Inget matchar sökningen.')).toBeVisible();
+});
+
 test.describe('a shared device forgets the last person’s searches', () => {
   async function openSomething(page: Page): Promise<void> {
     await page.keyboard.press('/');

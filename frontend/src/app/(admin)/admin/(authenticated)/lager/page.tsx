@@ -12,10 +12,13 @@ export default async function LagerPage({
   const params = await searchParams;
   const initialQuery = firstSearchParam(params, 'q') ?? '';
   // `?lowStock=true` is the link the F5 dashboard's low-stock attention card
-  // already uses (dashboard.tsx's `lowStockHref`).
+  // already uses (follow-up.tsx's `lowStockHref`).
   const initialLowStock = firstSearchParam(params, 'lowStock') === 'true';
 
   return (
-    <ArticleListPage initialQuery={initialQuery} initialLowStock={initialLowStock} />
+    <ArticleListPage
+      initialQuery={initialQuery}
+      initialLowStock={initialLowStock}
+    />
   );
 }

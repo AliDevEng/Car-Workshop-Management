@@ -37,11 +37,12 @@ acceptance journeys.
 grouped navy navigation rail with its account controls, the mobile bottom
 navigation and the dashboard's colored operational summaries — F13.2.1, F13.2.5,
 F13.3.1, F13.4.1 and F13.4.4. **Implemented on 2026-12-30:** search by order and
-quote number, and the actionable start page with its role defaults — F13.1.1–F13.1.4,
-F13.3.3, F13.4.2 and F13.4.3. **No F13 milestone is complete**, because each one
-still waits for tasks that depend on the remaining shared/backend contracts (F13.1.5, F13.1.6), on the dark
-appearance preference, or on the calendar, booking-form, work-order, register and
-inventory workflow changes. A redesigned surface is not a delivered workflow.
+quote number, and the actionable start page with its role defaults —
+F13.1.1–F13.1.4, F13.3.3, F13.4.2 and F13.4.3. **No F13 milestone is complete**,
+because each one still waits for tasks that depend on the remaining
+shared/backend contracts (F13.1.5, F13.1.6), on the dark appearance preference,
+or on the calendar, booking-form, work-order, register and inventory workflow
+changes. A redesigned surface is not a delivered workflow.
 Iteration IDs are stable, so F13 intentionally precedes F12 acceptance.
 
 ## ✨ Experiences

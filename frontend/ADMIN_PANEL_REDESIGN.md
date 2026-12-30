@@ -1181,14 +1181,15 @@ F13.1.1–F13.1.4, F13.3.3, F13.4.2 and F13.4.3, and F13.1.7 for what they chang
 **Verification** — Node 26.14.0, Chrome stable, Windows 11, on databases made for
 the purpose.
 
-- Unit and route tests: shared 396, frontend 344, backend 894 and one opt-in skip. Typecheck, lint and `type-coverage` (99.53 %) are clean.
-- Browser suite against a **production build**: 139 of 139 passed, `csp.spec.ts` included. Each signed-in
-  browser had its own address, as in the load test; from a single address the
-  suite is stopped by the rate limit.
+- Unit and route tests: shared 396, frontend 344, backend 894 and one opt-in
+  skip. Typecheck, lint and `type-coverage` (99.53 %) are clean.
+- Browser suite against a **production build**: 140 of 140 passed,
+  `csp.spec.ts` included. Each signed-in browser had its own address, as in the
+  load test; from a single address the suite is stopped by the rate limit.
 - 320, 390, 768, 1024, 1280 and 1440 px, both roles, a normal and a crowded day:
   no horizontal scroll, and no button or link in the page under 44 px.
 - `perf:explain` on 20 000 work orders: no sequential scan or large sort in the
-  search or the start page, so no index was added. `perf:budgets`: search p95 34 ms
-  against 100, lists including the start page 37 ms against 200.
+  search or the start page, so no index was added. `perf:budgets`: search p95
+  34 ms against 100, lists including the start page 37 ms against 200.
 - The captures are in the ignored `tmp/f13-start-page/`, not in the repository.
 - **Not run:** a screen reader, `axe`, and any physical device.
