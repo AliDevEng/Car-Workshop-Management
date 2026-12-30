@@ -13,16 +13,10 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test('home offers booking without requesting vehicle data, and restores focus after Escape', async ({
+test('home offers booking and restores focus after Escape', async ({
   page,
 }) => {
-  const lookupRequests: string[] = [];
-  page.on('request', (request) => {
-    if (request.url().includes('vehicle-lookup'))
-      lookupRequests.push(request.url());
-  });
   await page.goto('/');
-  await expect(page.getByLabel('Sök på din bil')).toHaveCount(0);
   const trigger = page
     .locator('.hero-section')
     .getByRole('button', { name: 'Skicka bokningsförfrågan', exact: true });
@@ -40,7 +34,6 @@ test('home offers booking without requesting vehicle data, and restores focus af
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   await expect(trigger).toBeFocused();
-  expect(lookupRequests).toEqual([]);
 });
 
 test('all public booking calls to action open a dialog on the current page', async ({

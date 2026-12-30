@@ -15,7 +15,7 @@ import { privacyPolicySchema, type PrivacyPolicy } from 'shared';
  * `DEFAULT_WORKSHOP_DETAILS`: a typo here is a failed import, not a surprise
  * on the public site.
  */
-const PRIVACY_POLICY_UPDATED_AT = '2026-09-14T00:00:00.000Z';
+const PRIVACY_POLICY_UPDATED_AT = '2026-12-30T00:00:00.000Z';
 
 export const PRIVACY_POLICY: PrivacyPolicy = privacyPolicySchema.parse({
   updatedAt: PRIVACY_POLICY_UPDATED_AT,
@@ -49,8 +49,9 @@ export const PRIVACY_POLICY: PrivacyPolicy = privacyPolicySchema.parse({
     {
       heading: 'Fordonsuppgifter',
       body:
-        'Uppslag av registreringsnummer hämtar endast tekniska ' +
-        'fordonsuppgifter, aldrig ägaruppgifter, från vår leverantör.',
+        'Vi registrerar fordonets uppgifter för hand. Systemet hämtar inte ' +
+        'automatiskt uppgifter om dig eller ditt fordon från något externt ' +
+        'register.',
     },
     {
       heading: 'IP-adresser',

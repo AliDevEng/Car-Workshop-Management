@@ -6,11 +6,7 @@ import {
 import type { Vehicle, VehicleDetail, VehicleSummary } from 'shared';
 import type { Prisma } from '../../generated/prisma/client.js';
 import type { Database } from '../../lib/prisma.js';
-import {
-  toIsoDateOrNull,
-  toIsoDateTime,
-  toIsoDateTimeOrNull,
-} from '../../lib/dto-dates.js';
+import { toIsoDateOrNull, toIsoDateTime } from '../../lib/dto-dates.js';
 
 /**
  * Data access for vehicles (PROJECT_SPEC.md §4.2, §6.3).
@@ -38,7 +34,6 @@ const vehicleFields = {
   lastInspectionDate: true,
   nextInspectionDueDate: true,
   lastKnownOdometerKm: true,
-  dataFetchedAt: true,
   createdAt: true,
   updatedAt: true,
 } as const;
@@ -78,7 +73,6 @@ export function toVehicleDto(record: VehicleRecord): Vehicle {
     lastInspectionDate: toIsoDateOrNull(record.lastInspectionDate),
     nextInspectionDueDate: toIsoDateOrNull(record.nextInspectionDueDate),
     lastKnownOdometerKm: record.lastKnownOdometerKm,
-    dataFetchedAt: toIsoDateTimeOrNull(record.dataFetchedAt),
     createdAt: toIsoDateTime(record.createdAt),
     updatedAt: toIsoDateTime(record.updatedAt),
   };
@@ -147,7 +141,9 @@ export function vehicleSearchWhere(term: string): Prisma.VehicleWhereInput {
  * about what "due soon" means. `nextInspectionDueDate` is a `date` column, so
  * both bounds are UTC midnights — a calendar date, not an instant.
  */
-export function inspectionDueSoonWhere(today: string): Prisma.VehicleWhereInput {
+export function inspectionDueSoonWhere(
+  today: string,
+): Prisma.VehicleWhereInput {
   const midnight = (offsetDays: number): Date => {
     const date = new Date(`${today}T00:00:00.000Z`);
     date.setUTCDate(date.getUTCDate() + offsetDays);

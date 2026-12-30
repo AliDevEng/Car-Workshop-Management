@@ -19,8 +19,11 @@ aligned with the frontend.
 | Remaining area | Progress | Blocker or next step |
 |---|---:|---|
 | [B0 — Foundation](IMPLEMENTATION_PLAN.md#b0) | 9/10 | Configure branch protection on `main` (CI already runs on pull requests) |
-| [B10 — Vehicle data](IMPLEMENTATION_PLAN.md#b10) | 5/6 | HTTP client and credential rules built (B10.5.1, B10.5.3); the response mapping and contract run need a contracted provider (B10.5.2, B10.5.4) |
-| [B13 — Release readiness](IMPLEMENTATION_PLAN.md#b13) | 5/6 | Verify the provider and production VPS |
+| [B13 — Release readiness](IMPLEMENTATION_PLAN.md#b13) | 5/6 | Verify the final journeys and the production VPS |
+
+[B10](IMPLEMENTATION_PLAN.md#b10) is closed at 5/6: B10.5, the external
+vehicle-data provider, was withdrawn on 2026-12-30 and the lookup's code removed.
+Withdrawn work is not counted as complete.
 
 See the plan's [status table](IMPLEMENTATION_PLAN.md#status) for the complete
 iteration map.
@@ -39,7 +42,7 @@ iteration map.
 - Manage staff accounts.
 - Evaluate service rules while preserving human approval.
 - Provide audit, privacy, retention, reconciliation and cleanup operations.
-- Integrate vehicle-data providers behind a replaceable boundary.
+- Store partner links as data that administrators can change through the API.
 
 ## 🏗️ Request architecture
 
@@ -52,7 +55,7 @@ flowchart LR
     Service --> Repository[Repository]
     Repository --> Prisma[Prisma]
     Prisma --> DB[(PostgreSQL)]
-    Service --> PDF[PDF / external integrations]
+    Service --> PDF[PDF rendering]
 ```
 
 - **Routes** handle HTTP concerns and never access Prisma directly.
@@ -70,7 +73,6 @@ backend/
 ├── src/
 │   ├── config/      Validated environment configuration
 │   ├── domain/      Backend-only pure business rules
-│   ├── integrations/ Vehicle-data provider boundary
 │   ├── jobs/        Scheduled and lock-protected maintenance jobs
 │   ├── lib/         Prisma, logging, errors and shared infrastructure
 │   ├── modules/     Routes, services and repositories by domain
@@ -139,7 +141,6 @@ Important groups include:
 - PostgreSQL connection and development container credentials
 - Session, form-token and IP-hash secrets
 - Storage path and public base URL
-- Vehicle-data provider selection and API credentials
 - Proxy trust, logging and optional Sentry reporting
 
 Production rejects development placeholder secrets. Browser requests reach the

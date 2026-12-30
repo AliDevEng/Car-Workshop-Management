@@ -886,9 +886,11 @@ COMMIT
 - **Stale `PENDING`.** A turn still `PENDING` after `AI_TIMEOUT_MS + 60 s` was
   lost to a crash. The service treats it as `FAILED`/`TIMEOUT` when reading,
   and the existing hourly cleanup job writes that status.
-- **Circuit breaker.** Move `createCircuitBreaker` from
-  `integrations/vehicle-data/` to `backend/src/lib/circuit-breaker.ts` (one
-  implementation, two users). The AI instance uses 3 consecutive
+- **Circuit breaker.** Create `createCircuitBreaker` in
+  `backend/src/lib/circuit-breaker.ts`. *(2026-12-30: this used to say "move it
+  from `integrations/vehicle-data/`". That code was removed with the vehicle
+  lookup and is available in git history, as are `daily-counter.ts` and the
+  vehicle-data routes this proposal refers to elsewhere.)* The AI instance uses 3 consecutive
   `PROVIDER_UNAVAILABLE`/`TIMEOUT` failures and 5 minutes open. While it is
   open, requests are refused with `AI_TEMPORARILY_UNAVAILABLE` **before**
   reservation, so they spend no quota.
@@ -1393,8 +1395,8 @@ and F14.4–F14.6 after B15.6.
 - [ ] **B15.2 Database.** Migration for the models and enums in §5.1, the GIN
       index, and the settings data migration (§5.4). Settings schema and
       defaults extended.
-- [ ] **B15.3 Provider layer.** Env variables and validation. Move the circuit
-      breaker to `lib/`. Provider type, mock, Gemini adapter, factory and
+- [ ] **B15.3 Provider layer.** Env variables and validation. Create the circuit
+      breaker in `lib/`. Provider type, mock, Gemini adapter, factory and
       prompt (including the scenario rule). Adapter tests against an injected
       `fetch`.
 - [ ] **B15.4 Context and privacy.** `context.ts` and `privacy.ts`, repository
@@ -1454,7 +1456,7 @@ Add these to `DECISIONS.md` **when approved**. Do not add them before.
 | Every provider call is one `DiagnosticTurn` row, claimed before the call and completed after it, with no transaction open during the call | History, usage, quota and idempotency in one record; the claim-before-effect pattern from 2026-09-09 without holding a connection for 45 s |
 | Stored equals sent: session and turn rows hold exactly the masked context sent to the provider | Makes the privacy guarantee a property of the data, testable in one place |
 | The mock AI provider is refused in production | Fake diagnoses reaching a real car is a safety issue, not a configuration mistake |
-| The circuit breaker moves to `backend/src/lib/` | Two users of one implementation |
+| The circuit breaker lives in `backend/src/lib/` | It is not specific to one integration |
 
 ---
 

@@ -19,9 +19,8 @@ import { CSRF_COOKIE_NAME, CSRF_TOKEN_HEADER, ForbiddenError } from 'shared';
  *
  * ## The gap B2.5 asks to reconcile first
  *
- * Login and the public vehicle lookup have no session on first use, so a token
- * derived from a session id would not exist for them. Exempting them is not an
- * option — login CSRF logs a victim into the attacker's account, and §5.2 says
+ * Login has no session on first use, so a token derived from a session id would
+ * not exist for it. Exempting it is not an option — login CSRF logs a victim into the attacker's account, and §5.2 says
  * never to exempt by prefix.
  *
  * So an anonymous caller gets a binding of their own: a random id in an

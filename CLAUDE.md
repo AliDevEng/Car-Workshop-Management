@@ -96,7 +96,6 @@ a real bug in a system like this.
 | Checking for a booking conflict before inserting | An exclusion constraint in the database |
 | Deducting stock when a line is added | Deduct once, on completion, guarded by `stockDeducted` |
 | Last-write-wins on work orders | Optimistic locking on `version` |
-| Calling the paid vehicle API on page render | User-initiated only, cached 30 days, daily ceiling |
 | Scraping partner websites | Deep links stored as data. §7.2 |
 | Hard-deleting a customer on a GDPR request | Anonymise; documents must survive. §5.5 |
 | Relying on container system fonts in PDFs | Fonts committed and registered explicitly |
@@ -114,7 +113,6 @@ a real bug in a system like this.
 | Returning a Prisma model with a `Decimal` field straight from a route | Convert to string in the repository. Never patch `Decimal.prototype.toJSON`, never trust the serialiser to coerce it |
 | Cursor pagination on a user-sortable column without a composite cursor | Declare sortable columns; `(sortValue, id)` cursors, or capped offset |
 | Searching customers on the E.164 phone only | Store and index both the normalised and the entered form; normalise the query too |
-| Rate-limiting the public vehicle lookup by IP alone | An HMAC form token is required, and the public daily ceiling is separate from the staff one |
 | Registering a variable font or a `.woff2` in the PDF renderer | Static `.ttf` only; the frontend and the PDF use different files of the same typeface |
 | A large `fontSize` in a PDF style with no `lineHeight` of its own | react-pdf resolves an inherited unitless line height against the font size of the node that *declared* it, so a 20 pt title in a page set to `lineHeight: 1.4` gets a 12.6 pt box and prints through the line below. Declare both together; golden-*text* tests cannot see it |
 | Version-checking work order **line** edits | `version` guards header fields and status only; line writes bump it, the client refetches |

@@ -71,6 +71,32 @@ describe('GET /api/audit-log', () => {
     expect(response.data[0]?.user?.id).toBe(admin.userId);
   });
 
+  it('still lists entries written by the withdrawn vehicle lookup (§7.1)', async () => {
+    const admin = await loginAs(harness, { role: 'ADMIN' });
+    const entityId = crypto.randomUUID();
+    await harness.app.prisma.auditLog.create({
+      data: {
+        action: 'vehicle_data.fetched',
+        entityType: 'Vehicle',
+        entityId,
+        afterJson: { make: 'Volvo', dataFetchedAt: '2026-10-01T08:00:00.000Z' },
+      },
+    });
+
+    const response = auditLogListResponseSchema.parse(
+      jsonBody(
+        await get(
+          harness,
+          admin,
+          `/api/audit-log?entityType=Vehicle&entityId=${entityId}`,
+        ).expect(200),
+      ),
+    );
+    expect(response.data.map((entry) => entry.action)).toEqual([
+      'vehicle_data.fetched',
+    ]);
+  });
+
   it('paginates on a cursor, oldest page boundary excluded from the next', async () => {
     const admin = await loginAs(harness, { role: 'ADMIN' });
 
@@ -117,8 +143,11 @@ describe('GET /api/audit-log', () => {
       password: 'this-string-must-never-be-readable',
     }).expect(201);
 
-    const response = await get(harness, admin, '/api/audit-log?limit=100')
-      .expect(200);
+    const response = await get(
+      harness,
+      admin,
+      '/api/audit-log?limit=100',
+    ).expect(200);
 
     expect(response.text).not.toContain('this-string-must-never-be-readable');
     expect(response.text).not.toContain('passwordHash');

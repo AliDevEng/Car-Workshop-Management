@@ -1,16 +1,14 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
 /**
- * The HMAC-signed timestamp issued with a public form (PROJECT_SPEC.md §6.1,
- * §6.2; B5.2.2).
+ * The HMAC-signed timestamp issued with a public form (PROJECT_SPEC.md §6.2;
+ * B5.2.2).
  *
- * It is a spam and **spending** control, not authentication. §6.2's time trap
- * needs to know when the form was rendered, and §6.1 needs something a bot
- * cannot skip before the workshop pays for a vehicle lookup: IP rate limiting
- * alone is defeated by rotating addresses in minutes, and the bill is real
- * money. A signed timestamp costs a legitimate visitor nothing — the page
- * fetches one when it renders — and forces an attacker to make a second
- * request per submission that we can see and count.
+ * It is a spam control, not authentication. §6.2's time trap needs to know when
+ * the form was rendered, and IP rate limiting alone is defeated by rotating
+ * addresses in minutes. A signed timestamp costs a legitimate visitor nothing —
+ * the page fetches one when it renders — and forces an attacker to make a
+ * second request per submission that we can see and count.
  *
  * The token is stateless on purpose. Storing issued tokens would make the
  * public form write to the database before anyone has typed anything, which is
@@ -21,11 +19,11 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
  */
 
 /**
- * Bound into the signature so a token issued for one form is not valid for the
- * other. Without it the free booking-form token would also unlock the paid
- * vehicle lookup, which is the more expensive of the two (§6.1).
+ * Bound into the signature so a token issued for one form is not valid for
+ * another. The booking form is the only one today; the purpose stays in the
+ * signature so a second form cannot be opened with its token.
  */
-export const FORM_TOKEN_PURPOSES = ['booking', 'vehicle-lookup'] as const;
+export const FORM_TOKEN_PURPOSES = ['booking'] as const;
 export type FormTokenPurpose = (typeof FORM_TOKEN_PURPOSES)[number];
 
 /** `<issuedAtMs>.<hmac>` — one field, so a form carries one hidden input. */

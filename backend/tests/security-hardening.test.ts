@@ -15,9 +15,8 @@ import { get, post } from './helpers/work-orders.js';
  * B11.4 — verifying the §5.4 baseline that was not already exercised.
  *
  * Helmet, the global rate limit and the CSRF allow-list already have their
- * own tests in `security.test.ts`; the per-route limiters on the two public
- * endpoints (booking requests, vehicle lookup) already have theirs in
- * `booking-requests.test.ts` and `vehicle-data.test.ts` — B11.4.2 asks that
+ * own tests in `security.test.ts`; the per-route limiter on public booking
+ * requests already has its own in `booking-requests.test.ts` — B11.4.2 asks that
  * both layers exist, and by that point in the plan they already did. What is
  * new here is the 1 MB body cap (B11.4.3) and a direct sweep for
  * `passwordHash` across every response the user module can produce (B11.4.5).
@@ -70,10 +69,7 @@ describe('the 1 MB body cap (§5.4, B11.4.3)', () => {
 
     const response = await supertest(harness.app.server)
       .post('/api/public/booking-requests')
-      .set(
-        'cookie',
-        cookieHeader(bootstrap.jar),
-      )
+      .set('cookie', cookieHeader(bootstrap.jar))
       .set(CSRF_TOKEN_HEADER, bootstrap.token)
       .send({});
 
@@ -137,10 +133,7 @@ describe('passwordHash never reaches a response (§5.4, B11.4.5)', () => {
     const bootstrap = await bootstrapCsrf(harness);
     const response = await supertest(harness.app.server)
       .post('/api/auth/login')
-      .set(
-        'cookie',
-        cookieHeader(bootstrap.jar),
-      )
+      .set('cookie', cookieHeader(bootstrap.jar))
       .set(CSRF_TOKEN_HEADER, bootstrap.token)
       .send({ email, password: 'this-password-must-not-leak-2026' })
       .expect(200);

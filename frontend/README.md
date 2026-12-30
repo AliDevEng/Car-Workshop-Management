@@ -21,7 +21,7 @@ workspace's `shared` package.
 | [F2 — Public site](IMPLEMENTATION_PLAN.md#f2) | 5/6 | Add real workshop-owner photographs |
 | [F8 — Calendar](IMPLEMENTATION_PLAN.md#f8) | 6/8 | Complete remaining booking acceptance work |
 | [F10 — Documents](IMPLEMENTATION_PLAN.md#f10) | 5/6 | Add vehicle-scoped document listing |
-| [F11 — Settings](IMPLEMENTATION_PLAN.md#f11) | 2/7 | Users and company details done; next are rules, partner links, checklists and price defaults |
+| [F11 — Settings](IMPLEMENTATION_PLAN.md#f11) | 2/7 | Users and company details done; checklists and price defaults remain, and rules, advice and partner-link settings wait |
 | [F13 — Admin redesign](IMPLEMENTATION_PLAN.md#f13) | 0/12 | Visual system, shell and dashboard built; the workflow milestones in the [design brief](ADMIN_PANEL_REDESIGN.md) remain |
 | [F12 — Polish](IMPLEMENTATION_PLAN.md#f12) | 0/8 | Accessibility, performance and production acceptance |
 
@@ -49,8 +49,7 @@ Iteration IDs are stable, so F13 intentionally precedes F12 acceptance.
 - Swedish service, about, contact and privacy pages
 - Shared booking overlay opened by every public booking button, with service
   preselection, in-place confirmation, recovery and anti-spam handling
-- Direct `/boka` links remain available; the homepage does not call the
-  vehicle-lookup API
+- Direct `/boka` links remain available
 - Responsive, low-JavaScript pages with server-rendered metadata
 
 ### Admin panel

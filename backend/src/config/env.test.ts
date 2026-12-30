@@ -10,7 +10,8 @@ import { formatEnvError, parseEnv, safeParseEnv } from './env.js';
 
 const valid: Record<string, string> = {
   NODE_ENV: 'test',
-  DATABASE_URL: 'postgresql://mr_automotive:mr_automotive@127.0.0.1:5433/mr_automotive',
+  DATABASE_URL:
+    'postgresql://mr_automotive:mr_automotive@127.0.0.1:5433/mr_automotive',
   SESSION_COOKIE_SECRET: 'a'.repeat(64),
   IP_HASH_SALT: 's'.repeat(32),
   FORM_TOKEN_SECRET: 'f'.repeat(32),
@@ -35,9 +36,6 @@ describe('environment validation', () => {
     expect(env.PORT).toBe(3001);
     expect(env.HOST).toBe('127.0.0.1');
     expect(env.LOG_LEVEL).toBe('info');
-    expect(env.VEHICLE_DATA_PROVIDER).toBe('mock');
-    expect(env.VEHICLE_DATA_DAILY_LIMIT_STAFF).toBe(200);
-    expect(env.VEHICLE_DATA_DAILY_LIMIT_PUBLIC).toBe(100);
     expect(env.STORAGE_PATH).toBe('./storage');
   });
 
@@ -49,10 +47,9 @@ describe('environment validation', () => {
   });
 
   it('treats a blank value as unset', () => {
-    // `VEHICLE_DATA_API_KEY=` is the normal state of .env before Phase 6.
-    const env = parseEnv({ ...valid, VEHICLE_DATA_API_KEY: '' });
+    const env = parseEnv({ ...valid, SENTRY_DSN: '' });
 
-    expect(env.VEHICLE_DATA_API_KEY).toBeUndefined();
+    expect(env.SENTRY_DSN).toBeUndefined();
   });
 
   it.each([
@@ -74,20 +71,16 @@ describe('environment validation', () => {
     expectFailure({ PUBLIC_BASE_URL: 'https://mrautomotive.se/' });
   });
 
-  it('requires an API key once the provider is no longer the mock', () => {
-    const error = expectFailure({ VEHICLE_DATA_PROVIDER: 'biluppgifter' });
-
-    expect(error.issues[0]?.path).toEqual(['VEHICLE_DATA_API_KEY']);
-  });
-
-  it('accepts the real provider when a key is present', () => {
+  it('still boots with the withdrawn vehicle-lookup variables in .env', () => {
+    // §7.1 was withdrawn 2026-12-30. An .env written before that must not stop
+    // the server, whatever provider it names.
     const env = parseEnv({
       ...valid,
       VEHICLE_DATA_PROVIDER: 'biluppgifter',
-      VEHICLE_DATA_API_KEY: 'secret',
+      VEHICLE_DATA_DAILY_LIMIT_STAFF: '200',
     });
 
-    expect(env.VEHICLE_DATA_PROVIDER).toBe('biluppgifter');
+    expect(env).not.toHaveProperty('VEHICLE_DATA_PROVIDER');
   });
 
   it('refuses a process timezone other than UTC', () => {

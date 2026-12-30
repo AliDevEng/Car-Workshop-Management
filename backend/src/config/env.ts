@@ -26,8 +26,6 @@ const logLevelSchema = z.enum([
   'silent',
 ]);
 
-const vehicleDataProviderSchema = z.enum(['mock', 'biluppgifter']);
-
 /** A URL used as a prefix elsewhere; a trailing slash produces `//api`. */
 const baseUrlSchema = z
   .url()
@@ -87,19 +85,6 @@ const envShapeSchema = z.object({
   // when only the frontend's half of the file is present.
   INTERNAL_API_URL: baseUrlSchema.optional(),
 
-  VEHICLE_DATA_PROVIDER: vehicleDataProviderSchema.default('mock'),
-  VEHICLE_DATA_API_KEY: z.string().min(1).optional(),
-  VEHICLE_DATA_DAILY_LIMIT_STAFF: z.coerce
-    .number()
-    .int()
-    .nonnegative()
-    .default(200),
-  VEHICLE_DATA_DAILY_LIMIT_PUBLIC: z.coerce
-    .number()
-    .int()
-    .nonnegative()
-    .default(100),
-
   STORAGE_PATH: z.string().min(1).default('./storage'),
 
   // Development only: the two administrators `prisma/seed.ts` creates, kept
@@ -127,17 +112,6 @@ const envShapeSchema = z.object({
 });
 
 const envSchema = envShapeSchema.superRefine((env, ctx) => {
-  if (
-    env.VEHICLE_DATA_PROVIDER !== 'mock' &&
-    env.VEHICLE_DATA_API_KEY === undefined
-  ) {
-    ctx.addIssue({
-      code: 'custom',
-      path: ['VEHICLE_DATA_API_KEY'],
-      message: `is required when VEHICLE_DATA_PROVIDER is "${env.VEHICLE_DATA_PROVIDER}"`,
-    });
-  }
-
   if (env.NODE_ENV === 'production') {
     for (const key of [
       'SESSION_COOKIE_SECRET',
@@ -159,9 +133,8 @@ export type Env = z.infer<typeof envSchema>;
 
 /**
  * `KEY=` in a `.env` file means "not set", not "set to the empty string".
- * Without this, an optional variable left blank in the template — the normal
- * state of `VEHICLE_DATA_API_KEY` before Phase 6 — fails its own minimum
- * length and stops the process.
+ * Without this, an optional variable left blank in the template, such as
+ * `SENTRY_DSN`, fails its own format check and stops the process.
  */
 function dropBlankValues(
   source: Record<string, string | undefined>,

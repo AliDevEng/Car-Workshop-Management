@@ -19,8 +19,8 @@ import { clientIpHash } from '../auth/service.js';
  * Workshop settings (PROJECT_SPEC.md §4.2, B3.5, B9.7.1).
  *
  * `GET /api/public/workshop` is deliberately public and exposes only the
- * workshop's own details and opening hours — the lookup ceilings and the
- * default hourly rate stay behind a login. `GET /api/settings` returns the
+ * workshop's own details and opening hours — the default hourly rate stays
+ * behind a login. `GET /api/settings` returns the
  * full view for the admin panel. `PATCH /api/settings` is `ADMIN`-only: §5.3
  * does not name workshop settings explicitly, but it is the same "workshop
  * policy, not a mechanic's day-to-day action" class as article prices and

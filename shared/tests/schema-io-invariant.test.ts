@@ -28,7 +28,6 @@ import {
   vehicleMakeSchema,
   vehicleModelSchema,
 } from '../src/schemas/vehicle-catalogue.js';
-import { vehicleDataResultSchema } from '../src/schemas/vehicle-data.js';
 import { vehicleSchema } from '../src/schemas/vehicle.js';
 import {
   workOrderSchema,
@@ -90,7 +89,6 @@ const _invariants: {
   vehicle: true satisfies RoundTrips<typeof vehicleSchema>,
   vehicleMake: true satisfies RoundTrips<typeof vehicleMakeSchema>,
   vehicleModel: true satisfies RoundTrips<typeof vehicleModelSchema>,
-  vehicleDataResult: true satisfies RoundTrips<typeof vehicleDataResultSchema>,
   workOrder: true satisfies RoundTrips<typeof workOrderSchema>,
   workOrderLine: true satisfies RoundTrips<typeof workOrderLineSchema>,
   workOrderListItem: true satisfies RoundTrips<typeof workOrderListItemSchema>,

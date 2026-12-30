@@ -5,7 +5,6 @@ import {
   booleanQuerySchema,
   idSchema,
   isoDateSchema,
-  isoDateTimeSchema,
   nameSchema,
   normalisedRegistrationNumberSchema,
   odometerKmSchema,
@@ -45,9 +44,9 @@ export const vehicleSchema = z.object({
    */
   isNonStandardPlate: z.boolean(),
   /**
-   * Optional, and this is load-bearing. A registration number is looked up
-   * before anyone knows whose car it is — on the public start page, for
-   * example — and requiring an owner would force fake customer records (§4.2).
+   * Optional, and this is load-bearing. A car can be registered before anyone
+   * knows whose it is, or after its owner has left, and requiring an owner
+   * would force fake customer records (§4.2).
    */
   customerId: optionalIdSchema,
   make: nameSchema,
@@ -65,8 +64,6 @@ export const vehicleSchema = z.object({
    * (§4.2) — this column exists so a list does not need a subquery.
    */
   lastKnownOdometerKm: odometerKmSchema.nullable(),
-  /** When the external provider last answered for this plate (§7.1). */
-  dataFetchedAt: isoDateTimeSchema.nullable(),
   ...timestampFields,
 });
 export type Vehicle = z.infer<typeof vehicleSchema>;

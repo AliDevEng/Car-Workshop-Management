@@ -24,9 +24,7 @@ protocols, recommendations, audit trails and operational reporting.
 ### For customers
 
 - Browse the workshop and its services in Swedish.
-- Look up vehicle details by registration number.
 - Send a booking request without being promised an unavailable time slot.
-- Receive clear feedback when an external vehicle-data service is unavailable.
 
 ### For workshop staff
 
@@ -65,7 +63,6 @@ flowchart LR
     Web -->|server-side requests| API
     API --> DB[(PostgreSQL 19)]
     API --> Files[(PDF storage)]
-    API --> Provider[Vehicle-data provider]
 ```
 
 The browser always uses the relative `/api` path. Caddy sends those requests to
@@ -115,20 +112,23 @@ short public overview.
 | 0 — Foundation | Monorepo, strict TypeScript, database, Docker and CI | 🚧 In progress — repository settings remain |
 | 1 — Core data | Authentication, customers, vehicles and admin shell | ✅ Done |
 | 2 — Inventory | Articles, stock ledger and stocktake | ✅ Done |
-| 3 — Booking | Public site, requests, calendar, lookup and phone bookings | 🚧 In progress |
+| 3 — Booking | Public site, requests, calendar and phone bookings | 🚧 In progress |
 | 4 — Work | Work orders, stock deduction and dashboard | ✅ Done |
 | 5 — Documents | Quotes, service protocols and PDFs | 🚧 In progress |
-| 6 — Intelligence | Service rules, settings and real vehicle-data provider | 🚧 In progress |
+| 6 — Intelligence | Service rules, partner links and settings | 🚧 In progress |
 | 7 — Hardening | Audit, GDPR, scheduled jobs, deployment and restore | ✅ Done |
 | 8 — Polish | Admin workflow/design refresh, accessibility, performance and production acceptance | 🚧 In progress |
 
 ### Current snapshot
 
-As of **2026-12-29**:
+As of **2026-12-30**:
 
-- Backend: **101/104 milestones**, with **14/17 iterations done**. Open: a
-  contracted vehicle-data provider (B10); branch protection
-  on GitHub (B0); and a production VPS (B13).
+- Backend: **101/104 milestones**, with **14/17 iterations done**. One is
+  withdrawn (B10.5). Two are open: branch protection on GitHub (B0) and
+  production acceptance on a VPS (B13).
+- The registration-number lookup against an external service was **removed on
+  2026-12-30** because of its cost. Vehicles are entered by hand; partner links
+  are kept. Service rules and advice are postponed.
 - Frontend: **72/101 milestones**, with **9/15 iterations done**. Staff
   accounts (F11.2) and the arbetskvitto UI (F14) are built. The twelve F13
   admin-redesign milestones are still open: its visual system, navigation shell

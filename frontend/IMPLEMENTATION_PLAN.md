@@ -43,6 +43,24 @@ from milestone completions only. Keep existing task IDs when adding new work.
 
 **Overall: 72/101 milestones complete; 9/15 iterations Done.**
 
+**2026-12-30 — scope and order decided by the user**
+([decision log](../docs/DECISIONS.md)):
+
+- **The registration-number lookup is withdrawn and removed** because it costs
+  too much. Tasks F8.7.4, F11.6.2 and F11.6.4 are withdrawn: they stay unticked
+  and are not counted as done. F2.2's and F8.7.1's ticks stay as history of work
+  that was built and has now been removed.
+- **Service rules and advice (F11.3, F11.6) are postponed.** Existing code stays.
+- **Partner links stay as they are** and are not extended for now, so F8.7.3 and
+  F11.4 stay open.
+- **Four parts are built ahead of earlier open steps:** the removal; then
+  F13.1.1–F13.1.4, F13.1.7, F13.3.3, F13.4.2 and F13.4.3; then F13.5.1–F13.5.5 and
+  F13.6.1–F13.6.5; then F13.1.5, F13.1.6 and F13.7.1–F13.7.5.
+
+**No count changes.** Every affected milestone was either already counted (F2.2)
+or still has other open tasks (F8.7, F11.6), and none becomes complete because a
+task in it was withdrawn.
+
 **2026-12-29 — F11.1 respecified as company details, opening hours and special
 days, at the user's request; F11.7 added for the price and quote defaults it used to hold.**
 Its backend half is [B16](../backend/IMPLEMENTATION_PLAN.md#b16). Both were
@@ -95,13 +113,13 @@ every new mutation should use to declare what else it makes stale — see
 | ----------- | ----------------------------------------- | ----- | ---------------------------------- | --------------- | ----------- |
 | [F0](#f0)   | Next.js foundation                        | 0     | B0, B1 shared contracts            | 7/7             | Done        |
 | [F1](#f1)   | Design system                             | 1     | F0                                 | 6/6             | Done        |
-| [F2](#f2)   | Public site                               | 3     | F1, B5.2, B10.1–B10.4              | 5/6             | Blocked     |
+| [F2](#f2)   | Public site                               | 3     | F1, B5.2                           | 5/6             | Blocked     |
 | [F3](#f3)   | Public booking flow                       | 3     | F2, B5                             | 6/6             | Done        |
 | [F4](#f4)   | Admin shell and authentication            | 1     | F1, B2; B3 for search              | 6/6             | Done        |
 | [F5](#f5)   | Dashboard                                 | 4     | F4, B4, B5, B6                     | 6/6             | Done        |
 | [F6](#f6)   | Customers and vehicles                    | 1     | F4, B3 (core)                      | 6/6             | Done        |
 | [F7](#f7)   | Inventory                                 | 2     | F4, B4                             | 6/6             | Done        |
-| [F8](#f8)   | Calendar and booking requests             | 3     | F4, B5, B10.1–B10.4, B10.6, B14    | 6/8             | In progress |
+| [F8](#f8)   | Calendar and booking requests             | 3     | F4, B5, B10.6, B14                 | 6/8             | In progress |
 | [F9](#f9)   | Work orders                               | 4     | F4, B4, B5, B6                     | 7/7             | Done        |
 | [F10](#f10) | Quotes and service protocols              | 5     | F9, B7, B8                         | 5/6             | In progress |
 | [F11](#f11) | Settings, service rules and partner links | 6     | F4, B9, B10; settings contracts    | 2/7             | In progress |
@@ -118,12 +136,12 @@ application milestone. All implementation milestones are initially unchecked.
 | Phase | Frontend delivery                 | Explicit follow-up                                                          |
 | ----- | --------------------------------- | --------------------------------------------------------------------------- |
 | 0     | F0 foundation                     | Complete backend B0/B1 prerequisites within this phase                      |
-| 1     | F1, F4 and F6 core register       | Lookup, history, advice and privacy actions have later owners below         |
+| 1     | F1, F4 and F6 core register       | History, advice and privacy actions have later owners below         |
 | 2     | F7 inventory                      | Partner links are activated in F8.7                                         |
-| 3     | F2, F3 and F8 booking/public site | F8.7 activates F6/F7 lookup and partner links; B6 job actions wait for F9.7 |
+| 3     | F2, F3 and F8 booking/public site | F8.7 activates F6/F7 partner links; B6 job actions wait for F9.7 |
 | 4     | F5 and F9 work management         | F9.7 activates customer/vehicle history and calendar job actions            |
 | 5     | F10 documents                     | Recommendation pre-filling waits for F11.6                                  |
-| 6     | F11 settings and service advice   | F11.6 activates advice in the public site, vehicle detail and protocols     |
+| 6     | F11 settings and service advice   | F11.6 (postponed 2026-12-30) activates advice in vehicle detail and protocols |
 | 7     | Backend B11/B12 hardening         | Supplies the privacy and deployment dependencies verified in F12            |
 | 8     | F13 admin redesign, then F12 acceptance | F13 uses existing workflows; F12.7 activates privacy actions and verifies production sessions |
 
@@ -319,9 +337,9 @@ px, because density is the point there.
 
 ### Layout
 
-**Public.** Single column, maximum 68 characters of body text. The hero is the
-registration-number lookup — the one bold moment on the site. Everything else
-stays quiet and lets it work.
+**Public.** Single column, maximum 68 characters of body text. The hero and its
+booking action are the one bold moment on the site. Everything else stays quiet
+and lets it work.
 
 **Admin.** Persistent 240 px left navigation, collapsing to icons under 1100 px.
 Global search in the top bar, focusable with `/` from anywhere. Detail pages use
@@ -334,7 +352,7 @@ the only way to reach an action.
 
 ### Motion
 
-- Public: **one** orchestrated moment, the lookup result revealing itself.
+- Public: at most **one** orchestrated moment, in the hero.
   Fade-and-slide-up on every section is the generic default and is not used.
 - Admin: motion only where it explains a state change — a row moving, a panel
   opening, a toast confirming. Never on page load. Never decorative.
@@ -1043,11 +1061,11 @@ that ranks locally.
 **Definition of done:** Lighthouse ≥ 95 on performance, accessibility and SEO
 for every public page on a throttled mobile profile.
 
-**Phase:** 3. **Entry dependencies:** F1, B5.2, B10.1–B10.4.
+**Phase:** 3. **Entry dependencies:** F1, B5.2.
 
 Build B5.2 before the shared form-token hook in F2.2. Workshop-settings reads
 must be available for opening hours; coordinate the API contract with backend
-work. Service advice is activated later in F11.6.
+work.
 
 **Milestone checklist — 5/6 complete:**
 
@@ -1096,6 +1114,11 @@ section, page-hero and mobile spacing were tightened after device review.
 <a id="f2-2"></a>
 
 ### F2.2 Start page and hero
+
+> **The lookup half was removed 2026-12-30** (F2.2.1, F2.2.2, F2.2.4–F2.2.8 and
+> F2.2.10). The hero had already become a booking button. The form-token hook
+> (F2.2.3) lives on for the booking form, and F2.2.9 is unaffected. The ticks and
+> the text below are history.
 
 **Acceptance:** An explicit lookup returns a result or a useful booking
 fallback.
@@ -1233,7 +1256,7 @@ performance/accessibility/SEO; reports live in
 
 | Field                       | Record                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Current milestone / blocker | Blocked at 4/6. Every frontend-owned implementation, fixture journey, responsive review, crawl check and performance check is complete. F2.2 remains blocked until B5.2 and B10.1–B10.4 provide the live form-token and vehicle-lookup endpoints. F2.4 awaits real photographs of the two owners; the workshop/opening-hours API from B3.5 is now connected. The supplied M&R AUTOMOTIVE logo is integrated, but it is not a substitute for those owner photographs.                                               |
+| Current milestone / blocker | Blocked at 5/6. Every frontend-owned implementation, fixture journey, responsive review, crawl check and performance check is complete. F2.2 is done; its vehicle lookup was removed 2026-12-30. F2.4 awaits real photographs of the two owners; the workshop/opening-hours API from B3.5 is now connected. The supplied M&R AUTOMOTIVE logo is integrated, but it is not a substitute for those owner photographs.                                               |
 | Verification evidence       | 2026-09-09. `pnpm --filter frontend typecheck` passed. `pnpm --filter frontend test` passed — 89 tests. `pnpm --filter frontend test:e2e -- --reporter=line` passed — 41 browser tests, including active navigation, six service images, keyboard operation and no horizontal overflow at 320/440 px. `pnpm --filter frontend build` passed. Eleven refreshed Lighthouse 13.4.1 mobile/simulated-throttling reports passed the 95 performance/accessibility/SEO budget; scores and report paths are recorded above. |
 | Completed on                | —                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 
@@ -2075,7 +2098,7 @@ viewport against the real backend (F7.6.1, F7.6.3, F7.6.4).
 **Definition of done:** a request becomes a scheduled booking in under thirty
 seconds, and an overlapping drop is refused with a clear message.
 
-**Phase:** 3. **Entry dependencies:** F4, B5, B10.1–B10.4, B10.6.
+**Phase:** 3. **Entry dependencies:** F4, B5, B10.6.
 
 B10.6 supplies partner links. Day-view work-order actions need B6; their
 activation and acceptance are owned by F9.7.
@@ -2088,7 +2111,8 @@ activation and acceptance are owned by F9.7.
 - [x] **[F8.4](#f8-4)** — Day view
 - [x] **[F8.5](#f8-5)** — Calendar performance
 - [ ] **[F8.6](#f8-6)** — Calendar and booking acceptance
-- [ ] **[F8.7](#f8-7)** — Activate vehicle lookup and partner links
+- [ ] **[F8.7](#f8-7)** — Activate partner links (the vehicle lookup is
+      withdrawn)
 - [x] **[F8.8](#f8-8)** — Booking a customer who rings in
 
 <a id="f8-1"></a>
@@ -2277,10 +2301,14 @@ goal.
 
 ### F8.7 Activate vehicle lookup and partner links
 
-**Acceptance:** The previously reserved lookup and partner actions work with the
-mock API.
+**Acceptance:** The previously reserved partner actions work.
 
-- [x] **F8.7.1** After B10.1–B10.4, connect the explicit vehicle-detail and
+> **The lookup half is withdrawn, 2026-12-30.** F8.7.1 was built and has been
+> removed: the button on the vehicle page and the one in `Nytt fordon` are gone.
+> F8.7.4 will not be done. The milestone stays open for F8.7.3 alone, which
+> belongs to the partner links and is not being worked on now.
+
+- [x] **F8.7.1** *(built, then removed 2026-12-30)* After B10.1–B10.4, connect the explicit vehicle-detail and
       vehicle-create lookup actions reserved in F6; display cache age and
       provider failure states.
       Vehicle detail: a "Uppdatera från fordonsregistret" button
@@ -2305,7 +2333,7 @@ mock API.
       from this plan or `PROJECT_SPEC.md`, and no popup-blocking scenario was
       observed in manual testing, so it was left rather than guessed at
       (CLAUDE.md: ask rather than invent a requirement).
-- [ ] **F8.7.4** Verify all flows using the mock provider. The real paid
+- [ ] **F8.7.4** *(withdrawn 2026-12-30, not done)* Verify all flows using the mock provider. The real paid
       provider still waits until Phase 6.
       The public lookup path is verified live end to end against the real
       mock-provider fixture, unmocked (`e2e/public-site.spec.ts`, "vehicle
@@ -2434,13 +2462,13 @@ code, and all three are fixed:**
       The iteration's own stated Definition of Done ("a request becomes a
       scheduled booking in under thirty seconds, and an overlapping drop is
       refused with a clear message") holds, verified live. F8 is not marked
-      Done because F8.6 and F8.7 each have one named, unverified item
-      (F8.6.3's adjacent/cancelled walkthrough; F8.7.3's copy-fallback and
-      F8.7.4's admin-lookup browser verification) rather than a masked gap.
+      Done because F8.6 and F8.7 each have one named, open item
+      (F8.6.3's adjacent/cancelled walkthrough; F8.7.3's copy-fallback) rather
+      than a masked gap. F8.7.4 was a third until it was withdrawn 2026-12-30.
 
 | Field                       | Record                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Current milestone / blocker | F8.1–F8.5 done. F8.6.3 (adjacent/cancelled walkthrough), F8.7.3 (copy-and-open fallback, scope unspecified) and F8.7.4 (browser verification of the two F8.7.1 admin actions) remain.                                                                                                                                                                                                                                   |
+| Current milestone / blocker | F8.1–F8.5 done. F8.6.3 (adjacent/cancelled walkthrough) and F8.7.3 (copy-and-open fallback, scope unspecified) remain. F8.7.4 was withdrawn 2026-12-30.                                                                                                                                                                                                                                   |
 | Verification evidence       | 2026-09-16. `pnpm check` clean — typecheck, ESLint at `--max-warnings 0`, `pnpm -r test` (155 frontend + 710 backend + shared, 1 pre-existing skip), `type-coverage` 99.58% against the 99.5% floor. `pnpm exec playwright test` — new `e2e/bookings-calendar.spec.ts` (4/4) and the corrected `e2e/public-site.spec.ts` (16/16, including the new unmocked real-backend test) both green in isolation and together under parallel workers. Live verification beyond the automated suites: weekend/past-date calendar styling, phone/regnr customer-vehicle matching, drag success and drag-into-conflict-with-rollback, the unhandled-count badge live-updating, and both day/week views at a 1180×820 tablet viewport — each captured as a screenshot during this session. |
 | Completed on                | —                                                                                                                                                                                                                                                                                                                                                                                                                          |
 
@@ -2845,7 +2873,7 @@ data.
 **Definition of done:** a partner site redesign is fixed by an admin in under a
 minute, with no deploy.
 
-**Phase:** 6. **Entry dependencies:** F4, B9, B10; settings contracts.
+**Phase:** 6. **Entry dependencies:** F4, B9, B10.6; settings contracts.
 
 Coordinate settings, users, rules, partner and checklist contracts before their
 forms. If a planned preview/import endpoint is missing from the backend plan,
@@ -2856,10 +2884,11 @@ success state.
 
 - [x] **[F11.1](#f11-1)** — Company details, opening hours and special days
 - [x] **[F11.2](#f11-2)** — Users
-- [ ] **[F11.3](#f11-3)** — Service rules
+- [ ] **[F11.3](#f11-3)** — Service rules (postponed)
 - [ ] **[F11.4](#f11-4)** — Partner links
 - [ ] **[F11.5](#f11-5)** — Checklist templates
 - [ ] **[F11.6](#f11-6)** — Activate service advice and verify settings
+      (postponed)
 - [ ] **[F11.7](#f11-7)** — Price and quote defaults
 
 <a id="f11-1"></a>
@@ -3012,6 +3041,8 @@ emails.
 
 ### F11.3 Service rules
 
+**Postponed 2026-12-30** by the user's decision; not withdrawn.
+
 **Acceptance:** Service rules are traceable, editable and previewable.
 
 - [ ] **F11.3.1** List filterable by make and service type
@@ -3055,16 +3086,19 @@ emails.
 
 ### F11.6 Activate service advice and verify settings
 
+**Postponed 2026-12-30** by the user's decision. F11.6.2 and F11.6.4 depended on
+the registration-number lookup and are withdrawn, not done.
+
 **Acceptance:** Deferred service integrations work and settings acceptance is
 recorded.
 
 - [ ] **F11.6.1** After B9, activate the F6 vehicle recommendations with
       severity, explanation, sourceNote and recorded accept/dismiss actions.
-- [ ] **F11.6.2** Populate the reserved suggested-services area on the public
+- [ ] **F11.6.2** *(withdrawn 2026-12-30)* Populate the reserved suggested-services area on the public
       hero using only the public API response.
 - [ ] **F11.6.3** Connect accepted-recommendation pre-filling to F10
       next-service fields; staff can still review and edit before finalisation.
-- [ ] **F11.6.4** With B10.5 configured, verify the real-provider boundary
+- [ ] **F11.6.4** *(withdrawn 2026-12-30)* With B10.5 configured, verify the real-provider boundary
       through the separately authorised manual contract test; regular frontend
       tests still use fixtures.
 - [ ] **F11.6.5** Change a partner link in settings and verify the updated
@@ -3091,7 +3125,7 @@ a quote is valid.
 
 | Field                       | Record                                                 |
 | --------------------------- | ------------------------------------------------------ |
-| Current milestone / blocker | 2/7: F11.1 and F11.2 done. F11.3 is next              |
+| Current milestone / blocker | 2/7: F11.1 and F11.2 done. F11.3 and F11.6 are postponed (2026-12-30) |
 | Verification evidence       | Pending — add commands/results, commit or report links |
 | Completed on                | —                                                      |
 
@@ -3471,7 +3505,7 @@ Brief reference: §§9.1–9.2.
 - [ ] **F13.8.3** Share creation form behavior across entry points; validate
       context IDs and handle inactive/missing/ownerless records explicitly.
 - [ ] **F13.8.4** Verify clearing optional fields, autosave recovery, owner change,
-      persistent vehicle history and user-initiated provider lookup.
+      and persistent vehicle history.
 
 <a id="f13-9"></a>
 

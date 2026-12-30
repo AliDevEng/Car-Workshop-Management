@@ -45,8 +45,7 @@ colors and layout thresholds are starting values to verify in the browser, not
 claims that those values have already passed usability or contrast testing.
 
 F13 precedes the final F12 acceptance pass. It can start from the implemented
-F4–F10 flows without waiting for the paid vehicle-data provider or real workshop
-photographs. Existing F8/F10 acceptance gaps and F11 features keep their owners.
+F4–F10 flows without waiting for real workshop photographs. Existing F8/F10 acceptance gaps and F11 features keep their owners.
 F13 must not mark those iterations Done or invent placeholder implementations to
 claim that the redesigned panel is complete.
 
@@ -371,8 +370,8 @@ Recommended visible order:
 
 Do not make customer lookup a gate: a new caller must be bookable immediately.
 Avoid rendering an empty vehicle form before the user chooses to add a vehicle.
-Keep registration lookup user-initiated and preserve catalogue/free-text make and
-model entry. An existing customer/vehicle launched from a detail page is
+Preserve catalogue/free-text make and model entry. Nothing is looked up in an
+external register (withdrawn 2026-12-30, spec §7.1). An existing customer/vehicle launched from a detail page is
 prefilled and explicitly named; users can see and change the selection.
 
 ### 7.2 Availability and validation
@@ -501,8 +500,8 @@ inspection status. Group extensive technical fields under `Fordonsuppgifter`.
 Keep service history, documents, recommendations and partner links discoverable.
 The vehicle remains the permanent service-record anchor when ownership changes.
 
-Move `Byt ägare` into a secondary menu. Retain user-initiated vehicle-data lookup,
-provider failures and the existing cost/availability protections. F10 owns
+Move `Byt ägare` into a secondary menu. The external vehicle-data lookup was
+removed on 2026-12-30 (spec §7.1); every field here is entered by hand. F10 owns
 vehicle-scoped document listing; F11 owns recommendation activation. Styling those
 areas does not complete their contracts.
 
@@ -862,7 +861,7 @@ F12 remains the final release gate for both public and admin experiences,
 production authentication, privacy activation, actual workshop device checks and
 release evidence. It can reuse dated F13 evidence where still applicable; it must
 recheck affected behavior after later feature changes. F13 does not close the
-paid provider, real photography, production VPS or other unrelated blockers.
+real photography, production VPS or other unrelated blockers.
 
 ## 14. Acceptance fixtures and scenarios
 

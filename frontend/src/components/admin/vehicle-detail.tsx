@@ -3,7 +3,6 @@
 import {
   ExternalLinkIcon,
   Link2Icon,
-  RefreshCwIcon,
   UserRoundIcon,
   WrenchIcon,
 } from 'lucide-react';
@@ -17,7 +16,6 @@ import {
 import { DetailLayout } from '@/components/admin/detail-layout';
 import { FieldGrid, FieldGridFull } from '@/components/admin/field-grid';
 import { InlineField } from '@/components/admin/inline-field';
-import { notifyError, notifySuccess } from '@/components/admin/notify';
 import { OdometerSparkline } from '@/components/admin/odometer-sparkline';
 import { PageHeader } from '@/components/admin/page-header';
 import { ReassignOwnerDialog } from '@/components/admin/reassign-owner-dialog';
@@ -39,15 +37,13 @@ import {
   validateModelYear,
   validateVin,
 } from '@/lib/admin/validators';
-import { useCurrentUser } from '@/lib/api/current-user';
 import { usePartnerLinks } from '@/lib/api/partner-links';
-import { useRefreshVehicleData } from '@/lib/api/vehicle-data';
 import {
   useOdometerReadings,
   useUpdateVehicle,
   useVehicle,
 } from '@/lib/api/vehicles';
-import { formatDate, formatRelative } from '@/lib/format/date';
+import { formatDate } from '@/lib/format/date';
 import { formatOdometer } from '@/lib/format/odometer';
 
 const validateName = schemaValidator(nameSchema);
@@ -64,9 +60,6 @@ export function VehicleDetailPage({
   const vehicleQuery = useVehicle(vehicleId);
   const updateVehicle = useUpdateVehicle(vehicleId);
   const odometerQuery = useOdometerReadings(vehicleId);
-  const currentUserQuery = useCurrentUser();
-  const isAdmin = currentUserQuery.data?.role === 'ADMIN';
-  const refreshVehicleData = useRefreshVehicleData(vehicleId);
   const partnerLinksQuery = usePartnerLinks({ isActive: true });
 
   const error =
@@ -133,17 +126,6 @@ export function VehicleDetailPage({
 
   async function saveVin(value: string): Promise<void> {
     await updateVehicle.mutateAsync({ vin: value === '' ? null : value });
-  }
-
-  async function handleRefreshVehicleData(): Promise<void> {
-    try {
-      const updated = await refreshVehicleData.mutateAsync();
-      notifySuccess(
-        `Biluppgifter uppdaterade för ${updated.registrationNumberDisplay}.`,
-      );
-    } catch (error) {
-      notifyError(error);
-    }
   }
 
   const readingsOldestFirst = [...(odometerQuery.data?.data ?? [])]
@@ -250,36 +232,6 @@ export function VehicleDetailPage({
                     }
                   />
                 </FieldGrid>
-
-                <div className="mt-4 flex flex-col gap-2 rounded-sharp border border-dashed border-border p-3">
-                  <p className="text-sm font-medium">
-                    Biluppgifter från fordonsregistret
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {vehicle.dataFetchedAt === null
-                      ? 'Aldrig hämtat.'
-                      : `Senast hämtat ${formatRelative(vehicle.dataFetchedAt)} (${formatDate(vehicle.dataFetchedAt)}).`}
-                  </p>
-                  {isAdmin ? (
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      className="self-start"
-                      isPending={refreshVehicleData.isPending}
-                      onClick={() => {
-                        void handleRefreshVehicleData();
-                      }}
-                    >
-                      <RefreshCwIcon aria-hidden="true" />
-                      Uppdatera från fordonsregistret
-                    </Button>
-                  ) : (
-                    <p className="text-xs text-muted-foreground">
-                      Endast administratörer kan hämta nya uppgifter.
-                    </p>
-                  )}
-                </div>
               </CardContent>
             </Card>
 

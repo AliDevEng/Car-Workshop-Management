@@ -27,10 +27,10 @@ import { patch, post, seedSubject } from './helpers/work-orders.js';
  * scheduled jobs write.
  *
  * What was missing when this iteration started — confirmed by grepping every
- * test file for `auditLog.find` before writing this one — is the six actions
+ * test file for `auditLog.find` before writing this one — is the five actions
  * below: `checklist-templates.test.ts`, `service-rules.test.ts`,
- * `service-recommendations.test.ts`, `partner-links.test.ts`,
- * `settings.test.ts` and `vehicle-data.test.ts` all exercised their routes
+ * `service-recommendations.test.ts`, `partner-links.test.ts` and
+ * `settings.test.ts` all exercised their routes
  * without ever reading the log back. This file closes exactly that gap,
  * rather than re-testing the ~30 actions already covered elsewhere.
  */
@@ -64,7 +64,9 @@ describe('checklist templates', () => {
         }).expect(201),
       ),
     );
-    expect(await auditRow('checklist_template.created', created.template.id)).not.toBeNull();
+    expect(
+      await auditRow('checklist_template.created', created.template.id),
+    ).not.toBeNull();
 
     await patch(
       harness,
@@ -72,7 +74,9 @@ describe('checklist templates', () => {
       `/api/checklist-templates/${created.template.id}`,
       { name: 'Uppdaterad mall' },
     ).expect(200);
-    expect(await auditRow('checklist_template.updated', created.template.id)).not.toBeNull();
+    expect(
+      await auditRow('checklist_template.updated', created.template.id),
+    ).not.toBeNull();
   });
 });
 
@@ -88,12 +92,16 @@ describe('service rules', () => {
         }).expect(201),
       ),
     );
-    expect(await auditRow('service_rule.created', created.rule.id)).not.toBeNull();
+    expect(
+      await auditRow('service_rule.created', created.rule.id),
+    ).not.toBeNull();
 
     await patch(harness, admin, `/api/service-rules/${created.rule.id}`, {
       intervalKm: 20_000,
     }).expect(200);
-    expect(await auditRow('service_rule.updated', created.rule.id)).not.toBeNull();
+    expect(
+      await auditRow('service_rule.updated', created.rule.id),
+    ).not.toBeNull();
 
     const header =
       'Märke;Modell;Motorkod;Årsmodell från;Årsmodell till;Tjänst;Intervall km;Intervall månader;Anteckning;Källa';
@@ -145,9 +153,10 @@ describe('service recommendations', () => {
       { km: 5_000 },
     ).expect(201);
 
-    const recommendations = await harness.app.prisma.serviceRecommendation.findMany(
-      { where: { vehicleId: subject.vehicleId } },
-    );
+    const recommendations =
+      await harness.app.prisma.serviceRecommendation.findMany({
+        where: { vehicleId: subject.vehicleId },
+      });
     expect(recommendations.length).toBeGreaterThanOrEqual(2);
     const [first, second] = recommendations;
     if (first === undefined || second === undefined) {
@@ -163,7 +172,9 @@ describe('service recommendations', () => {
         ).expect(200),
       ),
     );
-    expect(await auditRow('service_recommendation.accepted', first.id)).not.toBeNull();
+    expect(
+      await auditRow('service_recommendation.accepted', first.id),
+    ).not.toBeNull();
 
     serviceRecommendationResponseSchema.parse(
       jsonBody(
@@ -174,7 +185,9 @@ describe('service recommendations', () => {
         ).expect(200),
       ),
     );
-    expect(await auditRow('service_recommendation.dismissed', second.id)).not.toBeNull();
+    expect(
+      await auditRow('service_recommendation.dismissed', second.id),
+    ).not.toBeNull();
   });
 });
 
@@ -189,12 +202,16 @@ describe('partner links', () => {
         }).expect(201),
       ),
     );
-    expect(await auditRow('partner_link.created', first.link.id)).not.toBeNull();
+    expect(
+      await auditRow('partner_link.created', first.link.id),
+    ).not.toBeNull();
 
     await patch(harness, admin, `/api/partner-links/${first.link.id}`, {
       name: 'Omdöpt länk',
     }).expect(200);
-    expect(await auditRow('partner_link.updated', first.link.id)).not.toBeNull();
+    expect(
+      await auditRow('partner_link.updated', first.link.id),
+    ).not.toBeNull();
 
     const second = partnerLinkResponseSchema.parse(
       jsonBody(
@@ -228,8 +245,6 @@ describe('settings', () => {
       operational: {
         defaultHourlyRateOre: 73_000,
         quoteValidityDays: 30,
-        vehicleLookupDailyLimitStaff: 200,
-        vehicleLookupDailyLimitPublic: 100,
       },
     }).expect(200);
 
@@ -239,31 +254,5 @@ describe('settings', () => {
     });
     expect(entry).not.toBeNull();
     settingsResponseSchema.parse(entry?.afterJson);
-  });
-});
-
-describe('vehicle data', () => {
-  it('records vehicle_data.fetched on a staff refresh', async () => {
-    // A fixture registration number the mock provider (§7.1, B10.1) answers
-    // for — the same one `vehicle-data.test.ts` uses for its own refresh
-    // coverage.
-    const registrationNumber = 'DEF456';
-    const vehicle = await harness.app.prisma.vehicle.create({
-      data: {
-        registrationNumber,
-        registrationNumberDisplay: registrationNumber,
-        make: 'Okänt fabrikat',
-        model: 'Okänd modell',
-      },
-      select: { id: true },
-    });
-
-    await post(
-      harness,
-      admin,
-      `/api/vehicles/${vehicle.id}/vehicle-data/refresh`,
-    ).expect(200);
-
-    expect(await auditRow('vehicle_data.fetched', vehicle.id)).not.toBeNull();
   });
 });

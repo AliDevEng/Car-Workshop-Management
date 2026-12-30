@@ -34,9 +34,6 @@ export function msUntilTokenUsable(
   now: number,
   window: TokenWindow,
 ): number {
-  if (window.minAgeMs === 0) {
-    return 0;
-  }
   return Math.max(
     0,
     receivedAt + window.minAgeMs + TOKEN_MIN_AGE_BUFFER_MS - now,

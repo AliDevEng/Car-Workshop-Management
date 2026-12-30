@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import {
   issueFormToken,
@@ -78,13 +79,27 @@ describe('verifyFormToken', () => {
   });
 
   it('rejects a token minted for another purpose', () => {
-    // Otherwise the free booking form would unlock the paid vehicle lookup.
+    // Signed by hand: the withdrawn vehicle lookup's purpose is no longer one
+    // the module can issue, but the server did issue such tokens.
+    const issuedAt = String(ISSUED.getTime());
+    const signature = createHmac('sha256', SECRET)
+      .update(`form:vehicle-lookup:${issuedAt}`)
+      .digest('hex');
     expect(
-      verifyFormToken(SECRET, 'vehicle-lookup', token, {
+      verifyFormToken(SECRET, 'booking', `${issuedAt}.${signature}`, {
         ...WINDOW,
         now: at(30),
       }),
     ).toBe('BAD_SIGNATURE');
+  });
+
+  it('keeps the signature format of the booking tokens already issued', () => {
+    // A visitor with /boka open during a deploy must still be able to send.
+    const issuedAt = String(ISSUED.getTime());
+    const signature = createHmac('sha256', SECRET)
+      .update(`form:booking:${issuedAt}`)
+      .digest('hex');
+    expect(token).toBe(`${issuedAt}.${signature}`);
   });
 
   it('rejects a token signed with another secret', () => {

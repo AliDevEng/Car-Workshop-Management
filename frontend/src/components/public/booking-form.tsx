@@ -203,7 +203,7 @@ export function BookingForm({
   telephoneHref,
 }: BookingFormProps) {
   const router = useRouter();
-  const token = usePublicFormToken({ purpose: 'booking' });
+  const token = usePublicFormToken();
   const [status, setStatus] = useState<FormStatus>({ kind: 'idle' });
   const formRef = useRef<HTMLFormElement>(null);
 

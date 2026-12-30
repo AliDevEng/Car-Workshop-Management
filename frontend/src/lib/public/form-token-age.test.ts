@@ -8,7 +8,6 @@ import {
 } from './form-token-age';
 
 const BOOKING: TokenWindow = { minAgeMs: 3_000, maxAgeMs: 2 * 60 * 60_000 };
-const LOOKUP: TokenWindow = { minAgeMs: 0, maxAgeMs: 2 * 60 * 60_000 };
 
 describe('isTokenStale', () => {
   it('keeps a token that is well inside its window', () => {
@@ -35,9 +34,5 @@ describe('msUntilTokenUsable', () => {
 
   it('sends a token that is old enough at once', () => {
     expect(msUntilTokenUsable(0, 10_000, BOOKING)).toBe(0);
-  });
-
-  it('never waits for a form without a minimum age', () => {
-    expect(msUntilTokenUsable(1_000, 1_000, LOOKUP)).toBe(0);
   });
 });

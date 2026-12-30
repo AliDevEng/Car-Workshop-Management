@@ -38,7 +38,7 @@ import {
  * `make` and `model` are `NOT NULL` (§4.2) and a booking must never be blocked
  * by a field nobody has asked the customer for yet, so a car created from a
  * booking — public request or telephone call — starts out saying "unknown"
- * and a human corrects it on the vehicle page, or B10's lookup fills it in.
+ * and a human corrects it on the vehicle page.
  *
  * Exported so the two booking paths name the same two strings. They are also
  * what {@link fillMissingVehicleFactsInTransaction} treats as "still empty",

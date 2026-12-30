@@ -81,6 +81,60 @@ test.describe('customers and vehicles (F6)', () => {
     await expect(page.getByText(customerName).first()).toBeVisible();
   });
 
+  test('registers a vehicle entirely by hand and edits its inspection dates (§7.1)', async ({
+    page,
+  }) => {
+    await login(page);
+    const plate = uniqueStandardPlate('MAN');
+
+    await page.goto('/admin/fordon');
+    await page.getByRole('button', { name: 'Nytt fordon' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Registreringsnummer').fill(plate);
+    await dialog.getByLabel('Märke').fill('Volvo');
+    await dialog.getByLabel('Modell').fill('V70');
+    // Nothing offers to fetch the details from a register any longer.
+    await expect(
+      dialog.getByRole('button', { name: 'Hämta biluppgifter' }),
+    ).toHaveCount(0);
+    await dialog.getByRole('button', { name: 'Skapa fordon' }).click();
+
+    await expect(page).toHaveURL(/\/admin\/fordon\/.+/);
+    await expect(
+      page.getByRole('heading', { name: spacedDisplay(plate) }),
+    ).toBeVisible();
+    await expect(page.getByText(/fordonsregistret/)).toHaveCount(0);
+
+    const saved: string[] = [];
+    for (const [label, monthButton] of [
+      ['Senast besiktigad', 'Föregående månad'],
+      ['Nästa besiktning senast', 'Nästa månad'],
+    ] as const) {
+      const response = page.waitForResponse(
+        (candidate) =>
+          candidate.request().method() === 'PATCH' &&
+          candidate.url().includes('/api/vehicles/'),
+      );
+      const field = page.getByLabel(label);
+      await field.click();
+      await page.getByRole('button', { name: monthButton }).click();
+      // The 15th appears once in any six-week grid.
+      await page.getByRole('gridcell', { name: '15', exact: true }).click();
+      expect((await response).status()).toBe(200);
+      await expect(field).toHaveText(/^15 /);
+      saved.push(await field.innerText());
+    }
+
+    await page.reload();
+    await expect(page.getByLabel('Senast besiktigad')).toHaveText(
+      saved[0] ?? '',
+    );
+    await expect(page.getByLabel('Nästa besiktning senast')).toHaveText(
+      saved[1] ?? '',
+    );
+    expect(saved[0]).not.toBe(saved[1]);
+  });
+
   test('reassigns a vehicle to another customer and keeps its odometer history (F6.6.2)', async ({
     page,
   }) => {

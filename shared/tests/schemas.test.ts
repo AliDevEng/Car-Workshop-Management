@@ -23,7 +23,6 @@ import * as serviceRuleSchemas from '../src/schemas/service-rule.js';
 import * as settingsSchemas from '../src/schemas/settings.js';
 import * as stockSchemas from '../src/schemas/stock.js';
 import * as userSchemas from '../src/schemas/user.js';
-import * as vehicleDataSchemas from '../src/schemas/vehicle-data.js';
 import * as vehicleSchemas from '../src/schemas/vehicle.js';
 import * as workOrderSchemas from '../src/schemas/work-order.js';
 
@@ -58,7 +57,6 @@ const domainModules: ReadonlyArray<readonly [string, Record<string, unknown>]> =
     ['service-protocol', serviceProtocolSchemas],
     ['partner-link', partnerLinkSchemas],
     ['settings', settingsSchemas],
-    ['vehicle-data', vehicleDataSchemas],
     ['audit', auditSchemas],
     ['search', searchSchemas],
     ['dashboard', dashboardSchemas],
@@ -338,45 +336,6 @@ describe('service rules (§7.3)', () => {
         intervalKm: 120_000,
       }).success,
     ).toBe(false);
-  });
-});
-
-describe('public vehicle lookup suggestions (§6.1)', () => {
-  it('keeps the public projection useful without leaking internal fields', () => {
-    const result = vehicleDataSchemas.vehicleLookupResponseSchema.parse({
-      registrationNumber: 'ABC123',
-      data: null,
-      source: 'PROVIDER',
-      fetchedAt: '2026-09-09T08:00:00.000Z',
-      ownerName: 'Must not leave the API boundary',
-      suggestedServices: [
-        {
-          serviceType: 'BRAKE_FLUID',
-          severity: 'DUE_SOON',
-          explanation: 'Bromsvätskan närmar sig bytesintervallet.',
-          sourceNote: 'Volvo serviceschema 2022',
-          vehicleId: 'internal-id',
-        },
-      ],
-    });
-
-    expect(result.unavailableReason).toBeNull();
-    expect(result.suggestedServices).toHaveLength(1);
-    expect(result).not.toHaveProperty('ownerName');
-    expect(result.suggestedServices[0]).not.toHaveProperty('vehicleId');
-  });
-
-  it('distinguishes a spent public budget from provider downtime', () => {
-    const result = vehicleDataSchemas.vehicleLookupResponseSchema.parse({
-      registrationNumber: 'ABC123',
-      data: null,
-      source: 'UNAVAILABLE',
-      unavailableReason: 'PUBLIC_LIMIT_REACHED',
-      fetchedAt: null,
-    });
-
-    expect(result.unavailableReason).toBe('PUBLIC_LIMIT_REACHED');
-    expect(result.suggestedServices).toEqual([]);
   });
 });
 

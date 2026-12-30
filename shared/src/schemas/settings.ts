@@ -198,8 +198,8 @@ export const DEFAULT_WORKSHOP_DETAILS: WorkshopDetails =
 
 /**
  * `GET /api/public/workshop` (B3.5.2). Only fields that are deliberately
- * public: the daily lookup ceilings, the default hourly rate and anything else
- * operational stay behind authentication.
+ * public: the default hourly rate and anything else operational stay behind
+ * authentication.
  */
 export const publicWorkshopInfoSchema = z.object({
   workshop: workshopDetailsSchema,
@@ -209,16 +209,15 @@ export const publicWorkshopInfoSchema = z.object({
 export type PublicWorkshopInfo = z.infer<typeof publicWorkshopInfoSchema>;
 
 /**
- * The operational settings, `ADMIN`-only (B9.7). The two vehicle-lookup
- * ceilings are separate on purpose: a shared ceiling lets an attacker exhaust
- * the staff budget and stop the workshop working, turning a cost problem into
- * an outage (§6.1).
+ * The operational settings, `ADMIN`-only (B9.7).
+ *
+ * Must stay a stripping object, never `z.strictObject`: rows saved before
+ * 2026-12-30 also hold the two daily ceilings of the withdrawn vehicle lookup
+ * (§7.1), and they have to remain readable. The next save drops them.
  */
 export const workshopOperationalSettingsSchema = z.object({
   defaultHourlyRateOre: nonNegativeOreSchema,
   quoteValidityDays: z.number().int().min(1).max(365),
-  vehicleLookupDailyLimitStaff: z.number().int().min(0),
-  vehicleLookupDailyLimitPublic: z.number().int().min(0),
 });
 export type WorkshopOperationalSettings = z.infer<
   typeof workshopOperationalSettingsSchema
@@ -226,9 +225,8 @@ export type WorkshopOperationalSettings = z.infer<
 
 /**
  * `GET /api/settings` (B3.5.3) — the full settings view for the admin panel.
- * Authenticated rather than public: `operational` carries the lookup ceilings
- * and the default hourly rate, which stay behind a login. Writes are
- * `ADMIN`-only and arrive in B9.7.
+ * Authenticated rather than public: `operational` carries the default hourly
+ * rate, which stays behind a login. Writes are `ADMIN`-only and arrive in B9.7.
  */
 export const settingsResponseSchema = z.object({
   workshop: workshopDetailsSchema,

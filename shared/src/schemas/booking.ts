@@ -93,10 +93,9 @@ export const BOOKING_STATUSES_NOT_OCCUPYING_A_SLOT: readonly BookingStatus[] = [
 
 /**
  * `GET /api/public/booking-form-token` (B5.2.2). An HMAC-signed timestamp,
- * issued with the form and required on submission. It is a spending and spam
- * control, not authentication: IP rate limiting alone is defeated by a bot
- * rotating addresses in minutes, and the vehicle lookup behind the same token
- * costs real money (§6.1).
+ * issued with the form and required on submission. It is a spam control, not
+ * authentication: IP rate limiting alone is defeated by a bot rotating
+ * addresses in minutes (§6.2).
  */
 export const formTokenResponseSchema = z.object({
   token: z.string().min(1),

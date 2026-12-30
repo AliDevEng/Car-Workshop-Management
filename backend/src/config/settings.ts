@@ -52,8 +52,6 @@ export const DEFAULT_OPERATIONAL_SETTINGS: WorkshopOperationalSettings =
   workshopOperationalSettingsSchema.parse({
     defaultHourlyRateOre: 65_000,
     quoteValidityDays: 30,
-    vehicleLookupDailyLimitStaff: 200,
-    vehicleLookupDailyLimitPublic: 100,
   });
 
 async function readGroup<T>(

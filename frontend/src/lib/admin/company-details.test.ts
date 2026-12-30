@@ -16,8 +16,6 @@ const settings: SettingsResponse = {
   operational: {
     defaultHourlyRateOre: 65_000,
     quoteValidityDays: 30,
-    vehicleLookupDailyLimitStaff: 200,
-    vehicleLookupDailyLimitPublic: 100,
   },
   updatedAt: {
     workshop: '2026-12-29T10:00:00.000Z',

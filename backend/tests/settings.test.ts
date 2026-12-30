@@ -46,7 +46,6 @@ describe('settings reads', () => {
     const response = await supertest(harness.app.server)
       .get('/api/public/workshop')
       .expect(200);
-    expect(response.text).not.toContain('vehicleLookupDailyLimit');
     expect(response.text).not.toContain('defaultHourlyRateOre');
   });
 
@@ -96,8 +95,6 @@ describe('settings reads', () => {
           valueJson: {
             defaultHourlyRateOre: 72_500,
             quoteValidityDays: 21,
-            vehicleLookupDailyLimitStaff: 150,
-            vehicleLookupDailyLimitPublic: 40,
           },
         },
       ],
@@ -124,9 +121,6 @@ describe('settings reads', () => {
 
     const settings = settingsResponseSchema.parse(jsonBody(response));
     expect(settings.operational.quoteValidityDays).toBeGreaterThan(0);
-    expect(settings.operational.vehicleLookupDailyLimitPublic).toBeGreaterThan(
-      0,
-    );
   });
 
   it('surfaces a corrupted setting rather than hiding it', async () => {
@@ -174,8 +168,6 @@ describe('B9.7.1 — writing settings', () => {
         operational: {
           defaultHourlyRateOre: 71_000,
           quoteValidityDays: 45,
-          vehicleLookupDailyLimitStaff: 200,
-          vehicleLookupDailyLimitPublic: 100,
         },
       })
       .expect(200);
@@ -216,8 +208,6 @@ describe('B9.7.1 — writing settings', () => {
         operational: {
           defaultHourlyRateOre: 1,
           quoteValidityDays: 1,
-          vehicleLookupDailyLimitStaff: 1,
-          vehicleLookupDailyLimitPublic: 1,
         },
       })
       .expect(403);
@@ -236,10 +226,86 @@ describe('B9.7.1 — writing settings', () => {
         operational: {
           defaultHourlyRateOre: 1,
           quoteValidityDays: 1,
-          vehicleLookupDailyLimitStaff: 1,
-          vehicleLookupDailyLimitPublic: 1,
         },
       })
       .expect(401);
+  });
+});
+
+/**
+ * §7.1 was withdrawn 2026-12-30. Until then the operational group also held two
+ * daily lookup ceilings, and every installation that saved it has them stored.
+ */
+describe('operational settings saved with the withdrawn lookup ceilings', () => {
+  let harness: TestApp;
+  let admin: Agent;
+
+  const stored = {
+    defaultHourlyRateOre: 68_000,
+    quoteValidityDays: 14,
+    vehicleLookupDailyLimitStaff: 200,
+    vehicleLookupDailyLimitPublic: 100,
+  };
+
+  beforeAll(async () => {
+    harness = await createTestApp();
+    admin = await loginAs(harness, { role: 'ADMIN' });
+    await harness.app.prisma.setting.create({
+      data: { key: SETTING_KEYS.operational, valueJson: stored },
+    });
+  });
+
+  afterAll(async () => {
+    await harness.close();
+  });
+
+  async function readSettings() {
+    return jsonBody(
+      await supertest(harness.app.server)
+        .get('/api/settings')
+        .set('cookie', admin.cookies.join('; '))
+        .expect(200),
+    );
+  }
+
+  function save(body: Record<string, unknown>) {
+    return supertest(harness.app.server)
+      .patch('/api/settings')
+      .set('cookie', admin.cookies.join('; '))
+      .set(CSRF_TOKEN_HEADER, admin.csrfToken)
+      .send(body);
+  }
+
+  it('reads them without the old fields', async () => {
+    expect(await readSettings()).toMatchObject({
+      operational: { defaultHourlyRateOre: 68_000, quoteValidityDays: 14 },
+    });
+    expect(JSON.stringify(await readSettings())).not.toContain('vehicleLookup');
+  });
+
+  it('saves another group and leaves the stored row alone', async () => {
+    await save({ specialDays: [] }).expect(200);
+
+    const row = await harness.app.prisma.setting.findUniqueOrThrow({
+      where: { key: SETTING_KEYS.operational },
+    });
+    expect(row.valueJson).toEqual(stored);
+  });
+
+  it('drops the old fields on the next save, also from a page opened before the update', async () => {
+    const { updatedAt } = settingsResponseSchema.parse(await readSettings());
+
+    await save({
+      operational: { ...stored, quoteValidityDays: 20 },
+      expectedUpdatedAt: { operational: updatedAt.operational },
+    }).expect(200);
+
+    const row = await harness.app.prisma.setting.findUniqueOrThrow({
+      where: { key: SETTING_KEYS.operational },
+    });
+    expect(row.valueJson).toEqual({
+      defaultHourlyRateOre: 68_000,
+      quoteValidityDays: 20,
+    });
   });
 });

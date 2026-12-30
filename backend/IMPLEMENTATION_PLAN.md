@@ -25,7 +25,8 @@ Documentation is English; API messages shown to users remain Swedish.
    Record evidence/date and update the root README's progress snapshot and phase
    status when the totals change.
 
-Use **Not started**, **In progress**, **Blocked** or **Done** for status. A
+Use **Not started**, **In progress**, **Blocked**, **Done** or **Closed** (only
+withdrawn work remains) for status. A
 blocked item stays unchecked; note the missing dependency beside Verification.
 Counters are maintained manually and measure completed scope, not time spent.
 Task, milestone and iteration checkboxes are three levels of the same work; do
@@ -38,7 +39,34 @@ particular, part of Iteration 11 (B10) is delivered during Phase 3.
 
 ## Status
 
-**Overall: 101/104 milestones complete; 14/17 iterations Done.**
+**Overall: 101/104 milestones complete, 1 withdrawn, 2 open; 14/17 iterations
+Done, 1 Closed.**
+
+**2026-12-30 — the external registration-number lookup is withdrawn and
+removed.** The user decided that it costs too much
+([decision log](../docs/DECISIONS.md)). What this does to the numbers:
+
+- **B10.5 is withdrawn, not done.** It stays unticked and stays in the total of
+  104, so the count is still 101. Three milestones are not complete: one
+  withdrawn (B10.5) and two open (B0.9 and B13.6).
+- **B10.1–B10.4 keep their ticks as history.** They were built and verified, and
+  counted when that happened. Their code no longer exists.
+- **B10 is Closed**, a status used only here: nothing remains to be built, but
+  not everything was delivered. It is therefore not one of the 14 Done.
+- **B10.6 (partner links) is unaffected.** It is kept as it is.
+
+Verified 2026-12-30 on Node 26.14.0, PostgreSQL 19, Windows 11: typecheck, lint
+and type coverage (99.53 %) are clean; 389 shared, 301 frontend and 866 backend
+tests pass, with one opt-in skip. Migration
+`20261230120000_remove_vehicle_lookup` was run on a copy of the development
+database with lookup rows added: the two tables and the column went, and the
+vehicles, inspection dates, settings and audit log were unchanged.
+`e2e/customers-vehicles.spec.ts` registers a vehicle by hand and edits both
+inspection dates.
+
+The remaining service-advice screens (frontend F11.3 and F11.6) are postponed;
+their backend, B9, is kept. Everything below that describes the lookup is a
+record of what was built at the time.
 
 **2026-12-29 — B16 (company details) added at the user's request, and
 completed: 2/2 milestones.** The backend half of
@@ -64,7 +92,7 @@ is [F14](../frontend/IMPLEMENTATION_PLAN.md#f14).
 | [8](#b7)   | B7        | 5       | 6/6             | Done        |
 | [9](#b8)   | B8        | 5       | 6/6             | Done        |
 | [10](#b9)  | B9        | 6       | 7/7             | Done        |
-| [11](#b10) | B10       | 3 and 6 | 5/6             | In progress |
+| [11](#b10) | B10       | 3 and 6 | 5/6, 1 withdrawn | Closed     |
 | [12](#b11) | B11       | 7       | 6/6             | Done        |
 | [13](#b12) | B12       | 7       | 6/6             | Done        |
 | [14](#b13) | B13       | 8       | 5/6             | In progress |
@@ -3189,11 +3217,18 @@ recorded for B0.
 - [x] Caching vehicle lookups (`B10.2`)
 - [x] Enforcing spending limits and failure recovery (`B10.3`)
 - [x] Creating the public vehicle lookup (`B10.4`)
-- [ ] Connecting the real vehicle-data provider (`B10.5`)
+- [ ] **Withdrawn 2026-12-30:** Connecting the real vehicle-data provider
+      (`B10.5`)
 - [x] Creating editable partner links (`B10.6`)
 
-**Reference:** B10 · **Phase:** 3 and 6 · **Progress:** 5/6 · **Status:** In
-progress
+**Reference:** B10 · **Phase:** 3 and 6 · **Progress:** 5/6, 1 withdrawn ·
+**Status:** Closed
+
+> **Withdrawn and removed 2026-12-30.** The provider, both lookups, the spending
+> limits, their tables and their tests (B10.1–B10.5) no longer exist in the code;
+> see [`PROJECT_SPEC.md` §7.1](../docs/PROJECT_SPEC.md) and the
+> [decision log](../docs/DECISIONS.md). Only B10.6, partner links, remains in the
+> product. The rest of this section is kept as history.
 
 **Depends on:** B3; B5.2 for public form tokens.
 
@@ -3288,7 +3323,11 @@ and the daily ceiling is proven to stop the 201st call.
 
 <a id="b10-5"></a>
 
-### B10.5 Real provider
+### B10.5 Real provider — withdrawn
+
+**Withdrawn 2026-12-30, not completed.** No provider was ever contracted. B10.5.2
+and B10.5.4 will not be built. B10.5.1 and B10.5.3 were built and have been
+removed. The rest of this subsection is history.
 
 **Partly built 2026-10-01: the provider-independent half.** No provider has
 been contracted and no API documentation exists, so the response shape is
@@ -3356,7 +3395,8 @@ exists, `createVehicleDataProvider` still refuses any non-`mock` value at boot.
 </details>
 
 - [ ] **Iteration 11 Done** — all milestones and the Definition of Done pass.
-      Blocked on B10.5.2 and B10.5.4, which both need a contracted provider.
+      **Closed 2026-12-30 without being Done:** B10.5 is withdrawn. Until then:
+      blocked on B10.5.2 and B10.5.4, which both need a contracted provider.
       B10.5.1 and B10.5.3 are done (2026-10-01). The Phase 3 subset's own
       Definition of Done (zero real API calls, the 201st call proven blocked)
       is met in full, and the 201st-call proof now holds across a restart
@@ -3894,11 +3934,9 @@ anything that is not.
 **Every budget is met, on this machine, and B13.6 stays open on purpose.**
 There is no production VPS: B12 shipped the Compose stack but no host is
 provisioned and no domain is registered, so "on the production VPS" cannot be
-satisfied here and is not claimed. B13.6.3 additionally requires B10's Phase 6
-work to be finished, and **B10.5 — the paid vehicle-data provider — has not
-run**; B0.9.3 (branch protection) is also still open. Those are the three
-things between this iteration and Done, and none of them is code this session
-can write. The numbers below are a baseline from a documented machine, in the
+satisfied here and is not claimed. B0.9.3 (branch protection) is also still
+open. *(B10.5, the paid vehicle-data provider, was a third condition until it was
+withdrawn on 2026-12-30.)* The numbers below are a baseline from a documented machine, in the
 same spirit as B12's 67-second restore drill: what the mechanism does here,
 not a promise about hardware nobody has bought yet.
 
@@ -4180,14 +4218,11 @@ below; B13.6.3 cannot pass and B13.6.4 must not run before it does.
       the detailed reports — B13.3, B13.4.2 and the Verification block. The
       "detailed reports" are the two commands themselves rather than pasted
       output, which is the point of a harness that exits non-zero.
-- [ ] **B13.6.3** Verify B10 Phase 3 and Phase 6 work is finished, the B12
-      restore drill passed and the final frontend/backend journeys agree.
-      **Blocked on B10.5**, the paid vehicle-data provider, which needs a
-      commercial contract and an API key that do not exist
-      (`VEHICLE_DATA_PROVIDER` is still `mock`). B10's Phase 3 subset is
-      complete and B12's restore drill passed on 2026-09-17; the frontend
-      journeys also still have F2.2's owner photographs, F8.6.3/F8.7.3–.4 and
-      F10.5.2 open. Nothing here is code this session can write.
+- [ ] **B13.6.3** Verify the B12 restore drill passed and the final
+      frontend/backend journeys agree. *Changed 2026-12-30:* this no longer
+      waits for B10.5, which is withdrawn. B12's restore drill passed on
+      2026-09-17; the frontend journeys still have F2.4's owner photographs,
+      F8.6.3, F8.7.3 and F10.5.2 open.
 - [ ] **B13.6.4** Update all milestone counters and root README statuses only
       after the complete backend acceptance gate passes. The counters are
       updated for B13.1–B13.5 — which are complete and measured — and this
@@ -4197,7 +4232,7 @@ below; B13.6.3 cannot pass and B13.6.4 must not run before it does.
 </details>
 
 - [ ] **Iteration 14 Done** — all milestones and the Definition of Done pass.
-      **B13.6.3 blocks it:** B10.5's paid provider, and no production VPS.
+      **B13.6.3 blocks it:** the open frontend journeys, and no production VPS.
 
 **Verification:** 2026-09-22, against the **built** output (`node
 backend/dist/server.js`, not `tsx`) from commit `d9a894d` plus this
