@@ -37,7 +37,7 @@ describe('customer and vehicle journey', () => {
   });
 
   it('runs end to end without losing vehicle or odometer history', async () => {
-    // 1. A plate is looked up before anyone knows whose car it is.
+    // 1. A plate is registered before anyone knows whose car it is.
     const created = vehicleSchema.parse(
       jsonBody(
         await withAgent(

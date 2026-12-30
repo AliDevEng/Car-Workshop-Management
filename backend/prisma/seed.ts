@@ -173,7 +173,7 @@ const SEED_VEHICLES = [
     nextInspectionDueDate: '2026-09-30',
   },
   {
-    // A personalised plate with no owner yet — looked up before anyone knows
+    // A personalised plate with no owner yet — registered before anyone knows
     // whose car it is (§4.2).
     regNr: 'MINBIL',
     customerId: null,

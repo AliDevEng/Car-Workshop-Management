@@ -16,9 +16,9 @@ import { get, post } from './helpers/work-orders.js';
  *
  * Helmet, the global rate limit and the CSRF allow-list already have their
  * own tests in `security.test.ts`; the per-route limiter on public booking
- * requests already has its own in `booking-requests.test.ts` — B11.4.2 asks that
- * both layers exist, and by that point in the plan they already did. What is
- * new here is the 1 MB body cap (B11.4.3) and a direct sweep for
+ * requests already has its own in `booking-requests.test.ts` — B11.4.2 asks
+ * that both layers exist, and by that point in the plan they already did. What
+ * is new here is the 1 MB body cap (B11.4.3) and a direct sweep for
  * `passwordHash` across every response the user module can produce (B11.4.5).
  */
 

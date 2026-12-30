@@ -216,8 +216,8 @@ export function createVehicle(
  * Gives an **ownerless** vehicle an owner, inside the caller's transaction.
  *
  * Confirming a booking request is the moment a plate stops being anonymous:
- * the car may already exist because someone looked it up on the public start
- * page (§6.1), where requiring an owner is exactly what §4.2 refuses to do.
+ * the car may already exist because it was registered before anyone knew whose
+ * it was, which is why §4.2 makes the owner optional.
  * A vehicle that already has an owner is left alone — reassigning a car
  * because a name and a plate arrived in the same form is a decision for a
  * human, on the vehicle page, not a side effect of accepting a booking.

@@ -45,7 +45,7 @@ export const searchResultSchema = z.discriminatedUnion('type', [
     registrationNumberDisplay: z.string(),
     make: nameSchema,
     model: nameSchema,
-    /** Null for a vehicle looked up before anyone knew whose it was (§4.2). */
+    /** Null for a vehicle registered before anyone knew whose it was (§4.2). */
     customerName: nameSchema.nullable(),
   }),
   z.object({

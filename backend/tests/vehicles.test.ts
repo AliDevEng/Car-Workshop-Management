@@ -16,8 +16,8 @@ import { loginAs, withAgent, type Agent } from './helpers/auth.js';
  * B3.2 — vehicle records (PROJECT_SPEC.md §4.2, §6.3).
  *
  * The registration number is normalised for storage on the server; the client
- * sends it as typed. `customerId` is optional, because a plate is looked up
- * before anyone knows whose car it is.
+ * sends it as typed. `customerId` is optional, because a car can be
+ * registered before anyone knows whose it is.
  */
 
 const vehicleListSchema = paginatedResponseSchema(vehicleSchema);

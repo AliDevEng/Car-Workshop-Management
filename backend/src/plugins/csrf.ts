@@ -20,8 +20,8 @@ import { CSRF_COOKIE_NAME, CSRF_TOKEN_HEADER, ForbiddenError } from 'shared';
  * ## The gap B2.5 asks to reconcile first
  *
  * Login has no session on first use, so a token derived from a session id would
- * not exist for it. Exempting it is not an option — login CSRF logs a victim into the attacker's account, and §5.2 says
- * never to exempt by prefix.
+ * not exist for it. Exempting it is not an option — login CSRF logs a victim
+ * into the attacker's account, and §5.2 says never to exempt by prefix.
  *
  * So an anonymous caller gets a binding of their own: a random id in an
  * httpOnly cookie, which the token is HMAC'd from exactly as a session id
