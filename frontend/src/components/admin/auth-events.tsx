@@ -3,6 +3,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect } from 'react';
+import { clearRecentSearches } from '@/lib/admin/recent-searches';
 import { adminLoginUrl } from '@/lib/admin/return-to';
 
 export function AuthEvents() {
@@ -14,6 +15,7 @@ export function AuthEvents() {
   useEffect(() => {
     function handleUnauthorized(): void {
       queryClient.clear();
+      clearRecentSearches(window.localStorage);
       const query = searchParams.toString();
       const currentPath = query === '' ? pathname : `${pathname}?${query}`;
       router.replace(adminLoginUrl(currentPath));

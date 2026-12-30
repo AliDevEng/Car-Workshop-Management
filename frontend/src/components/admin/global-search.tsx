@@ -1,27 +1,15 @@
 'use client';
 
-import {
-  CarFrontIcon,
-  PackageIcon,
-  SearchIcon,
-  UserRoundIcon,
-  XIcon,
-} from 'lucide-react';
+import { SearchIcon, XIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type MutableRefObject,
-} from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   SEARCH_RESULT_TYPE_LABELS,
   searchResponseSchema,
-  searchResultSchema,
   type SearchResult,
 } from 'shared';
-import { z } from 'zod';
+import { useCurrentUser } from '@/components/admin/current-user';
+import { SearchResultGroup } from '@/components/admin/global-search-results';
 import { ErrorState } from '@/components/admin/states';
 import { Button } from '@/components/ui/button';
 import {
@@ -32,116 +20,33 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { confirmLeaving } from '@/lib/admin/leave-guard';
+import {
+  readRecentSearches,
+  rememberSearchResult,
+} from '@/lib/admin/recent-searches';
+import {
+  groupSearchResults,
+  searchResultHref,
+} from '@/lib/admin/search-results';
 import { apiFetch, ApiError } from '@/lib/api';
-import { cn } from '@/lib/utils';
-
-type SupportedSearchResult = Extract<
-  SearchResult,
-  { type: 'CUSTOMER' | 'VEHICLE' | 'ARTICLE' }
->;
-
-const RECENT_SEARCHES_KEY = 'mrauto.recentSearches';
-const recentSearchesSchema = z.array(searchResultSchema).max(8);
-
-function isSupportedResult(
-  result: SearchResult,
-): result is SupportedSearchResult {
-  return (
-    result.type === 'CUSTOMER' ||
-    result.type === 'VEHICLE' ||
-    result.type === 'ARTICLE'
-  );
-}
-
-function resultHref(result: SupportedSearchResult): string {
-  switch (result.type) {
-    case 'CUSTOMER':
-      return `/admin/kunder/${result.id}`;
-    case 'VEHICLE':
-      return `/admin/fordon/${result.id}`;
-    case 'ARTICLE':
-      return `/admin/lager/${result.id}`;
-  }
-}
-
-function resultTitle(result: SupportedSearchResult): string {
-  switch (result.type) {
-    case 'CUSTOMER':
-      return result.name;
-    case 'VEHICLE':
-      return result.registrationNumberDisplay;
-    case 'ARTICLE':
-      return result.name;
-  }
-}
-
-function resultDescription(result: SupportedSearchResult): string {
-  switch (result.type) {
-    case 'CUSTOMER':
-      return result.phone;
-    case 'VEHICLE':
-      return `${result.make} ${result.model}${
-        result.customerName === null ? '' : ` · ${result.customerName}`
-      }`;
-    case 'ARTICLE':
-      return result.sku;
-  }
-}
-
-const RESULT_ICONS: Readonly<
-  Record<SupportedSearchResult['type'], typeof UserRoundIcon>
-> = {
-  CUSTOMER: UserRoundIcon,
-  VEHICLE: CarFrontIcon,
-  ARTICLE: PackageIcon,
-};
-
-function ResultIcon({
-  type,
-}: {
-  readonly type: SupportedSearchResult['type'];
-}) {
-  const Icon = RESULT_ICONS[type];
-  return <Icon aria-hidden="true" className="size-4 text-muted-foreground" />;
-}
-
-function readRecentSearches(): readonly SupportedSearchResult[] {
-  if (typeof window === 'undefined') {
-    return [];
-  }
-
-  const raw = window.localStorage.getItem(RECENT_SEARCHES_KEY);
-  if (raw === null) {
-    return [];
-  }
-
-  let parsedJson: unknown;
-  try {
-    parsedJson = JSON.parse(raw);
-  } catch {
-    return [];
-  }
-  const parsed = recentSearchesSchema.safeParse(parsedJson);
-  if (!parsed.success) {
-    return [];
-  }
-
-  return parsed.data.filter(isSupportedResult);
-}
-
-function writeRecentSearches(results: readonly SupportedSearchResult[]): void {
-  window.localStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(results));
-}
 
 export function GlobalSearch() {
+  const { id: userId } = useCurrentUser();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState<readonly SupportedSearchResult[]>([]);
-  const [recent, setRecent] = useState<readonly SupportedSearchResult[]>([]);
+  const [results, setResults] = useState<readonly SearchResult[]>([]);
+  /** The query `results` answers, which trails what is being typed. */
+  const [answeredQuery, setAnsweredQuery] = useState('');
+  const [recent, setRecent] = useState<readonly SearchResult[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
-  const resultButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const resultButtonRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const router = useRouter();
+
+  const openSearch = useCallback((): void => {
+    setRecent(readRecentSearches(window.localStorage, userId));
+    setOpen(true);
+  }, [userId]);
 
   useEffect(() => {
     function openFromShortcut(event: KeyboardEvent): void {
@@ -167,7 +72,7 @@ export function GlobalSearch() {
     return () => {
       document.removeEventListener('keydown', openFromShortcut);
     };
-  }, []);
+  }, [openSearch]);
 
   useEffect(() => {
     const trimmed = query.trim();
@@ -183,7 +88,8 @@ export function GlobalSearch() {
       void apiFetch(`/search?${params.toString()}`, searchResponseSchema)
         .then((response) => {
           if (!cancelled) {
-            setResults(response.results.filter(isSupportedResult));
+            setResults(response.results);
+            setAnsweredQuery(trimmed);
           }
         })
         .catch((caught: unknown) => {
@@ -209,45 +115,23 @@ export function GlobalSearch() {
     };
   }, [query]);
 
-  const grouped = useMemo(() => {
-    const next: Record<SupportedSearchResult['type'], SupportedSearchResult[]> =
-      {
-        CUSTOMER: [],
-        VEHICLE: [],
-        ARTICLE: [],
-      };
-    for (const result of results) {
-      next[result.type].push(result);
-    }
-    return next;
-  }, [results]);
-
-  function openResult(result: SupportedSearchResult): void {
+  function openResult(result: SearchResult): void {
     if (!confirmLeaving()) {
       setOpen(false);
       return;
     }
-    const nextRecent = [
-      result,
-      ...recent.filter(
-        (item) => item.type !== result.type || item.id !== result.id,
-      ),
-    ].slice(0, 6);
-    setRecent(nextRecent);
-    writeRecentSearches(nextRecent);
+    rememberSearchResult(window.localStorage, userId, result);
     setOpen(false);
     setQuery('');
-    router.push(resultHref(result));
+    router.push(searchResultHref(result));
   }
 
   const shownRecent = query.trim().length === 0;
   const hasResults = results.length > 0;
   const rows = shownRecent ? recent : results;
-
-  function openSearch(): void {
-    setRecent(readRecentSearches());
-    setOpen(true);
-  }
+  // Enter opens the first row, so it must wait for the rows of what was typed:
+  // `AO-2026-0012` must not open the first hit for `AO-2026-001`.
+  const rowsAreCurrent = shownRecent || answeredQuery === query.trim();
 
   return (
     <>
@@ -268,7 +152,7 @@ export function GlobalSearch() {
         }}
       >
         <SearchIcon aria-hidden="true" />
-        <span className="truncate">Sök kund, fordon eller artikel</span>
+        <span className="truncate">Sök kund, fordon eller order</span>
         <kbd className="ml-auto hidden rounded-sharp border border-border px-1.5 py-0.5 text-[11px] text-muted-foreground md:inline">
           /
         </kbd>
@@ -298,7 +182,7 @@ export function GlobalSearch() {
             />
             <DialogTitle className="sr-only">Sök</DialogTitle>
             <DialogDescription className="sr-only">
-              Sök efter kunder, fordon och artiklar i registret.
+              Sök efter kunder, fordon, artiklar, arbetsordrar och offerter.
             </DialogDescription>
             <Input
               autoFocus
@@ -307,9 +191,11 @@ export function GlobalSearch() {
                 setQuery(event.currentTarget.value);
               }}
               onKeyDown={(event) => {
-                if (event.key === 'Enter' && rows[0] !== undefined) {
+                if (event.key === 'Enter') {
                   event.preventDefault();
-                  openResult(rows[0]);
+                  if (rowsAreCurrent && rows[0] !== undefined) {
+                    openResult(rows[0]);
+                  }
                   return;
                 }
                 if (event.key === 'ArrowDown') {
@@ -319,7 +205,7 @@ export function GlobalSearch() {
                   }
                 }
               }}
-              placeholder="Sök på namn, telefon, regnr eller artikelnummer"
+              placeholder="Sök på namn, telefon, regnr eller nummer"
               className="border-0 px-0 focus-visible:border-transparent"
             />
             <Button
@@ -361,102 +247,42 @@ export function GlobalSearch() {
               </p>
             ) : null}
 
-            {error === null && !isLoading && !shownRecent && !hasResults ? (
+            {error === null &&
+            !isLoading &&
+            !shownRecent &&
+            rowsAreCurrent &&
+            !hasResults ? (
               <p className="px-3 py-8 text-center text-sm text-muted-foreground">
-                Ingen kund, fordon eller artikel matchar sökningen.
+                Inget matchar sökningen. Arbetsordrar och offerter hittas på
+                sitt nummer.
               </p>
             ) : null}
 
             {shownRecent && recent.length > 0 ? (
-              <ResultGroup
+              <SearchResultGroup
                 title="Senast öppnade"
+                showStatus={false}
                 results={recent}
                 onOpen={openResult}
                 buttonRefs={resultButtonRefs}
               />
             ) : null}
 
-            {!shownRecent && hasResults ? (
-              <>
-                <ResultGroup
-                  title={SEARCH_RESULT_TYPE_LABELS.CUSTOMER}
-                  results={grouped.CUSTOMER}
-                  onOpen={openResult}
-                  buttonRefs={resultButtonRefs}
-                />
-                <ResultGroup
-                  title={SEARCH_RESULT_TYPE_LABELS.VEHICLE}
-                  results={grouped.VEHICLE}
-                  onOpen={openResult}
-                  buttonRefs={resultButtonRefs}
-                  offset={grouped.CUSTOMER.length}
-                />
-                <ResultGroup
-                  title={SEARCH_RESULT_TYPE_LABELS.ARTICLE}
-                  results={grouped.ARTICLE}
-                  onOpen={openResult}
-                  buttonRefs={resultButtonRefs}
-                  offset={grouped.CUSTOMER.length + grouped.VEHICLE.length}
-                />
-              </>
-            ) : null}
+            {shownRecent
+              ? null
+              : groupSearchResults(results).map((group) => (
+                  <SearchResultGroup
+                    key={group.type}
+                    title={SEARCH_RESULT_TYPE_LABELS[group.type]}
+                    results={group.results}
+                    offset={group.offset}
+                    onOpen={openResult}
+                    buttonRefs={resultButtonRefs}
+                  />
+                ))}
           </div>
         </DialogContent>
       </Dialog>
     </>
-  );
-}
-
-function ResultGroup({
-  title,
-  results,
-  onOpen,
-  buttonRefs,
-  offset = 0,
-}: {
-  readonly title: string;
-  readonly results: readonly SupportedSearchResult[];
-  readonly onOpen: (result: SupportedSearchResult) => void;
-  readonly buttonRefs: MutableRefObject<Array<HTMLButtonElement | null>>;
-  readonly offset?: number;
-}) {
-  if (results.length === 0) {
-    return null;
-  }
-
-  return (
-    <section className="py-2">
-      <h2 className="px-2 pb-1 text-xs font-medium text-muted-foreground">
-        {title}
-      </h2>
-      <div className="flex flex-col gap-1">
-        {results.map((result, index) => (
-          <button
-            key={`${result.type}:${result.id}`}
-            ref={(node) => {
-              buttonRefs.current[offset + index] = node;
-            }}
-            type="button"
-            className={cn(
-              'grid min-h-11 grid-cols-[20px_minmax(0,1fr)] items-center gap-3 rounded-sharp px-2 py-2 text-left',
-              'hover:bg-accent focus-visible:bg-accent',
-            )}
-            onClick={() => {
-              onOpen(result);
-            }}
-          >
-            <ResultIcon type={result.type} />
-            <span className="min-w-0">
-              <span className="block truncate text-sm font-medium">
-                {resultTitle(result)}
-              </span>
-              <span className="block truncate text-xs text-muted-foreground">
-                {resultDescription(result)}
-              </span>
-            </span>
-          </button>
-        ))}
-      </div>
-    </section>
   );
 }

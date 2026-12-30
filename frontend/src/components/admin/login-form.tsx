@@ -3,7 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AlertCircleIcon } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import {
   csrfTokenResponseSchema,
@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { apiFetch, ApiError } from '@/lib/api';
+import { clearRecentSearches } from '@/lib/admin/recent-searches';
 import { sanitiseAdminReturnTo } from '@/lib/admin/return-to';
 
 export function LoginForm() {
@@ -28,6 +29,12 @@ export function LoginForm() {
       password: '',
     },
   });
+
+  // Whoever is asked to sign in has no session, however it ended: the server
+  // can also redirect here before the client has noticed that one expired.
+  useEffect(() => {
+    clearRecentSearches(window.localStorage);
+  }, []);
 
   const isPending = form.formState.isSubmitting;
 

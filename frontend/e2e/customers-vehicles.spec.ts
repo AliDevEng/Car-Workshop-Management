@@ -67,7 +67,7 @@ test.describe('customers and vehicles (F6)', () => {
     await page.goto('/admin');
     await page.keyboard.press('/');
     await page
-      .getByPlaceholder('Sök på namn, telefon, regnr eller artikelnummer')
+      .getByPlaceholder('Sök på namn, telefon, regnr eller nummer')
       .fill(plate);
     // The global search's results are buttons, not table rows. Scoped to the
     // dialog so the page behind it cannot match first.

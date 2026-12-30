@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
+import { clearRecentSearches } from '@/lib/admin/recent-searches';
 import { apiFetch } from '@/lib/api';
 import { notifyError } from './notify';
 
@@ -34,6 +35,7 @@ export function LogoutButton({
         method: 'POST',
       });
       queryClient.clear();
+      clearRecentSearches(window.localStorage);
       router.replace('/admin/logga-in');
       router.refresh();
     } catch (error) {

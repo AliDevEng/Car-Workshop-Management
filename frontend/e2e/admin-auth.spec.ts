@@ -63,9 +63,9 @@ test('global search opens from the keyboard and navigates to vehicles', async ({
 
   await page.keyboard.press('/');
   await page
-    .getByPlaceholder('Sök på namn, telefon, regnr eller artikelnummer')
+    .getByPlaceholder('Sök på namn, telefon, regnr eller nummer')
     .fill('ABC');
-  await page.getByText('ABC 12A').click();
+  await page.getByRole('dialog').getByText('ABC 12A').click();
 
   await expect(page).toHaveURL(/\/admin\/fordon\//);
 });

@@ -233,12 +233,12 @@ test('every way out of an unsaved form asks first', async ({ page }) => {
   };
   const search = async () => {
     await page
-      .getByRole('button', { name: 'Sök kund, fordon eller artikel' })
+      .getByRole('button', { name: 'Sök kund, fordon eller order' })
       .click();
     await page
-      .getByPlaceholder('Sök på namn, telefon, regnr eller artikelnummer')
+      .getByPlaceholder('Sök på namn, telefon, regnr eller nummer')
       .fill('ABC');
-    await page.getByText('ABC 12A').click();
+    await page.getByRole('dialog').getByText('ABC 12A').click();
   };
 
   await page.getByRole('link', { name: 'Kunder' }).first().click();
@@ -288,12 +288,12 @@ test('the search leaves an unsaved form when told to', async ({ page }) => {
     void dialog.accept();
   });
   await page
-    .getByRole('button', { name: 'Sök kund, fordon eller artikel' })
+    .getByRole('button', { name: 'Sök kund, fordon eller order' })
     .click();
   await page
-    .getByPlaceholder('Sök på namn, telefon, regnr eller artikelnummer')
+    .getByPlaceholder('Sök på namn, telefon, regnr eller nummer')
     .fill('ABC');
-  await page.getByText('ABC 12A').click();
+  await page.getByRole('dialog').getByText('ABC 12A').click();
   await expect(page).toHaveURL(/\/admin\/fordon\//);
 });
 

@@ -27,7 +27,8 @@ export default async function AuthenticatedAdminLayout({
   const { workshop } = await getWorkshopInfo();
 
   return (
-    <QueryProvider>
+    // Keyed on the user: another person's sign-in starts from an empty cache.
+    <QueryProvider key={user.id}>
       <AdminShell user={user} workshopName={workshop.name}>
         {children}
       </AdminShell>
