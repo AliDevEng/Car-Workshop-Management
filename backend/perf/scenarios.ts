@@ -41,6 +41,7 @@ export type Fixtures = {
   readonly userIds: readonly string[];
   /** Terms that actually match seeded rows — an empty result measures nothing. */
   readonly searchTerms: readonly string[];
+  readonly workOrderNumbers: readonly string[];
   /** The calendar window's start, as an ISO instant. */
   readonly calendarFrom: string;
   readonly calendarTo: string;
@@ -87,6 +88,15 @@ export const READ_SCENARIOS: readonly Scenario[] = [
     weight: 14,
     build: (fixtures, pick) =>
       get(`/api/search?q=${encodeURIComponent(pick(fixtures.searchTerms))}`),
+  },
+  {
+    name: 'GET /api/search (order number)',
+    budget: 'search',
+    weight: 4,
+    build: (fixtures, pick) =>
+      get(
+        `/api/search?q=${encodeURIComponent(pick(fixtures.workOrderNumbers))}`,
+      ),
   },
 
   // --- Work order detail (B13.3.3) ---
@@ -298,6 +308,13 @@ export const READ_SCENARIOS: readonly Scenario[] = [
     budget: 'list',
     weight: 6,
     build: () => get('/api/dashboard'),
+  },
+  {
+    name: 'GET /api/dashboard?assignedUserId',
+    budget: 'list',
+    weight: 6,
+    build: (fixtures, pick) =>
+      get(`/api/dashboard?assignedUserId=${pick(fixtures.userIds)}`),
   },
   {
     name: 'GET /api/settings',

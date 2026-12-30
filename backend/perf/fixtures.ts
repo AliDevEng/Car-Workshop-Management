@@ -27,6 +27,7 @@ const workOrderListSchema = z.object({
   data: z.array(
     z.object({
       id: z.string().min(1),
+      number: z.string().min(1).nullable(),
       assignedUserId: z.string().min(1).nullable(),
     }),
   ),
@@ -103,6 +104,15 @@ export async function loadFixtures(
     ...articleRows.slice(0, 8).map((row) => row.sku),
   ].filter((term) => term.length >= 2);
 
+  // Measured as a scenario of their own: they hit another index.
+  const workOrderNumbers = workOrderRows.flatMap((row) =>
+    row.number === null ? [] : [row.number],
+  );
+
+  if (workOrderNumbers.length === 0) {
+    throw new Error('No work order on the first page has a number.');
+  }
+
   const assignedUserIds = [
     ...new Set(
       workOrderRows.flatMap((row) =>
@@ -125,6 +135,7 @@ export async function loadFixtures(
     articleIds: articleRows.map((row) => row.id),
     userIds: assignedUserIds,
     searchTerms,
+    workOrderNumbers,
     // Inside §6.2's 90-day calendar maximum, and straddling today so the
     // window actually contains bookings.
     calendarFrom: isoAt(now, -14),

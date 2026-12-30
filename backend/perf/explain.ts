@@ -190,18 +190,28 @@ async function main(): Promise<number> {
   const { db, captured } = createDiagnosticClient(config.DATABASE_URL);
 
   try {
-    const [workOrder, customer, vehicle, article] = await Promise.all([
+    const [workOrder, customer, vehicle, article, quote] = await Promise.all([
       db.workOrder.findFirst({
-        where: { status: 'COMPLETED' },
-        select: { id: true },
+        where: {
+          status: 'COMPLETED',
+          number: { not: null },
+          assignedUserId: { not: null },
+        },
+        select: { id: true, number: true, assignedUserId: true },
       }),
       db.customer.findFirst({ select: { id: true, name: true } }),
       db.vehicle.findFirst({ select: { id: true } }),
       db.article.findFirst({ select: { id: true } }),
+      db.quote.findFirst({
+        where: { number: { not: null } },
+        select: { number: true },
+      }),
     ]);
 
     if (
       workOrder === null ||
+      workOrder.number === null ||
+      workOrder.assignedUserId === null ||
       customer === null ||
       vehicle === null ||
       article === null
@@ -219,6 +229,11 @@ async function main(): Promise<number> {
       // A term that matches: the trigram indexes are what is being audited,
       // and a miss exercises none of them.
       searchTerm: customer.name.split(' ').at(-1) ?? customer.name,
+      workOrderNumber: workOrder.number,
+      // The dataset has no quotes until a budget run has sent some; a number
+      // that finds nothing still shows which plan is chosen.
+      quoteNumber: quote?.number ?? 'OF-2026-0001',
+      mechanicId: workOrder.assignedUserId,
       now: new Date(),
     };
 

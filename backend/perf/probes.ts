@@ -46,6 +46,9 @@ export type ProbeContext = {
   readonly vehicleId: string;
   readonly articleId: string;
   readonly searchTerm: string;
+  readonly workOrderNumber: string;
+  readonly quoteNumber: string;
+  readonly mechanicId: string;
   readonly now: Date;
 };
 
@@ -66,6 +69,20 @@ export const PROBES: readonly Probe[] = [
   {
     name: 'GET /api/search',
     run: (db, context) => search(db, context.searchTerm),
+  },
+  {
+    name: 'GET /api/search (order number)',
+    run: (db, context) => search(db, context.workOrderNumber),
+  },
+  {
+    // The widest prefix a person types: every order of the year matches it.
+    name: 'GET /api/search (order number prefix)',
+    run: (db, context) =>
+      search(db, context.workOrderNumber.slice(0, 'AO-2026'.length)),
+  },
+  {
+    name: 'GET /api/search (quote number)',
+    run: (db, context) => search(db, context.quoteNumber),
   },
   {
     name: 'GET /api/work-orders',
@@ -176,5 +193,10 @@ export const PROBES: readonly Probe[] = [
   {
     name: 'GET /api/dashboard',
     run: (db) => getDashboard(db, {}),
+  },
+  {
+    name: 'GET /api/dashboard?assignedUserId',
+    run: (db, context) =>
+      getDashboard(db, { assignedUserId: context.mechanicId }),
   },
 ];
