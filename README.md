@@ -131,8 +131,9 @@ As of **2026-12-30**:
   are kept. Service rules and advice are postponed.
 - Frontend: **72/101 milestones**, with **9/15 iterations done**. Staff
   accounts (F11.2) and the arbetskvitto UI (F14) are built. The twelve F13
-  admin-redesign milestones are still open: its visual system, navigation shell
-  and dashboard are built, and every milestone retains tasks that are not.
+  admin-redesign milestones are still open: its visual system, navigation shell,
+  start page and search by order and quote number are built, and every milestone
+  waits for work that is not.
 - **Company details and special days** are edited by an administrator under
   Inställningar → Företagsuppgifter (F11.1, B16). A fresh install still shows
   built-in defaults, including a placeholder organisation number, until the

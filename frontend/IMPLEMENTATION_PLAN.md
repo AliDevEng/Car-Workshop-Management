@@ -43,6 +43,13 @@ from milestone completions only. Keep existing task IDs when adding new work.
 
 **Overall: 72/101 milestones complete; 9/15 iterations Done.**
 
+**2026-12-30 — search and start page built: F13.1.1–F13.1.4, F13.3.3, F13.4.2
+and F13.4.3.** F13.1.7 is done for this part only. **No milestone count
+changes:** every task in F13.4 is done, but its acceptance asks that counts and
+linked lists agree, and the order list still filters the newest 100 orders in
+the browser. F13.1.5 replaces that and completes F13.4. The record is
+[§18.7 of the brief](ADMIN_PANEL_REDESIGN.md#187-search-and-start-page-2026-12-30).
+
 **2026-12-30 — scope and order decided by the user**
 ([decision log](../docs/DECISIONS.md)):
 
@@ -3278,14 +3285,24 @@ counted complete on the strength of a mock or placeholder.
 workflows; no count or search result depends on a capped client-side approximation.
 Brief reference: §§2, 5.3, 8, 12, 14.
 
-- [ ] **F13.1.1** Capture current UI with isolated normal/stress fixtures and
+- [x] **F13.1.1** Capture current UI with isolated normal/stress fixtures and
       document existing uncommitted work to preserve. Record role/viewport/build.
-- [ ] **F13.1.2** Define and test the URL vocabulary, including old `vy`, `date`,
+      **Done 2026-12-30.** `backend/scripts/seed-ui-fixtures.ts` fills a database
+      of its own with an ordinary or a crowded day. The start page was captured
+      before and after, as administrator and mechanic, at six widths; the
+      planning and order pages are captured by the parts that change them. No
+      uncommitted application work existed to preserve.
+- [x] **F13.1.2** Define and test the URL vocabulary, including old `vy`, `date`,
       `status`, `bookingId` and hash links; specify selected-item/back behavior.
-- [ ] **F13.1.3** Extend shared/backend search for bounded work-order/quote-number
+      **Done 2026-12-30.** One module, `src/lib/admin/admin-urls.ts`, writes and
+      reads them; the table is in the brief's §12.2.
+- [x] **F13.1.3** Extend shared/backend search for bounded work-order/quote-number
       results, parent identity, authorization and deterministic result ordering.
-- [ ] **F13.1.4** Extend the dashboard contract for active work, bounded actionable
+      **Done 2026-12-30.**
+- [x] **F13.1.4** Extend the dashboard contract for active work, bounded actionable
       requests and mechanic scope; preserve date semantics and matching predicates.
+      **Done 2026-12-30.** Still one request. `GET /api/booking-requests/:id` was
+      added so that a request row can open its own request.
 - [ ] **F13.1.5** Supply complete server-side active/date-filtered order reads with
       stable pagination; document date meaning and eliminate misleading sample counts.
 - [ ] **F13.1.6** Verify or implement an authorized record-scoped work-order
@@ -3293,6 +3310,9 @@ Brief reference: §§2, 5.3, 8, 12, 14.
       the privileged global audit endpoint; define its DTO in shared.
 - [ ] **F13.1.7** Run relevant contract/route tests and affected query probes;
       document request limits, permissions and remaining integration ownership.
+      *Done for F13.1.1–F13.1.4 on 2026-12-30
+      ([record](ADMIN_PANEL_REDESIGN.md#187-search-and-start-page-2026-12-30));
+      stays open for F13.1.5 and F13.1.6.*
 
 <a id="f13-2"></a>
 
@@ -3379,8 +3399,9 @@ Brief reference: §§4, 11, 12.2.
       exists to state. Two rows now, with a full-width 44 px sign-out.
 - [ ] **F13.3.2** Implement compact/tablet navigation with accessible labels and
       mobile `Idag`, `Planering`, `Arbete`, `Mer`, safe areas and role-aware settings.
-- [ ] **F13.3.3** Render the extended search union, preserve keyboard/escape
+- [x] **F13.3.3** Render the extended search union, preserve keyboard/escape
       behavior and scope recent entries/cache correctly on logout and user switch.
+      **Done 2026-12-30.** The remembered results survived a logout before this.
 - [ ] **F13.3.4** Verify deep links, navigation focus, search destinations and
       account/appearance/logout access at all target widths.
 
@@ -3408,10 +3429,12 @@ Brief reference: §5.
       `Ny bokning` is the warm principal action and navigates to
       `/admin/bokningar`. It does not deep-link into the open dialog, because
       that needs a URL parameter and §12.2 gives the vocabulary to F13.1.
-- [ ] **F13.4.2** Arrange schedule and actionable queue with compact empty states;
+- [x] **F13.4.2** Arrange schedule and actionable queue with compact empty states;
       move inspection/stock follow-up below the primary work area.
-- [ ] **F13.4.3** Implement mechanic `Mina arbeten` and administrator workshop
+      **Done 2026-12-30.**
+- [x] **F13.4.3** Implement mechanic `Mina arbeten` and administrator workshop
       defaults, explicit scope switching and shared unassigned-work access.
+      **Done 2026-12-30.**
 - [x] **F13.4.4** Verify current-queue versus selected-date copy, Stockholm dates,
       filtered links, loading/error recovery and the mobile first-content target.
       **Done 2026-09-23.** The description now says which numbers follow the
@@ -3580,7 +3603,7 @@ integration hidden behind a polished surface. Brief reference: §§14, 16.
 
 | Field | Record |
 | --- | --- |
-| Current milestone / blocker | In progress. The visual system, shell and dashboard are built (F13.2.1, F13.2.5, F13.3.1, F13.4.1, F13.4.4). **F13.1 is the blocker for most of what remains** — the in-progress count, actionable request rows, mechanic scope, complete order filtering, the order/quote search union and the work-order activity source are all contract work that does not exist yet. F13.2.3's dark appearance and F13.3.2's role-aware settings are unblocked but unbuilt; the settings gate is deliberately deferred to F11, which owns the permission it would express. |
+| Current milestone / blocker | In progress. The visual system, shell and dashboard are built (F13.2.1, F13.2.5, F13.3.1, F13.4.1, F13.4.4), and since 2026-12-30 the search and the start page (F13.1.1–F13.1.4, F13.3.3, F13.4.2, F13.4.3). **F13.1.5 and F13.1.6 are the contract work that remains:** complete order filtering, which also completes F13.4, and the work-order activity source. F13.2.3's dark appearance and F13.3.2's role-aware settings are unblocked but unbuilt; the settings gate is deliberately deferred to F11, which owns the permission it would express. |
 | Design direction | Accepted by the user on 2026-09-23, revised the same day from the user's reference dashboard image: a light, colorful workspace with a navy rail, replacing the earlier graphite-and-dark proposal. [`PROJECT_SPEC.md` §9.8](../docs/PROJECT_SPEC.md#98-admin-redesign-f13) and [`DECISIONS.md`](../docs/DECISIONS.md) are updated; the detailed brief is linked above. |
 | Verification evidence | 2026-09-23/24, Node 22.21.1, pnpm 12.3.4, Chrome stable, Windows 11, against a live backend and PostgreSQL. `pnpm typecheck`, `pnpm lint --max-warnings 0`, `pnpm test` (187 frontend tests) and `type-coverage` 99.60 % against a 99.5 % floor: clean. `pnpm exec playwright test`: **78 passed, 0 failed** at one worker against a freshly started backend — parallel workers trip the backend's own per-IP ceilings, which these specs already warn about, and every failure seen at two to six workers reproduced as `För många försök` and passed serially. Eight admin routes were swept at 320/390/768/1024/1440 px: **no horizontal document scroll at any width.** Measured contrast is in [the brief's §18.4](ADMIN_PANEL_REDESIGN.md#184-measured-contrast) and re-measured live on `/admin/styleguide`. **Not run:** `axe`, a screen-reader pass, reduced motion, the production bundle budget, and any physical device — F13.10, F13.11 and F12 own those. |
 | Completed on | — |

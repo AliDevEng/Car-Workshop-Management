@@ -897,10 +897,11 @@ Staff side:
 
 - Search across name, phone, registration number and article SKU from one field
   in the top bar, debounced, keyboard-navigable. Staff live in this box.
-  **Planned F13 extension (2026-09-23):** also find work orders and quotes by
-  exact/prefix document number, returning authorized, bounded results with the
-  parent identity needed for existing detail routes. This requires shared/backend
-  contract work; it is not implemented by searching a downloaded browser list.
+  It also finds work orders and quotes, by document number only: the exact
+  number or the start of it. Those two come first in the answer, highest number
+  first, with the same cap per category as the rest. A draft has no number and
+  is therefore not found. The records last opened are remembered in the browser
+  for the signed-in user only, and are cleared on sign-out.
 - A customer can own several vehicles; a vehicle's owner can change without
   losing service history, because history hangs off the vehicle.
 - The vehicle page is the system's centrepiece: technical data, inspection
@@ -1064,15 +1065,17 @@ What the two owners see first, in order of usefulness:
    workshop's cheapest source of repeat business.
 5. Articles below minimum stock.
 
-**Planned F13 presentation and contract amendment (2026-09-23):** put compact
-operational summaries and productive actions before the schedule, and keep
-pending work visible when the schedule is empty. Add a bounded actionable queue,
-in-progress count and mechanic-scoped active-work summaries through the shared
-dashboard contract. Mechanics default to their own work with shared queues still
-reachable; this changes presentation defaults, not permissions. The selected date
-describes the schedule, while pending-work counts describe current queues and
-must be labelled accordingly. Detailed behavior and verification are owned by
-the [F13 brief](../frontend/ADMIN_PANEL_REDESIGN.md).
+**F13 amendment (2026-09-23, built 2026-12-30):** the same single response also
+carries the number of orders in progress, the five booking requests that have
+waited longest, the selected day's bookings without a mechanic, and the five
+newest active work orders with their count — everyone's, or one mechanic's. A
+work order is *active* until it is completed or cancelled.
+
+A mechanic starts on `Mina arbeten` and can switch to `Hela verkstaden`; an
+administrator starts on the whole workshop. This is a view, not a permission:
+work nobody has taken is reachable from both. The selected date applies to the
+bookings and nothing else, and the page says which is which. Behavior in detail
+is owned by the [F13 brief](../frontend/ADMIN_PANEL_REDESIGN.md).
 
 ### 6.9 Company details (Företagsuppgifter)
 
@@ -1532,8 +1535,10 @@ explicit.
 grouped navy navigation rail with account controls at its foot, the mobile
 bottom navigation, and the dashboard's colored operational summaries. Measured
 contrast is recorded in `frontend/src/styles/globals.css` and re-measured live
-on `/admin/styleguide`. **Not implemented:** everything that depends on new
-shared/backend contracts (F13.1), the dark appearance preference, the calendar,
+on `/admin/styleguide`. **Implemented on 2026-12-30:** search by order and quote
+number, the actionable start page and its role defaults (§§6.3, 6.8). **Not
+implemented:** complete active/date-filtered order lists and the work-order
+activity source (F13.1), the dark appearance preference, the calendar,
 booking-form, work-order, register and inventory workflow milestones. Those keep
 their unticked F13 tasks; the redesigned surface does not imply they are done.
 

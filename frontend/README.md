@@ -22,7 +22,7 @@ workspace's `shared` package.
 | [F8 — Calendar](IMPLEMENTATION_PLAN.md#f8) | 6/8 | Complete remaining booking acceptance work |
 | [F10 — Documents](IMPLEMENTATION_PLAN.md#f10) | 5/6 | Add vehicle-scoped document listing |
 | [F11 — Settings](IMPLEMENTATION_PLAN.md#f11) | 2/7 | Users and company details done; checklists and price defaults remain, and rules, advice and partner-link settings wait |
-| [F13 — Admin redesign](IMPLEMENTATION_PLAN.md#f13) | 0/12 | Visual system, shell and dashboard built; the workflow milestones in the [design brief](ADMIN_PANEL_REDESIGN.md) remain |
+| [F13 — Admin redesign](IMPLEMENTATION_PLAN.md#f13) | 0/12 | Visual system, shell, start page and search built; the workflow milestones in the [design brief](ADMIN_PANEL_REDESIGN.md) remain |
 | [F12 — Polish](IMPLEMENTATION_PLAN.md#f12) | 0/8 | Accessibility, performance and production acceptance |
 
 See the plan's [status table](IMPLEMENTATION_PLAN.md#status) for the complete
@@ -36,8 +36,10 @@ acceptance journeys.
 **Implemented on 2026-09-23:** the admin token system and category accents, the
 grouped navy navigation rail with its account controls, the mobile bottom
 navigation and the dashboard's colored operational summaries — F13.2.1, F13.2.5,
-F13.3.1, F13.4.1 and F13.4.4. **No F13 milestone is complete**, because each one
-still has tasks that depend on new shared/backend contracts (F13.1), on the dark
+F13.3.1, F13.4.1 and F13.4.4. **Implemented on 2026-12-30:** search by order and
+quote number, and the actionable start page with its role defaults — F13.1.1–F13.1.4,
+F13.3.3, F13.4.2 and F13.4.3. **No F13 milestone is complete**, because each one
+still waits for tasks that depend on the remaining shared/backend contracts (F13.1.5, F13.1.6), on the dark
 appearance preference, or on the calendar, booking-form, work-order, register and
 inventory workflow changes. A redesigned surface is not a delivered workflow.
 Iteration IDs are stable, so F13 intentionally precedes F12 acceptance.

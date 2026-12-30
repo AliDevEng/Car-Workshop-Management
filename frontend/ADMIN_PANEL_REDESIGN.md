@@ -790,7 +790,27 @@ exists; this design does not require new business entities.
 
 Keep shareable view/filter/date state in the URL using one parsed source of truth.
 Preserve existing `vy`, `date`, `status`, `bookingId` and hash entry points.
-Document the final parameter vocabulary in F13.1 before adding new producers.
+
+`src/lib/admin/admin-urls.ts` writes and reads these addresses, and nothing else
+should. A value that is not understood is ignored, never an error.
+
+| Page | Parameter | Meaning |
+| --- | --- | --- |
+| `/admin` | `vy=mina\|verkstaden` | Whose work. Absent: the role's default (§5.2). |
+| | `date=YYYY-MM-DD` | The day whose bookings are shown. Absent: today in Stockholm. |
+| `/admin/bokningar` | `vy=vecka\|dag\|forfragningar` | The view. Absent: the day if there is a `date`, otherwise the week — or the day on a phone. |
+| | `date=YYYY-MM-DD` | The day, or a day in the week. |
+| | `status` | The inbox filter. Dropped on leaving the inbox. |
+| | `requestId` | The booking request to open on arrival. Dropped when it is closed. |
+| | `#booking-<id>` | The booking to scroll to. Kept until the view or the day changes. |
+| `/admin/arbetsordrar` | `status` | One work-order status. Absent: active work. |
+| | `assignedUserId=<id>\|unassigned` | One mechanic's orders, or those nobody has taken. |
+| | `bookingId` and `#booking-<id>` | The orders of one booking, which can be several. |
+
+Changing view or day on `/admin` and `/admin/bokningar` replaces the address
+rather than adding to the history: Back leaves the page, and coming back shows
+the same view and day. Filters changed by hand in the order list are not written
+to the address yet; F13.7 owns that list.
 Customer/vehicle create links may carry IDs, but the destination validates them
 and loads authorized data; query strings do not grant access or override records.
 
@@ -823,9 +843,9 @@ required by `AGENTS.md`, especially request APIs and initial theme rendering.
 | --- | --- |
 | Shell / portal scope | `src/components/admin/admin-shell.tsx`, `admin-scope-body.tsx`, `src/app/(admin)/layout.tsx` |
 | Design primitives | `src/styles/tokens.css`, `globals.css`, `src/components/ui/`, admin `page-header.tsx`, `detail-layout.tsx`, `list-page.tsx` |
-| Search | `src/components/admin/global-search.tsx`, `../shared/src/schemas/search.ts`, `../backend/src/modules/search/` |
-| Dashboard | `src/components/admin/dashboard.tsx`, `src/lib/api/dashboard.ts`, shared dashboard schema, backend dashboard service |
-| Planning | `bookings-calendar-page.tsx`, `calendar-toolbar.tsx`, `calendar-grid.tsx`, `booking-block.tsx`, `src/lib/admin/bookings-tab.ts`, `calendar.ts` |
+| Search | `src/components/admin/global-search.tsx`, `global-search-results.tsx`, `src/lib/admin/search-results.ts`, `recent-searches.ts`, `../shared/src/schemas/search.ts`, `../backend/src/modules/search/` |
+| Dashboard | `src/components/admin/dashboard.tsx`, `dashboard/`, `src/lib/api/dashboard.ts`, shared dashboard schema, backend dashboard service |
+| Planning | `bookings-calendar-page.tsx`, `calendar-toolbar.tsx`, `calendar-grid.tsx`, `booking-block.tsx`, `src/lib/admin/admin-urls.ts`, `calendar.ts` |
 | Booking forms / inbox | `create-booking-dialog.tsx`, `booking-slot-availability.tsx`, `booking-request-inbox.tsx`, `confirm-booking-request-dialog.tsx`, `booking-detail-dialog.tsx` |
 | Work orders | `work-order-list.tsx`, `work-order-detail.tsx`, `work-order-lines.tsx`, `work-order-status-control.tsx`, `work-order-totals-panel.tsx` |
 | Registers | `customer-detail.tsx`, `vehicle-detail.tsx`, `article-list.tsx`, `article-detail.tsx`, related create dialogs |
@@ -1115,6 +1135,9 @@ pair drops below AA.
 
 ### 18.6 Not built
 
+*As of 2026-09-23. [§18.7](#187-search-and-start-page-2026-12-30) records what
+has been built since.*
+
 F13.1's shared and backend contracts, the dark appearance preference and its
 first-paint handling, the extended search union, mechanic scope and role
 defaults, the actionable request queue, the calendar/agenda/unassigned planning
@@ -1125,3 +1148,47 @@ their unticked tasks.
 An emulated viewport is also not a physical workshop device, and no `axe`,
 screen-reader, reduced-motion or production-bundle measurement was run. F13.10,
 F13.11 and F12 still own all of that.
+
+### 18.7 Search and start page (2026-12-30)
+
+F13.1.1–F13.1.4, F13.3.3, F13.4.2 and F13.4.3, and F13.1.7 for what they changed.
+
+**Built**
+
+- The search finds work orders and quotes by number (§4.3). `ao 2026 12` and
+  `AO-2026-12` mean the same. Enter waits for the answer to what was typed, so
+  it cannot open the first hit of a shorter number.
+- The remembered results belong to a user. They are cleared on logout, when a
+  session has expired and when somebody else signs in, and so is cached data.
+- The start page has the arrangement of §5.1, with one addition: a list of the
+  newest active work orders, which §5.3 asks for. The view and the day are in
+  the address (§12.2).
+
+**Departures and limits**
+
+- `Ny arbetsorder` from §5.1's sketch is not on the start page. Contextual
+  creation belongs to F13.7 and F13.8.
+- A full day's bookings show eight rows and a button for the rest.
+- Rows are not prefetched. In production Next.js prefetched every visible link,
+  each one costing a session check against the API's limit of 300 calls a minute
+  for the whole workshop's address. One visit to the start page fell from about
+  28 calls to 14, and no longer grows with the number of rows.
+  `/admin/kunder` still costs about 24; F13.11 owns that.
+- The start page's counts are complete, but the order list behind `aktiva`
+  still filters the newest 100 orders in the browser and says so. F13.1.5
+  replaces that, and completes F13.4.
+
+**Verification** — Node 26.14.0, Chrome stable, Windows 11, on databases made for
+the purpose.
+
+- Unit and route tests: shared 396, frontend 344, backend 894 and one opt-in skip. Typecheck, lint and `type-coverage` (99.53 %) are clean.
+- Browser suite against a **production build**: 139 of 139 passed, `csp.spec.ts` included. Each signed-in
+  browser had its own address, as in the load test; from a single address the
+  suite is stopped by the rate limit.
+- 320, 390, 768, 1024, 1280 and 1440 px, both roles, a normal and a crowded day:
+  no horizontal scroll, and no button or link in the page under 44 px.
+- `perf:explain` on 20 000 work orders: no sequential scan or large sort in the
+  search or the start page, so no index was added. `perf:budgets`: search p95 34 ms
+  against 100, lists including the start page 37 ms against 200.
+- The captures are in the ignored `tmp/f13-start-page/`, not in the repository.
+- **Not run:** a screen reader, `axe`, and any physical device.
