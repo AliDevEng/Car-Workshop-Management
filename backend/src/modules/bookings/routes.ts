@@ -29,6 +29,7 @@ import {
 import {
   confirmBookingRequest,
   createBookingRequestLimiters,
+  getBookingRequest,
   listBookingRequestInbox,
   rejectBookingRequest,
   submitBookingRequest,
@@ -111,6 +112,18 @@ export function registerBookingRoutes(app: FastifyInstance): void {
         cursor: request.query.cursor,
         status: request.query.status,
       }),
+  );
+
+  routes.get(
+    '/api/booking-requests/:id',
+    {
+      config: authenticated,
+      schema: {
+        params: bookingRequestIdParamsSchema,
+        response: { 200: bookingRequestSchema, 404: apiErrorSchema },
+      },
+    },
+    (request) => getBookingRequest(app.prisma, request.params.id),
   );
 
   routes.post(

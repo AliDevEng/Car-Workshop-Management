@@ -306,6 +306,29 @@ describe('the staff inbox (B5.3.1, B5.3.2)', () => {
     expect(body.unhandledCount).toBe(2);
   });
 
+  it('answers with one request, so a link can open it (F13.1.2)', async () => {
+    const id = await seedBookingRequest(harness, { customerName: 'Länkad' });
+
+    await supertest(harness.app.server)
+      .get(`/api/booking-requests/${id}`)
+      .expect(401);
+    const response = await withAgent(
+      supertest(harness.app.server).get(`/api/booking-requests/${id}`),
+      staff,
+    ).expect(200);
+    expect(bookingRequestSchema.parse(jsonBody(response))).toMatchObject({
+      id,
+      customerName: 'Länkad',
+      status: 'PENDING',
+    });
+    expect(response.text).not.toContain('sourceIpHash');
+
+    await withAgent(
+      supertest(harness.app.server).get('/api/booking-requests/missing'),
+      staff,
+    ).expect(404);
+  });
+
   it('never exposes the stored IP hash', async () => {
     await seedBookingRequest(harness);
 

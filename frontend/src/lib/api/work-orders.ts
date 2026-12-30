@@ -120,8 +120,9 @@ export function useCreateWorkOrder() {
         method: 'POST',
         body: input,
       }),
-    onSuccess: (response) => {
+    onSuccess: async (response) => {
       applyWorkOrderResponse(queryClient, response);
+      await invalidateDomains(queryClient, ['dashboard']);
     },
   });
 }
@@ -136,8 +137,9 @@ export function useUpdateWorkOrder(id: string) {
       }),
     onSuccess: async (response) => {
       applyWorkOrderResponse(queryClient, response);
-      // An odometer field is also a reading on the vehicle (B6.7.1).
-      await invalidateDomains(queryClient, ['vehicles']);
+      // An odometer field is also a reading on the vehicle (B6.7.1), and the
+      // start page lists active work by mechanic.
+      await invalidateDomains(queryClient, ['vehicles', 'dashboard']);
     },
   });
 }

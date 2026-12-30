@@ -89,6 +89,20 @@ export const BOOKING_STATUSES_NOT_OCCUPYING_A_SLOT: readonly BookingStatus[] = [
   'NO_SHOW',
 ];
 
+/**
+ * A booking somebody still has to be given: nobody has it, and there is work
+ * left to do. A cancelled, missed or finished one needs no mechanic.
+ */
+export function needsMechanic(booking: {
+  readonly status: BookingStatus;
+  readonly assignedUserId: string | null;
+}): boolean {
+  return (
+    booking.assignedUserId === null &&
+    (booking.status === 'SCHEDULED' || booking.status === 'IN_PROGRESS')
+  );
+}
+
 // --- The public form ---------------------------------------------------------
 
 /**

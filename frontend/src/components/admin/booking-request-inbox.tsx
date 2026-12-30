@@ -38,7 +38,7 @@ import {
 } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { ApiError } from '@/lib/api';
-import { useBookingRequests } from '@/lib/api/bookings';
+import { useBookingRequest, useBookingRequests } from '@/lib/api/bookings';
 import { formatDate, formatDateOnly, formatDateTime } from '@/lib/format/date';
 import { getService } from '@/lib/public/services';
 
@@ -176,14 +176,93 @@ function BookingRequestDetailDialog({
   );
 }
 
+/**
+ * A request opened from a link. It is read on its own, because the page of the
+ * inbox it is on need not be the one shown — and it may have been handled since.
+ */
+function LinkedBookingRequest({
+  id,
+  onClose,
+  onConfirm,
+  onReject,
+}: {
+  readonly id: string;
+  readonly onClose: () => void;
+  readonly onConfirm: (request: BookingRequest) => void;
+  readonly onReject: (request: BookingRequest) => void;
+}) {
+  const query = useBookingRequest(id);
+
+  function handleOpenChange(open: boolean): void {
+    if (!open) {
+      onClose();
+    }
+  }
+
+  if (query.data !== undefined) {
+    const request = query.data;
+    return (
+      <BookingRequestDetailDialog
+        request={request}
+        onOpenChange={handleOpenChange}
+        onConfirm={() => {
+          onConfirm(request);
+        }}
+        onReject={() => {
+          onReject(request);
+        }}
+      />
+    );
+  }
+
+  const error =
+    query.error === null || query.error instanceof ApiError
+      ? query.error
+      : ApiError.invalidResponse('Förfrågan kunde inte visas.');
+
+  return (
+    <Dialog open onOpenChange={handleOpenChange}>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Bokningsförfrågan</DialogTitle>
+          <DialogDescription>
+            {error === null
+              ? 'Hämtar förfrågan.'
+              : 'Förfrågan kunde inte öppnas.'}
+          </DialogDescription>
+        </DialogHeader>
+        {error === null ? (
+          <TableSkeleton rows={4} columns={2} />
+        ) : (
+          <ErrorState
+            message={error.message}
+            className="py-6"
+            onRetry={() => {
+              void query.refetch();
+            }}
+            {...(error.requestId === undefined
+              ? {}
+              : { requestId: error.requestId })}
+          />
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 /** F8.1 — the staff inbox for public booking requests. */
 export function BookingRequestInbox({
   initialStatus = 'PENDING',
+  linkedRequestId,
+  onLinkedRequestClose,
 }: {
   /** The dashboard links here with `status=PENDING` (F5); read once as the
    * starting filter rather than hard-coded, so a future link naming a
    * different status is not silently ignored. */
   readonly initialStatus?: StatusFilter;
+  /** The request a link asked to open, until it is closed or acted on. */
+  readonly linkedRequestId: string | null;
+  readonly onLinkedRequestClose: () => void;
 }) {
   const [status, setStatus] = useState<StatusFilter>(initialStatus);
   const [cursorStack, setCursorStack] = useState<readonly string[]>([]);
@@ -341,6 +420,21 @@ export function BookingRequestInbox({
           )
         }
       />
+
+      {linkedRequestId === null ? null : (
+        <LinkedBookingRequest
+          id={linkedRequestId}
+          onClose={onLinkedRequestClose}
+          onConfirm={(request) => {
+            setConfirmRequest(request);
+            onLinkedRequestClose();
+          }}
+          onReject={(request) => {
+            setRejectRequest(request);
+            onLinkedRequestClose();
+          }}
+        />
+      )}
 
       {detailRequest === null ? null : (
         <BookingRequestDetailDialog

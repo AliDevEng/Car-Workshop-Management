@@ -277,10 +277,14 @@ export type WorkOrderResponse = z.infer<typeof workOrderResponseSchema>;
 export const workOrderStatusChangeResponseSchema = workOrderResponseSchema;
 export type WorkOrderStatusChangeResponse = WorkOrderResponse;
 
+/** In place of a mechanic's id: the orders nobody has taken. */
+export const UNASSIGNED_WORK_ORDERS = 'unassigned';
+
 export const workOrderListQuerySchema = cursorQuerySchema.extend({
   status: workOrderStatusSchema.optional(),
   vehicleId: idSchema.optional(),
   customerId: idSchema.optional(),
+  /** A user's id, or {@link UNASSIGNED_WORK_ORDERS}. */
   assignedUserId: idSchema.optional(),
   /**
    * The calendar's link from a booking to the job it became (§6.2 → §6.5,

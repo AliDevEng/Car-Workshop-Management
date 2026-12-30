@@ -1,7 +1,10 @@
 import {
+  ACTIVE_WORK_ORDER_STATUSES,
+  UNASSIGNED_WORK_ORDERS,
   calculateWorkOrderTotals,
   ore,
   parseDecimal,
+  type DashboardWorkOrder,
   type DocumentTotalsDto,
   type LineTotals,
   type WorkOrder,
@@ -340,7 +343,13 @@ export type ListWorkOrdersOptions = {
   readonly bookingId?: string | undefined;
 };
 
-function listWhere(options: ListWorkOrdersOptions): Prisma.WorkOrderWhereInput {
+function assigneeFilter(assignedUserId: string): string | null {
+  return assignedUserId === UNASSIGNED_WORK_ORDERS ? null : assignedUserId;
+}
+
+function listWhere(
+  options: Omit<ListWorkOrdersOptions, 'limit' | 'cursor'>,
+): Prisma.WorkOrderWhereInput {
   return {
     ...(options.status === undefined ? {} : { status: options.status }),
     ...(options.vehicleId === undefined
@@ -351,7 +360,7 @@ function listWhere(options: ListWorkOrdersOptions): Prisma.WorkOrderWhereInput {
       : { customerId: options.customerId }),
     ...(options.assignedUserId === undefined
       ? {}
-      : { assignedUserId: options.assignedUserId }),
+      : { assignedUserId: assigneeFilter(options.assignedUserId) }),
     ...(options.bookingId === undefined
       ? {}
       : { bookingId: options.bookingId }),
@@ -413,4 +422,38 @@ export async function listWorkOrderHistory(
     rows.length > options.limit ? (page.at(-1)?.id ?? null) : null;
 
   return { data: page.map(toWorkOrderHistoryEntryDto), nextCursor };
+}
+
+/** For one mechanic, for {@link UNASSIGNED_WORK_ORDERS}, or for everyone. */
+export function activeWorkOrderWhere(
+  assignedUserId?: string,
+): Prisma.WorkOrderWhereInput {
+  return {
+    status: { in: [...ACTIVE_WORK_ORDER_STATUSES] },
+    ...listWhere({ assignedUserId }),
+  };
+}
+
+/**
+ * The newest active orders, for the dashboard. The same filter and order as the
+ * list it links to, without the lines and totals this does not show.
+ */
+export function listActiveWorkOrders(
+  db: Database,
+  limit: number,
+  assignedUserId?: string,
+): Promise<DashboardWorkOrder[]> {
+  return db.workOrder.findMany({
+    where: activeWorkOrderWhere(assignedUserId),
+    select: {
+      id: true,
+      number: true,
+      status: true,
+      description: true,
+      vehicle: relationFields.vehicle,
+      assignedUser: relationFields.assignedUser,
+    },
+    orderBy: { id: 'desc' },
+    take: limit,
+  });
 }

@@ -107,6 +107,16 @@ export const LOCKED_WORK_ORDER_STATUSES: readonly WorkOrderStatus[] = [
   'CANCELLED',
 ];
 
+/**
+ * "Active work": everything that is neither finished nor abandoned. One list
+ * for the order list's own filter and for the dashboard that links to it, so
+ * the number and the page behind it cannot disagree.
+ */
+export const ACTIVE_WORK_ORDER_STATUSES: readonly WorkOrderStatus[] =
+  WORK_ORDER_STATUSES.filter(
+    (status) => !LOCKED_WORK_ORDER_STATUSES.includes(status),
+  );
+
 export function isWorkOrderLocked(status: WorkOrderStatus): boolean {
   return LOCKED_WORK_ORDER_STATUSES.includes(status);
 }

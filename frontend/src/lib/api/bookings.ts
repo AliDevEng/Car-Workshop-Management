@@ -56,6 +56,13 @@ export function useBookingRequests(params: BookingRequestListParams) {
   });
 }
 
+export function useBookingRequest(id: string) {
+  return useQuery({
+    queryKey: queryKeys.bookingRequest(id),
+    queryFn: () => apiFetch(`/booking-requests/${id}`, bookingRequestSchema),
+  });
+}
+
 export function useConfirmBookingRequest() {
   const queryClient = useQueryClient();
   return useMutation({

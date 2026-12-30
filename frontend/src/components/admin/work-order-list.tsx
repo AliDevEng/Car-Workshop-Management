@@ -4,6 +4,8 @@ import { ClipboardListIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import {
+  ACTIVE_WORK_ORDER_STATUSES,
+  UNASSIGNED_WORK_ORDERS,
   WORK_ORDER_STATUSES,
   ore,
   stockholmDate,
@@ -65,10 +67,8 @@ const STATUS_FILTER_OPTIONS: readonly {
   })),
 ];
 
-const ACTIVE_STATUSES = new Set<WorkOrderStatus>(
-  WORK_ORDER_STATUSES.filter(
-    (status) => status !== 'COMPLETED' && status !== 'CANCELLED',
-  ),
+const ACTIVE_STATUSES: ReadonlySet<WorkOrderStatus> = new Set(
+  ACTIVE_WORK_ORDER_STATUSES,
 );
 
 /**
@@ -99,7 +99,7 @@ const columns: readonly DataTableColumn<WorkOrderListItem>[] = [
     header: 'Arbetsorder',
     cell: (order: WorkOrderListItem) => (
       // F5's dashboard links to `#booking-<id>` for a job that started from
-      // a booking (`dashboard.tsx`'s `bookingHref`) — this id is what the
+      // a booking (`admin-urls.ts`'s `bookingHref`) — this id is what the
       // browser scrolls to on arrival.
       <span
         id={order.bookingId === null ? undefined : `booking-${order.bookingId}`}
@@ -188,34 +188,30 @@ const columns: readonly DataTableColumn<WorkOrderListItem>[] = [
   },
 ];
 
-function isWorkOrderStatus(value: string): value is WorkOrderStatus {
-  return (WORK_ORDER_STATUSES as readonly string[]).includes(value);
-}
-
 /**
  * F9.1 — the work-order list, active work first (F9.1.3).
  *
- * `initialStatus`/`initialBookingId` seed the filter from a deep link — the
- * F5 dashboard's "Väntar på delar"/"Klar för upphämtning" cards and its
- * per-booking `#booking-<id>` link (`dashboard.tsx`'s `awaitingPartsHref`,
- * `readyForPickupHref` and `bookingHref`) all land here.
+ * The `initial…` props seed the filters from a deep link (`workOrdersHref` and
+ * `bookingHref` in `lib/admin/admin-urls.ts`).
  */
 export function WorkOrderListPage({
   initialStatus,
+  initialAssignedUserId,
   initialBookingId,
 }: {
-  readonly initialStatus?: string;
+  readonly initialStatus?: WorkOrderStatus;
+  readonly initialAssignedUserId?: string;
   readonly initialBookingId?: string;
 } = {}) {
   const router = useRouter();
   const rosterQuery = useUserRoster();
 
   const [statusFilter, setStatusFilter] = useState<StatusFilter>(
-    initialStatus !== undefined && isWorkOrderStatus(initialStatus)
-      ? initialStatus
-      : ACTIVE,
+    initialStatus ?? ACTIVE,
   );
-  const [assignedUserId, setAssignedUserId] = useState<string>(ALL_MECHANICS);
+  const [assignedUserId, setAssignedUserId] = useState<string>(
+    initialAssignedUserId ?? ALL_MECHANICS,
+  );
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [cursorStack, setCursorStack] = useState<readonly string[]>([]);
@@ -369,6 +365,9 @@ export function WorkOrderListPage({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value={ALL_MECHANICS}>Alla mekaniker</SelectItem>
+                  <SelectItem value={UNASSIGNED_WORK_ORDERS}>
+                    Ej tilldelade
+                  </SelectItem>
                   {rosterQuery.data?.data.map((user) => (
                     <SelectItem key={user.id} value={user.id}>
                       {user.name}

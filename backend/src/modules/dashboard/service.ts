@@ -1,6 +1,9 @@
 import {
+  DASHBOARD_ACTION_LIMIT,
   DASHBOARD_LIST_LIMIT,
   INSPECTION_DUE_WINDOW_DAYS,
+  UNASSIGNED_WORK_ORDERS,
+  needsMechanic,
   stockholmDate,
   stockholmDayEnd,
   stockholmDayStart,
@@ -13,12 +16,20 @@ import type { Database } from '../../lib/prisma.js';
 import { toIsoDateOrNull, toIsoDateTime } from '../../lib/dto-dates.js';
 import { belowMinimum } from '../articles/repository.js';
 import { listBookingsInWindow } from '../bookings/booking.repository.js';
+import {
+  countPendingBookingRequests,
+  listLongestWaitingRequests,
+} from '../bookings/request.repository.js';
+import {
+  activeWorkOrderWhere,
+  listActiveWorkOrders,
+} from '../work-orders/repository.js';
 
 /**
  * The dashboard (PROJECT_SPEC.md §6.8, B6.8.2).
  *
  * "What is happening today", answered in one request so that every card agrees
- * about what "today" is. The five reads run concurrently — they are
+ * about what "today" is. The reads run concurrently — they are
  * independent, and a dashboard that adds up its own latencies is the one
  * nobody leaves open.
  */
@@ -130,6 +141,11 @@ export async function getDashboard(
   const [
     todaysBookings,
     unhandledBookingRequests,
+    pendingRequests,
+    activeWorkOrders,
+    activeWorkOrderCount,
+    unassignedWorkOrderCount,
+    inProgress,
     awaitingParts,
     readyForPickup,
     inspectionRows,
@@ -139,7 +155,12 @@ export async function getDashboard(
     // The same window function the calendar uses (B5.5), so the dashboard and
     // the calendar cannot disagree about which bookings belong to a day.
     listBookingsInWindow(db, { from: day.from, to: day.to }),
-    db.bookingRequest.count({ where: { status: 'PENDING' } }),
+    countPendingBookingRequests(db),
+    listLongestWaitingRequests(db, DASHBOARD_ACTION_LIMIT),
+    listActiveWorkOrders(db, DASHBOARD_ACTION_LIMIT, query.assignedUserId),
+    db.workOrder.count({ where: activeWorkOrderWhere(query.assignedUserId) }),
+    db.workOrder.count({ where: activeWorkOrderWhere(UNASSIGNED_WORK_ORDERS) }),
+    db.workOrder.count({ where: { status: 'IN_PROGRESS' } }),
     db.workOrder.count({ where: { status: 'AWAITING_PARTS' } }),
     db.workOrder.count({ where: { status: 'READY_FOR_PICKUP' } }),
     db.vehicle.findMany({
@@ -160,7 +181,14 @@ export async function getDashboard(
     from: toIsoDateTime(day.from),
     to: toIsoDateTime(day.to),
     todaysBookings,
+    // Taken from the day just read, so the two cannot disagree.
+    unassignedBookings: todaysBookings.filter(needsMechanic),
     unhandledBookingRequests,
+    pendingRequests,
+    activeWorkOrders,
+    activeWorkOrderCount,
+    unassignedWorkOrderCount,
+    inProgress,
     awaitingParts,
     readyForPickup,
     inspectionsDueSoon: inspectionRows

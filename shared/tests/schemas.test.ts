@@ -435,6 +435,21 @@ describe('customer detail (B3.1.3)', () => {
   });
 });
 
+describe('a booking that needs a mechanic (§6.8)', () => {
+  it.each([
+    ['SCHEDULED', null, true],
+    ['IN_PROGRESS', null, true],
+    ['DONE', null, false],
+    ['CANCELLED', null, false],
+    ['NO_SHOW', null, false],
+    ['SCHEDULED', 'u1', false],
+  ] as const)('%s, assigned to %s: %s', (status, assignedUserId, expected) => {
+    expect(bookingSchemas.needsMechanic({ status, assignedUserId })).toBe(
+      expected,
+    );
+  });
+});
+
 describe('global search (§6.3)', () => {
   it('discriminates on type', () => {
     const vehicleHit = searchSchemas.searchResultSchema.parse({

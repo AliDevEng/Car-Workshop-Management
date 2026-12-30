@@ -5,7 +5,7 @@ import { queryKeys } from './keys';
 
 function seeded(): QueryClient {
   const client = new QueryClient();
-  client.setQueryData(queryKeys.dashboard(null), { seeded: true });
+  client.setQueryData(queryKeys.dashboard(null, null), { seeded: true });
   client.setQueryData(queryKeys.article('a1'), { seeded: true });
   client.setQueryData(queryKeys.vehicle('v1'), { seeded: true });
   client.setQueryData(queryKeys.customer('c1'), { seeded: true });
@@ -21,7 +21,7 @@ describe('invalidateDomains', () => {
     const client = seeded();
     await invalidateDomains(client, ['dashboard', 'articles']);
 
-    expect(isStale(client, queryKeys.dashboard(null))).toBe(true);
+    expect(isStale(client, queryKeys.dashboard(null, null))).toBe(true);
     expect(isStale(client, queryKeys.article('a1'))).toBe(true);
   });
 

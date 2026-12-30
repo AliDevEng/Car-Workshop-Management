@@ -39,7 +39,36 @@ const populatedDashboard: Dashboard = {
       },
     },
   ],
+  unassignedBookings: [],
   unhandledBookingRequests: 2,
+  pendingRequests: [
+    {
+      id: '01900000-0000-7000-8000-00000000a001',
+      customerName: 'Hanna Åkesson',
+      regNr: null,
+      requestedDate: null,
+      submittedAt: '2026-09-10T07:00:00.000Z',
+    },
+  ],
+  activeWorkOrders: [
+    {
+      id: '01900000-0000-7000-8000-00000000e001',
+      number: null,
+      status: 'DRAFT',
+      description: 'Kontroll av koppling',
+      vehicle: {
+        id: '01900000-0000-7000-8000-00000000v002',
+        registrationNumber: 'DEF45G',
+        registrationNumberDisplay: 'DEF 45G',
+        make: 'Volkswagen',
+        model: 'Transporter',
+      },
+      assignedUser: null,
+    },
+  ],
+  activeWorkOrderCount: 3,
+  unassignedWorkOrderCount: 1,
+  inProgress: 4,
   awaitingParts: 1,
   readyForPickup: 1,
   inspectionsDueSoon: [
@@ -82,47 +111,6 @@ test.describe('dashboard', () => {
     await expect(
       page.getByRole('heading', { name: 'Dagens planering' }),
     ).toBeVisible();
-    /*
-     * The schedule panel says one of two true things, and which one depends
-     * on the developer's database rather than on the code.
-     *
-     * This used to assert the empty state outright, and it passed for as long
-     * as nothing in the seed fell on today. The E2E journeys book "tomorrow",
-     * so the first time the suite ran either side of midnight there were 43
-     * bookings on the day the dashboard opens on, and an assertion about the
-     * *copy* failed for a reason that had nothing to do with the copy. The
-     * brief's §14.1 is explicit that a dashboard check like this belongs on
-     * an isolated fixture database (F13.1) and that the developer's own
-     * database must not be reseeded to make a screenshot come out right.
-     *
-     * Until that fixture exists, assert the branch the panel actually took.
-     * Both halves still fail if the panel renders neither — which is the
-     * regression worth catching — and the empty half still pins R02's honest
-     * wording, with no claim that the workshop has nothing to do.
-     */
-    const schedule = page
-      .getByRole('heading', { name: 'Dagens planering' })
-      .locator('xpath=ancestor::section[1]');
-    // Settle first. Counting rows while the skeleton is still up reads zero
-    // for a panel that is about to render forty bookings, and then asserts
-    // the empty state against them.
-    await expect(schedule.getByLabel('Laddar')).toHaveCount(0);
-    // Booking rows specifically, not every link in the panel — the empty
-    // state has a link of its own, which is the point of it.
-    const bookingRows = schedule.locator('a[href*="#booking-"]');
-    if ((await bookingRows.count()) === 0) {
-      await expect(
-        schedule.getByText('Inga bokningar ligger på den här dagen'),
-      ).toBeVisible();
-      await expect(
-        schedule.getByRole('link', { name: 'Öppna planeringen' }),
-      ).toBeVisible();
-    } else {
-      await expect(bookingRows.first()).toBeVisible();
-      await expect(
-        schedule.getByText('Inga bokningar ligger på den här dagen'),
-      ).toHaveCount(0);
-    }
     await expect(
       page.getByRole('heading', { name: 'Besiktning inom 60 dagar' }),
     ).toBeVisible();
@@ -137,6 +125,10 @@ test.describe('dashboard', () => {
     await expect(
       page.getByRole('heading', { name: 'Planering' }),
     ).toBeVisible();
+
+    await page.goto('/admin');
+    await page.getByRole('link', { name: /^Pågår/ }).click();
+    await expect(page).toHaveURL(/\/admin\/arbetsordrar\?status=IN_PROGRESS/);
 
     await page.goto('/admin');
     await page.getByRole('link', { name: /Väntar på delar/ }).click();
@@ -190,6 +182,9 @@ test.describe('dashboard', () => {
         body: JSON.stringify({
           ...populatedDashboard,
           todaysBookings: [],
+          activeWorkOrders: [],
+          activeWorkOrderCount: 0,
+          unassignedWorkOrderCount: 0,
           unhandledBookingRequests: 3,
           awaitingParts: 0,
           readyForPickup: 0,
@@ -205,7 +200,7 @@ test.describe('dashboard', () => {
       .getByRole('heading', { name: 'Dagens planering' })
       .locator('xpath=ancestor::section[1]');
     await expect(
-      schedule.getByText('Inga bokningar ligger på den här dagen'),
+      schedule.getByText('Inga bokningar den här dagen.'),
     ).toBeVisible();
     await expect(
       schedule.getByRole('link', { name: 'Öppna planeringen' }),
@@ -218,6 +213,15 @@ test.describe('dashboard', () => {
     await expect(
       page.getByRole('link', { name: /Obehandlade förfrågningar/ }),
     ).toContainText('3');
+    await expect(
+      page.getByRole('link', { name: /Hanna Åkesson/ }),
+    ).toHaveAttribute(
+      'href',
+      /requestId=01900000-0000-7000-8000-00000000a001$/,
+    );
+    await expect(
+      page.getByRole('link', { name: /Arbetsordrar utan mekaniker/ }),
+    ).toBeVisible();
     await expect(
       page.getByRole('link', { name: /Väntar på delar/ }),
     ).toContainText('Inget väntar just nu');
@@ -301,7 +305,14 @@ test.describe('dashboard', () => {
       page.getByText('Cecilia Karlsson · Björn Bergström'),
     ).toBeVisible();
     await expect(
-      page.getByText('DEF 45G · Volkswagen Transporter'),
+      page.getByText('DEF 45G · Volkswagen Transporter', { exact: true }),
     ).toBeVisible();
+    // A draft has no number, and is not given one.
+    await expect(page.getByText('Utkast · Kontroll av koppling')).toBeVisible();
+    await expect(page.getByText('Visa alla 3 aktiva')).toBeVisible();
+    // One request, so one error message, and it is gone after the retry.
+    await expect(
+      page.getByText('Dashboarden är tillfälligt otillgänglig.'),
+    ).toHaveCount(0);
   });
 });

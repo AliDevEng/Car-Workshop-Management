@@ -1,6 +1,7 @@
 import type {
   BookingRequest,
   BookingRequestStatus,
+  DashboardRequest,
   RequestedTimeOfDay,
 } from 'shared';
 import type { Prisma } from '../../generated/prisma/client.js';
@@ -145,6 +146,36 @@ export async function listBookingRequests(
     rows.length > options.limit ? (page.at(-1)?.id ?? null) : null;
 
   return { data: page.map(toBookingRequestDto), nextCursor };
+}
+
+/**
+ * The requests that have waited longest, for the dashboard. By `submittedAt`,
+ * which is the wait being shown; the `[status, submittedAt]` index serves it.
+ */
+export async function listLongestWaitingRequests(
+  db: Database,
+  limit: number,
+): Promise<DashboardRequest[]> {
+  const rows = await db.bookingRequest.findMany({
+    where: { status: 'PENDING' },
+    select: {
+      id: true,
+      customerName: true,
+      regNr: true,
+      requestedDate: true,
+      submittedAt: true,
+    },
+    orderBy: [{ submittedAt: 'asc' }, { id: 'asc' }],
+    take: limit,
+  });
+
+  return rows.map((row) => ({
+    id: row.id,
+    customerName: row.customerName,
+    regNr: row.regNr,
+    requestedDate: toIsoDateOrNull(row.requestedDate),
+    submittedAt: toIsoDateTime(row.submittedAt),
+  }));
 }
 
 /** The badge in the navigation (§6.2): everything still waiting for a human. */

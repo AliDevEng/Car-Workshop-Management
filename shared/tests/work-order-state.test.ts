@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ConflictError, isDomainError } from '../src/errors.js';
 import {
+  ACTIVE_WORK_ORDER_STATUSES,
   allowedTransitions,
   assertTransition,
   canTransition,
@@ -207,4 +208,15 @@ describe('isWorkOrderLocked — what the backend refuses to rewrite', () => {
       expect(isWorkOrderLocked(status)).toBe(expected[status]);
     });
   }
+});
+
+describe('active work', () => {
+  it('is everything that is neither finished nor cancelled', () => {
+    expect([...ACTIVE_WORK_ORDER_STATUSES].sort()).toEqual([
+      'AWAITING_PARTS',
+      'DRAFT',
+      'IN_PROGRESS',
+      'READY_FOR_PICKUP',
+    ]);
+  });
 });

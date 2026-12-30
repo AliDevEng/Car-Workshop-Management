@@ -1,6 +1,14 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import supertest from 'supertest';
-import { dashboardSchema, workOrderResponseSchema } from 'shared';
+import {
+  DASHBOARD_ACTION_LIMIT,
+  bookingRequestListResponseSchema,
+  dashboardSchema,
+  workOrderListResponseSchema,
+  workOrderResponseSchema,
+  type Dashboard,
+  type WorkOrderStatus,
+} from 'shared';
 import { createTestApp, type TestApp } from './helpers/app.js';
 import { loginAs, type Agent } from './helpers/auth.js';
 import { jsonBody } from './helpers/http.js';
@@ -251,5 +259,179 @@ describe('the dashboard', () => {
     const body = dashboardSchema.parse(await read());
     expect(body.awaitingParts).toBe(1);
     expect(body.readyForPickup).toBe(0);
+  });
+});
+
+describe('the actionable queues (F13.1.4)', () => {
+  let harness: TestApp;
+  let mechanic: Agent;
+  let colleague: Agent;
+  let subject: SeededSubject;
+
+  beforeAll(async () => {
+    harness = await createTestApp();
+    mechanic = await loginAs(harness, { role: 'MECHANIC' });
+    colleague = await loginAs(harness, { role: 'MECHANIC' });
+    subject = await seedSubject(harness);
+  });
+
+  afterAll(async () => {
+    await harness.close();
+  });
+
+  async function read(query = ''): Promise<Dashboard> {
+    return dashboardSchema.parse(
+      jsonBody(
+        await get(harness, mechanic, `/api/dashboard${query}`).expect(200),
+      ),
+    );
+  }
+
+  async function listOrders(query: string) {
+    return workOrderListResponseSchema.parse(
+      jsonBody(
+        await get(
+          harness,
+          mechanic,
+          `/api/work-orders?limit=100&${query}`,
+        ).expect(200),
+      ),
+    ).data;
+  }
+
+  async function order(
+    status: WorkOrderStatus,
+    assignedUserId: string | null,
+  ): Promise<string> {
+    const created = await harness.app.prisma.workOrder.create({
+      data: {
+        vehicleId: subject.vehicleId,
+        customerId: subject.customerId,
+        description: `${status} arbete`,
+        status,
+        assignedUserId,
+      },
+      select: { id: true },
+    });
+    return created.id;
+  }
+
+  it('lists the longest-waiting pending requests first, and counts all', async () => {
+    for (let index = 0; index < DASHBOARD_ACTION_LIMIT + 2; index += 1) {
+      await harness.app.prisma.bookingRequest.create({
+        data: {
+          customerName: `Kund ${String(index)}`,
+          phone: '0700000001',
+          email: 'hemlig@example.se',
+          message: 'Hemligt meddelande',
+          sourceIpHash: 'hemlig-hash',
+          serviceTypeIds: [],
+          // Inserted newest first, so insertion order cannot pass for age.
+          submittedAt: new Date(Date.UTC(2026, 5, 20 - index)),
+        },
+      });
+    }
+    await harness.app.prisma.bookingRequest.create({
+      data: {
+        customerName: 'Skräp',
+        phone: '0700000002',
+        serviceTypeIds: [],
+        status: 'SPAM',
+        submittedAt: new Date(Date.UTC(2020, 0, 1)),
+      },
+    });
+
+    const body = await read();
+    expect(body.pendingRequests.map((request) => request.customerName)).toEqual(
+      ['Kund 6', 'Kund 5', 'Kund 4', 'Kund 3', 'Kund 2'],
+    );
+    expect(body.unhandledBookingRequests).toBe(DASHBOARD_ACTION_LIMIT + 2);
+
+    const inbox = bookingRequestListResponseSchema.parse(
+      jsonBody(
+        await get(
+          harness,
+          mechanic,
+          '/api/booking-requests?status=PENDING&limit=100',
+        ).expect(200),
+      ),
+    );
+    expect(inbox.data).toHaveLength(body.unhandledBookingRequests);
+
+    // The start page needs who and when, not the contents of the request.
+    expect(JSON.stringify(body)).not.toMatch(/hemlig/i);
+  });
+
+  it("lists the selected day's bookings that still need a mechanic", async () => {
+    const slot = {
+      customerId: subject.customerId,
+      startsAt: new Date('2026-06-10T07:00:00.000Z'),
+      endsAt: new Date('2026-06-10T08:00:00.000Z'),
+    };
+    const waiting = await harness.app.prisma.booking.create({
+      data: slot,
+      select: { id: true },
+    });
+    await harness.app.prisma.booking.createMany({
+      data: [
+        { ...slot, assignedUserId: mechanic.userId },
+        { ...slot, status: 'CANCELLED' },
+        { ...slot, status: 'NO_SHOW' },
+        { ...slot, status: 'DONE' },
+      ],
+    });
+
+    const body = await read('?date=2026-06-10');
+    expect(body.todaysBookings).toHaveLength(5);
+    expect(body.unassignedBookings.map((booking) => booking.id)).toEqual([
+      waiting.id,
+    ]);
+    expect((await read('?date=2026-06-11')).unassignedBookings).toEqual([]);
+  });
+
+  it('counts and lists active work with the same filter as the order list', async () => {
+    for (let index = 0; index < DASHBOARD_ACTION_LIMIT; index += 1) {
+      await order('IN_PROGRESS', mechanic.userId);
+    }
+    await order('DRAFT', mechanic.userId);
+    await order('AWAITING_PARTS', colleague.userId);
+    await order('READY_FOR_PICKUP', null);
+    await order('IN_PROGRESS', null);
+    await order('COMPLETED', mechanic.userId);
+    await order('CANCELLED', null);
+    const active = (row: { status: WorkOrderStatus }): boolean =>
+      row.status !== 'COMPLETED' && row.status !== 'CANCELLED';
+
+    const mine = await read(`?assignedUserId=${mechanic.userId}`);
+    const mineInList = (
+      await listOrders(`assignedUserId=${mechanic.userId}`)
+    ).filter(active);
+    expect(mine.activeWorkOrderCount).toBe(6);
+    expect(mineInList).toHaveLength(6);
+    expect(mine.activeWorkOrders.map((row) => row.id)).toEqual(
+      mineInList.slice(0, DASHBOARD_ACTION_LIMIT).map((row) => row.id),
+    );
+
+    const workshop = await read();
+    expect(workshop.activeWorkOrderCount).toBe(9);
+    expect(workshop.activeWorkOrders).toHaveLength(DASHBOARD_ACTION_LIMIT);
+
+    // The workshop-wide numbers do not follow the chosen mechanic, so
+    // unassigned work is announced in every view.
+    for (const body of [mine, workshop]) {
+      expect(body.inProgress).toBe(6);
+      expect(body.awaitingParts).toBe(1);
+      expect(body.unassignedWorkOrderCount).toBe(2);
+    }
+    expect(await listOrders('status=IN_PROGRESS')).toHaveLength(6);
+    expect(
+      (await listOrders('assignedUserId=unassigned')).filter(active),
+    ).toHaveLength(2);
+  });
+
+  it('answers an unknown mechanic with no work of their own', async () => {
+    const body = await read('?assignedUserId=missing');
+    expect(body.activeWorkOrders).toEqual([]);
+    expect(body.activeWorkOrderCount).toBe(0);
   });
 });

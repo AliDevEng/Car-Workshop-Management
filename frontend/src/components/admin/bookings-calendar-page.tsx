@@ -3,7 +3,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { CalendarDaysIcon, PlusIcon } from 'lucide-react';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   addStockholmDays,
   stockholmDate,
@@ -32,7 +32,7 @@ import {
   calendarRangeForWeek,
   isPastLocalDateTime,
 } from '@/lib/admin/calendar';
-import type { BookingsTab } from '@/lib/admin/bookings-tab';
+import type { BookingsTab } from '@/lib/admin/admin-urls';
 import {
   prefetchCalendar,
   useBookingRequests,
@@ -77,12 +77,15 @@ export function BookingsCalendarPage({
   tabWasRequested = false,
   initialDate,
   initialStatus,
+  initialRequestId,
 }: {
   readonly initialTab: BookingsTab;
   /** `?vy=` was in the URL, so the view is the user's choice, not a default. */
   readonly tabWasRequested?: boolean;
   readonly initialDate: string;
   readonly initialStatus?: StatusFilter;
+  /** The booking request a link asked to open. */
+  readonly initialRequestId?: string;
 }) {
   /*
    * `null` until the user picks a view, so the default can stay *derived*
@@ -98,7 +101,16 @@ export function BookingsCalendarPage({
     (!tabWasRequested && prefersDayView && initialTab === 'vecka'
       ? 'dag'
       : initialTab);
-  const setTab = setChosenTab;
+  // The request a link named is opened once: not again by returning to the tab.
+  const [linkedRequestId, setLinkedRequestId] = useState<string | null>(
+    initialRequestId ?? null,
+  );
+
+  function setTab(next: BookingsTab): void {
+    setChosenTab(next);
+    setLinkedRequestId(null);
+  }
+
   const [anchorDate, setAnchorDate] = useState(initialDate);
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -164,24 +176,47 @@ export function BookingsCalendarPage({
       next.delete('date');
     } else {
       next.set('date', anchorDate);
+      next.delete('status');
+    }
+    if (linkedRequestId === null) {
+      next.delete('requestId');
     }
     const query = next.toString();
     if (query !== searchParams.toString()) {
-      window.history.replaceState(null, '', `${pathname}?${query}`);
+      // `#booking-…` belongs to the day the link opened. Kept while that day
+      // is shown — the booking has not been scrolled to yet — and dropped on
+      // the first move away from it.
+      const hash =
+        chosenTab === null && anchorDate === initialDate
+          ? window.location.hash
+          : '';
+      window.history.replaceState(null, '', `${pathname}?${query}${hash}`);
     }
-  }, [tab, anchorDate, pathname, searchParams]);
+  }, [
+    tab,
+    chosenTab,
+    anchorDate,
+    initialDate,
+    linkedRequestId,
+    pathname,
+    searchParams,
+  ]);
 
   // The dashboard links to a specific day with `#booking-{id}` (F5). Once
-  // that day's data has rendered, scroll the target into view.
+  // that day's data has rendered, scroll the target into view — once, so that
+  // a later refetch does not pull the page back to it.
+  const hasScrolledToHash = useRef(false);
   useEffect(() => {
-    if (calendarQuery.data === undefined || typeof window === 'undefined') {
+    if (calendarQuery.data === undefined || hasScrolledToHash.current) {
       return;
     }
+    hasScrolledToHash.current = true;
     const hash = window.location.hash;
-    if (hash.length <= 1) {
-      return;
+    if (hash.length > 1) {
+      document
+        .getElementById(hash.slice(1))
+        ?.scrollIntoView({ block: 'center' });
     }
-    document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'center' });
   }, [calendarQuery.data]);
 
   async function handleReschedule(
@@ -306,6 +341,10 @@ export function BookingsCalendarPage({
       {tab === 'forfragningar' ? (
         <BookingRequestInbox
           {...(initialStatus === undefined ? {} : { initialStatus })}
+          linkedRequestId={linkedRequestId}
+          onLinkedRequestClose={() => {
+            setLinkedRequestId(null);
+          }}
         />
       ) : (
         <div className="flex min-w-0 flex-col gap-3">

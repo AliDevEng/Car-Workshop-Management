@@ -9,8 +9,12 @@ export const queryKeys = {
   currentUser: () => ['auth', 'me'] as const,
   search: (query: string) => ['search', query] as const,
   dashboardRoot: () => ['dashboard'] as const,
-  dashboard: (date: string | null) =>
-    [...queryKeys.dashboardRoot(), date ?? 'today'] as const,
+  dashboard: (date: string | null, assignedUserId: string | null) =>
+    [
+      ...queryKeys.dashboardRoot(),
+      date ?? 'today',
+      assignedUserId ?? 'workshop',
+    ] as const,
   customersRoot: () => ['customers'] as const,
   customers: <Params extends object>(params: Readonly<Params>) =>
     [...queryKeys.customersRoot(), params] as const,
@@ -40,6 +44,8 @@ export const queryKeys = {
   bookingRequestsRoot: () => ['booking-requests'] as const,
   bookingRequests: <Params extends object>(params: Readonly<Params>) =>
     [...queryKeys.bookingRequestsRoot(), params] as const,
+  bookingRequest: (id: string) =>
+    [...queryKeys.bookingRequestsRoot(), id] as const,
   calendarRoot: () => ['calendar'] as const,
   calendar: <Params extends object>(params: Readonly<Params>) =>
     [...queryKeys.calendarRoot(), params] as const,

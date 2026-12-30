@@ -307,6 +307,17 @@ async function loadActionableRequest(
   return record;
 }
 
+export async function getBookingRequest(
+  db: Database,
+  id: string,
+): Promise<BookingRequest> {
+  const record = await findBookingRequestRecord(db, id);
+  if (record === null) {
+    throw new NotFoundError('Förfrågan kunde inte hittas.');
+  }
+  return toBookingRequestDto(record);
+}
+
 export async function rejectBookingRequest(
   db: Database,
   actorId: string,
