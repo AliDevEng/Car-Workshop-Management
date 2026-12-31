@@ -1,7 +1,8 @@
 # Admin panel redesign — implementation brief for F13
 
 **Recorded:** 2026-09-23. **Status:** accepted design direction; the visual
-system, shell, dashboard, calendar and booking forms are implemented — see
+system, shell, dashboard, calendar, booking forms, work orders and the customer
+and vehicle pages are implemented — see
 [§18](#18-implementation-record) for exactly what, and what is still only
 written down here. **Owner:**
 [F13 in the implementation plan](IMPLEMENTATION_PLAN.md#f13).
@@ -811,6 +812,7 @@ should. A value that is not understood is ignored, never an error.
 | | `createdFrom`, `createdTo` | The days the order was created, both included, in Swedish time. |
 | | `cursor` | One for each page after the first, separated by commas, so that a page can be reloaded and gone back from. |
 | | `bookingId` and `#booking-<id>` | The orders of one booking, which can be several. |
+| | `ny=1`, with `customerId`, `vehicleId` | The work-order form, and the records it starts from. |
 | `/admin/arbetsordrar/<id>` | `flik=dokument\|historik` | The open tab. Absent: the work. |
 
 Changing view or day on `/admin` and `/admin/bokningar` replaces the address
@@ -819,8 +821,11 @@ the same view and day. Opening a booking, a request or the booking form adds to
 the history, so Back closes it. A filter in the order list and a
 tab in an order replace the address; a page in the list adds to the history. The
 list also remembers its address and place for the way back from an order.
-Customer/vehicle create links may carry IDs, but the destination validates them
-and loads authorized data; query strings do not grant access or override records.
+Customer/vehicle create links carry IDs only. The destination validates them and
+loads authorized data; query strings do not grant access or override records. With
+only a `vehicleId`, the customer is the vehicle's owner as the server has it. An
+id that is unknown or cannot be read is explained in the form, which then starts
+without that record.
 
 Keep ephemeral input, unsaved edits and open picker state local to the relevant
 workspace/form. Don't serialize personal draft details into the URL. Back,
@@ -855,9 +860,11 @@ required by `AGENTS.md`, especially request APIs and initial theme rendering.
 | Dashboard | `src/components/admin/dashboard.tsx`, `dashboard/`, `src/lib/api/dashboard.ts`, shared dashboard schema, backend dashboard service |
 | Planning | `planning/`, `src/lib/admin/admin-urls.ts`, `use-planning-url.ts`, `planning.ts`, `calendar.ts` |
 | Booking forms / inbox | `form-sheet.tsx`, `booking/`, `planning/booking-request-inbox.tsx`, `src/lib/admin/booking-form.ts`, `booking-slot.ts`, `slot-availability.ts`, `record-match.ts` |
-| Work orders | `work-order-list.tsx`, `work-order-filters.tsx`, `work-order-detail.tsx`, `work-order-header.tsx`, `work-order-header-fields.tsx`, `work-order-lines.tsx`, `work-order-status-control.tsx`, `work-order-activity.tsx`, `src/lib/admin/work-order-views.ts`, `../shared/src/work-order-state.ts` |
-| Saving | `save-status.tsx`, `use-save-order-field.ts`, `src/lib/admin/autosave-field.ts`, `use-autosave-field.ts`, `save-status.ts`, `src/lib/api/own-writes.ts` |
-| Registers | `customer-detail.tsx`, `vehicle-detail.tsx`, `article-list.tsx`, `article-detail.tsx`, related create dialogs |
+| Work orders | `new-work-order-sheet.tsx`, `work-order-customer-section.tsx`, `src/lib/admin/work-order-form.ts`, `work-order-list.tsx`, `work-order-filters.tsx`, `work-order-detail.tsx`, `work-order-header.tsx`, `work-order-header-fields.tsx`, `work-order-lines.tsx`, `work-order-status-control.tsx`, `work-order-activity.tsx`, `src/lib/admin/work-order-views.ts`, `../shared/src/work-order-state.ts` |
+| Started from a record | `src/lib/admin/starting-point.ts`, `use-starting-point.ts`, `use-address.ts` |
+| Record pages | `record-header.tsx`, `record-summary.tsx`, `more-actions.tsx`, shared by orders, customers and vehicles |
+| Saving | `src/lib/api/record-writes.ts`, `save-status.tsx`, `use-save-order-field.ts`, `src/lib/admin/autosave-field.ts`, `use-autosave-field.ts`, `save-status.ts`, `src/lib/api/own-writes.ts` |
+| Registers | `customer-detail.tsx`, `customer-contact-form.tsx`, `customer-vehicles-card.tsx`, `vehicle-detail.tsx`, `vehicle-summary.tsx`, `vehicle-fields.tsx`, `vehicle-odometer-card.tsx`, `vehicle-partner-links.tsx`, `reassign-owner-dialog.tsx`, `work-order-history.tsx`, `article-list.tsx`, `article-detail.tsx`, related create dialogs |
 | State / verification | `src/lib/api/keys.ts`, `src/lib/admin/search-params.ts`, `src/lib/contrast.ts`, `src/components/admin/styleguide.tsx`, `e2e/` |
 
 Unqualified component filenames above live in `src/components/admin/`. This is a
@@ -1321,4 +1328,59 @@ F13.1, and F13.4, which waited for its counts and the lists they link to to agre
   but the whole row can be pressed.
 - 20 000 orders and 177 000 log rows: p95 13 ms for active orders and 15 ms for
   a history, against 200. No index was added.
+- **Not run:** a screen reader, `axe` and a physical device.
+
+### 18.10 Customers and vehicles (2026-12-31)
+
+F13.8.1–F13.8.4. This completes F13.8.
+
+**Built**
+
+- A booking or an order is started from a customer or a vehicle through its
+  address. Each has one form, whichever page it is opened from.
+- A vehicle without an owner makes the order form ask for the customer. The order
+  does not make that customer the owner; a booking does, as before.
+- An inactive customer, or one who does not own the vehicle, is explained and not
+  stopped: the API allows both. An erased customer is never filled in.
+- The customer page shows contact details and vehicles before the form, and the
+  vehicle page shows owner, mileage and inspection before everything else.
+  Deactivating a customer and changing owner are in `Fler åtgärder`.
+- Both pages have the order page's header, menu, save status and `Försök igen`.
+  Writes to one record are sent one at a time.
+- A customer's history is the orders billed to them, and a vehicle's is every
+  order on it. Both can be read past the newest ten, and each row links to the
+  order's documents.
+- A model year that cannot be read is no longer saved as an empty one. Clearing a
+  date keeps the keyboard's place.
+
+**Departures and limits**
+
+- Vehicles have no inactive state in the database, so there is none to handle.
+- An inactive customer's page offers reactivation instead of new work.
+- Cancelling a form that was opened from a record ends in the list the form
+  belongs to, not on the record.
+- The privacy section and the service recommendations are still placeholders
+  (F12.7, F11.6).
+
+**What holds the rules**
+
+| Rule | Tests |
+| --- | --- |
+| Records come from the server, and bad ids are explained | `starting-point.test.ts`; `record-creation.spec.ts` |
+| Nobody is guessed for a vehicle without an owner | `work-order-form.test.ts`; `record-creation.spec.ts` |
+| Emptied fields stay empty; a failed save is kept and can be retried | `record-pages.spec.ts` |
+| A new owner leaves the history on the vehicle and the job with who paid | `record-pages.spec.ts` |
+
+**Verification** — Chrome stable, Windows 11, on databases made for the purpose.
+
+- Unit and route tests: shared 411, frontend 474, backend 912 and one opt-in
+  skip. Typecheck, lint and `type-coverage` are clean.
+- Browser suite against a **production build**, `csp.spec.ts` and
+  `company-details` included: 189 of 190 passed. The last one, new in
+  `csp.spec.ts`, pressed a button before a closing calendar was gone. The test
+  was corrected and passed 15 times in a row, and its file, `planning.spec.ts` and
+  `record-pages.spec.ts` passed again. The whole suite was not run after that.
+- 390, 768, 1024, 1280 and 1440 px, both roles: no horizontal scroll. The one
+  target under 44 px on the two pages, `Rensa datum`, was enlarged.
+- No database query was changed, so none was measured.
 - **Not run:** a screen reader, `axe` and a physical device.

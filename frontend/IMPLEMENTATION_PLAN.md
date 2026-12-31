@@ -43,7 +43,9 @@ from milestone completions only. Keep existing task IDs when adding new work.
 
 **Overall: 78/101 milestones complete; 9/15 iterations Done.**
 
-**2026-12-31 — customer and vehicle pages built: F13.8 complete, 6/12.**
+**2026-12-31 — customer and vehicle pages built: F13.8 complete, 6/12.** The
+record, with what is not tested, is
+[§18.10 of the brief](ADMIN_PANEL_REDESIGN.md#1810-customers-and-vehicles-2026-12-31).
 
 - A booking or an order is started from the customer or the vehicle through its
   address (`ny=1` with `customerId`, `vehicleId`). The form reads both from the
