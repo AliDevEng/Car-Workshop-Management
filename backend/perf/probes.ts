@@ -1,3 +1,4 @@
+import { ACTIVE_WORK_ORDERS, stockholmDate } from 'shared';
 import {
   findLowStockArticles,
   listArticles,
@@ -18,6 +19,7 @@ import { listServiceRules } from '../src/modules/service-rules/repository.js';
 import { listUsers } from '../src/modules/users/service.js';
 import { listReadings } from '../src/modules/vehicles/odometer.repository.js';
 import { listVehicles } from '../src/modules/vehicles/repository.js';
+import { listWorkOrderActivity } from '../src/modules/work-orders/activity.service.js';
 import {
   listCustomerHistory,
   listVehicleHistory,
@@ -42,6 +44,7 @@ import type { Database } from '../src/lib/prisma.js';
 
 export type ProbeContext = {
   readonly workOrderId: string;
+  readonly oldestOpenWorkOrderId: string;
   readonly customerId: string;
   readonly vehicleId: string;
   readonly articleId: string;
@@ -91,6 +94,40 @@ export const PROBES: readonly Probe[] = [
   {
     name: 'GET /api/work-orders?status=IN_PROGRESS',
     run: (db) => listWorkOrders(db, { ...PAGE, status: 'IN_PROGRESS' }),
+  },
+  {
+    name: 'GET /api/work-orders?status=ACTIVE',
+    run: (db) => listWorkOrders(db, { ...PAGE, status: ACTIVE_WORK_ORDERS }),
+  },
+  {
+    name: 'GET /api/work-orders?status=ACTIVE&assignedUserId',
+    run: (db, context) =>
+      listWorkOrders(db, {
+        ...PAGE,
+        status: ACTIVE_WORK_ORDERS,
+        assignedUserId: context.mechanicId,
+      }),
+  },
+  {
+    // A single day two years back: the worst case for a list read newest
+    // first, since everything written since has to be passed.
+    name: 'GET /api/work-orders?createdFrom&createdTo',
+    run: (db, context) => {
+      const day = stockholmDate(
+        new Date(context.now.getTime() - 730 * 86_400_000),
+      );
+      return listWorkOrders(db, { ...PAGE, createdFrom: day, createdTo: day });
+    },
+  },
+  {
+    name: 'GET /api/work-orders/:id/activity',
+    run: (db, context) => listWorkOrderActivity(db, context.workOrderId, PAGE),
+  },
+  {
+    // The order that has been open longest, so the widest search of the log.
+    name: 'GET /api/work-orders/:id/activity (oldest open order)',
+    run: (db, context) =>
+      listWorkOrderActivity(db, context.oldestOpenWorkOrderId, PAGE),
   },
   {
     name: 'GET /api/work-orders/:id',

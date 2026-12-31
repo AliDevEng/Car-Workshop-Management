@@ -1,3 +1,4 @@
+import { ACTIVE_WORK_ORDER_STATUSES } from 'shared';
 import { performance } from 'node:perf_hooks';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { assertPerfDatabase, loadPerfConfig } from './config.js';
@@ -190,28 +191,35 @@ async function main(): Promise<number> {
   const { db, captured } = createDiagnosticClient(config.DATABASE_URL);
 
   try {
-    const [workOrder, customer, vehicle, article, quote] = await Promise.all([
-      db.workOrder.findFirst({
-        where: {
-          status: 'COMPLETED',
-          number: { not: null },
-          assignedUserId: { not: null },
-        },
-        select: { id: true, number: true, assignedUserId: true },
-      }),
-      db.customer.findFirst({ select: { id: true, name: true } }),
-      db.vehicle.findFirst({ select: { id: true } }),
-      db.article.findFirst({ select: { id: true } }),
-      db.quote.findFirst({
-        where: { number: { not: null } },
-        select: { number: true },
-      }),
-    ]);
+    const [workOrder, openWorkOrder, customer, vehicle, article, quote] =
+      await Promise.all([
+        db.workOrder.findFirst({
+          where: {
+            status: 'COMPLETED',
+            number: { not: null },
+            assignedUserId: { not: null },
+          },
+          select: { id: true, number: true, assignedUserId: true },
+        }),
+        db.workOrder.findFirst({
+          where: { status: { in: [...ACTIVE_WORK_ORDER_STATUSES] } },
+          orderBy: { id: 'asc' },
+          select: { id: true },
+        }),
+        db.customer.findFirst({ select: { id: true, name: true } }),
+        db.vehicle.findFirst({ select: { id: true } }),
+        db.article.findFirst({ select: { id: true } }),
+        db.quote.findFirst({
+          where: { number: { not: null } },
+          select: { number: true },
+        }),
+      ]);
 
     if (
       workOrder === null ||
       workOrder.number === null ||
       workOrder.assignedUserId === null ||
+      openWorkOrder === null ||
       customer === null ||
       vehicle === null ||
       article === null
@@ -223,6 +231,7 @@ async function main(): Promise<number> {
 
     const context: ProbeContext = {
       workOrderId: workOrder.id,
+      oldestOpenWorkOrderId: openWorkOrder.id,
       customerId: customer.id,
       vehicleId: vehicle.id,
       articleId: article.id,

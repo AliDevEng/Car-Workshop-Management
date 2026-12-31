@@ -3320,11 +3320,16 @@ Brief reference: §§2, 5.3, 8, 12, 14.
       **Done 2026-12-31.** `GET /api/work-orders/:id/activity`, for everybody who
       can open the order. No schema change was needed: the audit row written when
       a line is removed names its order.
-- [ ] **F13.1.7** Run relevant contract/route tests and affected query probes;
+- [x] **F13.1.7** Run relevant contract/route tests and affected query probes;
       document request limits, permissions and remaining integration ownership.
       *Done for F13.1.1–F13.1.4 on 2026-12-30
       ([record](ADMIN_PANEL_REDESIGN.md#187-search-and-start-page-2026-12-30));
-      stays open for F13.1.5 and F13.1.6.*
+      and for F13.1.5 and F13.1.6 on 2026-12-31.* The order list and the history
+      were measured against 20 000 orders and 177 000 audit rows: p95 13 ms and
+      15 ms over HTTP, against a budget of 200 ms. The widest possible search for
+      removed lines, over the whole log, took 75 ms in the database. No index was
+      added. `perf:seed` now writes an audit trail, so the log is measured with
+      something in it.
 
 <a id="f13-2"></a>
 

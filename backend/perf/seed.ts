@@ -364,6 +364,62 @@ async function deriveStockCache(db: Database): Promise<number> {
 }
 
 /**
+ * The audit rows a real workshop would have behind these orders: one per order
+ * created and finished, one per line added, one edit per line, and one removed
+ * line per order.
+ *
+ * Without them the log is empty, and every read of it is measured against
+ * nothing. Written in SQL from the rows already inserted, so they agree with
+ * them; `uuidv7` takes the same shift as `at`, because the log is read in id
+ * order.
+ */
+async function writeAuditTrail(db: Database): Promise<number> {
+  return db.$executeRaw`
+    INSERT INTO "AuditLog"
+      ("id", "userId", "action", "entityType", "entityId",
+       "beforeJson", "afterJson", "ipHash", "at")
+    SELECT uuidv7(e."at" - now())::text, e."userId", e."action",
+      e."entityType", e."entityId", e."beforeJson", e."afterJson",
+      md5('perf'), e."at"
+    FROM (
+      SELECT o."assignedUserId" AS "userId", 'work_order.created' AS "action",
+        'WorkOrder' AS "entityType", o."id" AS "entityId",
+        NULL::jsonb AS "beforeJson",
+        jsonb_build_object('status', 'DRAFT', 'description', o."description")
+          AS "afterJson",
+        o."createdAt" AS "at"
+      FROM "WorkOrder" o
+      UNION ALL
+      SELECT o."completedByUserId", 'work_order.completed', 'WorkOrder', o."id",
+        jsonb_build_object('status', 'IN_PROGRESS'),
+        jsonb_build_object('status', 'COMPLETED'), o."completedAt"
+      FROM "WorkOrder" o WHERE o."completedAt" IS NOT NULL
+      UNION ALL
+      SELECT o."assignedUserId", 'work_order_line.created', 'WorkOrderLine',
+        l."id", NULL::jsonb,
+        jsonb_build_object('workOrderId', o."id",
+          'description', l."description", 'unitPriceOre', l."unitPriceOre"),
+        l."createdAt"
+      FROM "WorkOrderLine" l JOIN "WorkOrder" o ON o."id" = l."workOrderId"
+      UNION ALL
+      SELECT o."assignedUserId", 'work_order_line.updated', 'WorkOrderLine',
+        l."id", jsonb_build_object('description', l."description",
+          'unitPriceOre', 0),
+        jsonb_build_object('description', l."description",
+          'unitPriceOre', l."unitPriceOre"),
+        l."createdAt" + interval '30 seconds'
+      FROM "WorkOrderLine" l JOIN "WorkOrder" o ON o."id" = l."workOrderId"
+      UNION ALL
+      SELECT o."assignedUserId", 'work_order_line.deleted', 'WorkOrderLine',
+        gen_random_uuid()::text,
+        jsonb_build_object('workOrderId', o."id", 'description', 'Borttagen'),
+        NULL::jsonb, o."createdAt" + interval '45 seconds'
+      FROM "WorkOrder" o
+    ) AS e
+  `;
+}
+
+/**
  * `ANALYZE` before measuring anything.
  *
  * Without it the planner is working from statistics gathered when these tables
@@ -455,6 +511,7 @@ try {
   const updated = await step('derive stock cache', () =>
     deriveStockCache(prisma),
   );
+  const auditEntries = await step('audit trail', () => writeAuditTrail(prisma));
   const loadTestUsers = await step('load-test accounts', () =>
     createLoadTestUsers(prisma),
   );
@@ -477,6 +534,7 @@ try {
       bookings: dataset.bookings.length,
       bookingRequests: dataset.bookingRequests.length,
       articlesWithBalance: updated,
+      auditEntries,
       loadTestUsers,
       targetVolumes: PERF_VOLUMES,
     },

@@ -122,6 +122,19 @@ export const READ_SCENARIOS: readonly Scenario[] = [
     build: () => get('/api/work-orders?status=IN_PROGRESS&limit=25'),
   },
   {
+    name: 'GET /api/work-orders?status=ACTIVE',
+    budget: 'list',
+    weight: 8,
+    build: () => get('/api/work-orders?status=ACTIVE&limit=25'),
+  },
+  {
+    name: 'GET /api/work-orders/:id/activity',
+    budget: 'list',
+    weight: 2,
+    build: (fixtures, pick) =>
+      get(`/api/work-orders/${pick(fixtures.workOrderIds)}/activity?limit=25`),
+  },
+  {
     name: 'GET /api/work-orders?assignedUserId',
     budget: 'list',
     weight: 4,
