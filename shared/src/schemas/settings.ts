@@ -132,6 +132,38 @@ export const specialDaysSchema = z
   });
 export type SpecialDays = z.infer<typeof specialDaysSchema>;
 
+/** The hours of one date. Both times are `null` when the workshop is closed. */
+export interface HoursOnDate {
+  readonly opensAt: string | null;
+  readonly closesAt: string | null;
+  /** The special day's name, when it is one that decides the hours. */
+  readonly name: string | null;
+}
+
+/** A special day replaces the weekday's hours, in both directions (§6.9). */
+export function hoursOnDate(
+  hours: {
+    readonly openingHours: OpeningHours;
+    readonly specialDays: SpecialDays;
+  },
+  date: string,
+): HoursOnDate {
+  const special = hours.specialDays.find((day) => day.date === date);
+  if (special !== undefined) {
+    const { opensAt, closesAt, name } = special;
+    return { opensAt, closesAt, name };
+  }
+  // A bare calendar date has no zone, so its weekday is read in UTC.
+  const sundayFirst = new Date(`${date}T00:00:00.000Z`).getUTCDay();
+  const weekday = WEEKDAYS[(sundayFirst + 6) % 7];
+  const day = hours.openingHours.find((entry) => entry.weekday === weekday);
+  return {
+    opensAt: day?.opensAt ?? null,
+    closesAt: day?.closesAt ?? null,
+    name: null,
+  };
+}
+
 /** The days still worth telling a visitor about, soonest first. */
 export function upcomingSpecialDays(
   days: SpecialDays,

@@ -5,6 +5,7 @@ import {
   NotFoundError,
   RateLimitError,
   ValidationError,
+  isActionableBookingRequest,
   isNormalisedRegNr,
   normaliseRegNr,
   type BookingCustomerInput,
@@ -274,20 +275,8 @@ export async function listBookingRequestInbox(
   return { ...page, unhandledCount };
 }
 
-/**
- * The statuses a request can still be acted on from.
- *
- * `SPAM` is included on purpose: the content heuristic is allowed to be wrong,
- * and a genuine customer whose message happened to contain a link must not be
- * unreachable. Once `CONFIRMED` or `REJECTED`, a request is history.
- */
-const ACTIONABLE_STATUSES: readonly BookingRequestStatus[] = [
-  'PENDING',
-  'SPAM',
-];
-
 function assertActionable(record: BookingRequestRecord): void {
-  if (!ACTIONABLE_STATUSES.includes(record.status)) {
+  if (!isActionableBookingRequest(record.status)) {
     throw new ConflictError(
       'Förfrågan är redan behandlad och kan inte behandlas igen.',
       { details: { status: record.status } },

@@ -47,6 +47,17 @@ export const BOOKING_REQUEST_STATUS_LABELS: Readonly<
 
 export const bookingRequestStatusSchema = z.enum(BOOKING_REQUEST_STATUSES);
 
+/**
+ * Whether a request can still be confirmed or rejected. `SPAM` can: the content
+ * heuristic is allowed to be wrong, and a genuine customer it caught must not
+ * be unreachable. A confirmed or rejected request is history.
+ */
+export function isActionableBookingRequest(
+  status: BookingRequestStatus,
+): boolean {
+  return status === 'PENDING' || status === 'SPAM';
+}
+
 export const REQUESTED_TIMES_OF_DAY = ['MORNING', 'AFTERNOON', 'ANY'] as const;
 export type RequestedTimeOfDay = (typeof REQUESTED_TIMES_OF_DAY)[number];
 
