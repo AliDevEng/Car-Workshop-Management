@@ -1,5 +1,9 @@
 import { useEffect } from 'react';
-import { confirmLeaving, guardPage } from '@/lib/admin/leave-guard';
+import {
+  confirmLeaving,
+  guardPage,
+  type GuardOptions,
+} from '@/lib/admin/leave-guard';
 
 /** Whether a click makes the App Router leave this page in this tab. */
 function leavesPage(event: MouseEvent): boolean {
@@ -33,12 +37,15 @@ function leavesPage(event: MouseEvent): boolean {
  * `beforeunload`, and on an in-app link, the search or the browser's back and
  * forward buttons, which the App Router follows without unloading anything.
  */
-export function useUnsavedWarning(isDirty: boolean): void {
+export function useUnsavedWarning(
+  isDirty: boolean,
+  { guardsQuery = false }: GuardOptions = {},
+): void {
   useEffect(() => {
     if (!isDirty) {
       return;
     }
-    const release = guardPage();
+    const release = guardPage({ guardsQuery });
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
       event.preventDefault();
     };
@@ -55,5 +62,5 @@ export function useUnsavedWarning(isDirty: boolean): void {
       window.removeEventListener('beforeunload', onBeforeUnload);
       document.removeEventListener('click', onClick, true);
     };
-  }, [isDirty]);
+  }, [isDirty, guardsQuery]);
 }

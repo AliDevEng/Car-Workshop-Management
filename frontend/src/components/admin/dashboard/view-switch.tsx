@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui/button';
+import { SegmentedControl } from '@/components/admin/segmented-control';
 import { DASHBOARD_VIEWS, type DashboardView } from '@/lib/admin/admin-urls';
 
 const VIEW_LABELS: Readonly<Record<DashboardView, string>> = {
@@ -15,26 +15,12 @@ export function DashboardViewSwitch({
   readonly onChange: (view: DashboardView) => void;
 }) {
   return (
-    <div
-      role="group"
-      aria-label="Vy"
-      className="flex gap-1 rounded-soft bg-muted p-1 sm:w-fit"
-    >
-      {DASHBOARD_VIEWS.map((option) => (
-        <Button
-          key={option}
-          type="button"
-          size="lg"
-          className="max-sm:min-w-0 max-sm:flex-1 max-sm:px-2"
-          variant={option === view ? 'secondary' : 'ghost'}
-          aria-pressed={option === view}
-          onClick={() => {
-            onChange(option);
-          }}
-        >
-          {VIEW_LABELS[option]}
-        </Button>
-      ))}
-    </div>
+    <SegmentedControl
+      label="Vy"
+      options={DASHBOARD_VIEWS}
+      labels={VIEW_LABELS}
+      value={view}
+      onChange={onChange}
+    />
   );
 }

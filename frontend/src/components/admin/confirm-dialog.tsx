@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -11,6 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { useReturnFocus } from '@/lib/admin/use-return-focus';
 
 /**
  * Confirmation before a destructive action (F1.5.2).
@@ -52,61 +53,12 @@ export function ConfirmDialog({
   /** An optional trigger. Omit when opening the dialog from elsewhere. */
   readonly children?: ReactNode;
 }) {
-  /*
-   * Where focus returns to when the dialog closes.
-   *
-   * Radix restores focus to its own `DialogTrigger`, and a confirm dialog is
-   * very often opened *without* one — from a row action, a menu item, a
-   * keyboard shortcut. Focus was then landing on `<body>`, losing the user's
-   * place in the page entirely. The F1 browser test is the only thing that
-   * catches this; it is invisible to a mouse user and immediate to anyone
-   * using a keyboard.
-   *
-   * Tracked from a `focusin` listener rather than read at open time, which
-   * was the obvious approach and does not work:
-   *
-   *  - `onOpenChange` never fires for a dialog opened with `setOpen(true)`,
-   *    which is exactly the case that was broken;
-   *  - an effect is too late, because React runs a child's layout effects
-   *    before its parent's, so Radix has already moved focus;
-   *  - reading `document.activeElement` during render works but mutates a
-   *    ref while rendering, which `react-hooks/refs` rejects — correctly,
-   *    since it makes the component's output depend on the DOM.
-   *
-   * Ignoring focus moves *inside* a dialog is what keeps the value pointing
-   * at the element the user came from.
-   */
-  const lastOutsideFocus = useRef<HTMLElement | null>(null);
-
-  useEffect(() => {
-    function remember(event: FocusEvent): void {
-      const target = event.target;
-      if (
-        target instanceof HTMLElement &&
-        target.closest('[role="dialog"]') === null
-      ) {
-        lastOutsideFocus.current = target;
-      }
-    }
-    document.addEventListener('focusin', remember);
-    return () => {
-      document.removeEventListener('focusin', remember);
-    };
-  }, []);
+  const returnFocus = useReturnFocus(open);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       {children}
-      <DialogContent
-        className="sm:max-w-md"
-        onCloseAutoFocus={(event) => {
-          const target = lastOutsideFocus.current;
-          if (target !== null && target.isConnected) {
-            event.preventDefault();
-            target.focus();
-          }
-        }}
-      >
+      <DialogContent className="sm:max-w-md" onCloseAutoFocus={returnFocus}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>

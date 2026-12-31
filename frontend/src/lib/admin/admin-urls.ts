@@ -4,11 +4,10 @@ import {
   isoDateSchema,
   workOrderStatusSchema,
   type Booking,
-  type BookingRequestStatus,
   type UserRole,
   type WorkOrderStatus,
 } from 'shared';
-import type { z } from 'zod';
+import { z } from 'zod';
 import { firstSearchParam, type AdminSearchParams } from './search-params';
 
 /**
@@ -48,45 +47,76 @@ function toSearch(
 
 // --- Planering ---------------------------------------------------------------
 
-export const BOOKINGS_TABS = ['vecka', 'dag', 'forfragningar'] as const;
+/** How the calendar is shown. The inbox is a section of its own beside it. */
+export const CALENDAR_VIEWS = ['dag', 'vecka', 'lista'] as const;
+export type CalendarView = (typeof CALENDAR_VIEWS)[number];
+
+export const BOOKINGS_TABS = [...CALENDAR_VIEWS, 'forfragningar'] as const;
 export type BookingsTab = (typeof BOOKINGS_TABS)[number];
 
+/** Every status at once, spelled out because an absent one means `PENDING`. */
+export const ALL_REQUEST_STATUSES = 'ALL';
+const requestFilterSchema = z.union([
+  bookingRequestStatusSchema,
+  z.literal(ALL_REQUEST_STATUSES),
+]);
+export type RequestFilter = z.infer<typeof requestFilterSchema>;
+
 export interface BookingsUrl {
-  readonly tab: BookingsTab;
-  /** `vy` named a view, so a phone must not replace it with its own default. */
-  readonly tabWasRequested: boolean;
-  readonly date: string;
-  readonly status: BookingRequestStatus | undefined;
-  /** The request to open on arrival. */
+  /** `undefined` until somebody chooses: the default depends on the width. */
+  readonly vy: BookingsTab | undefined;
+  readonly date: string | undefined;
+  /** One mechanic's bookings. The unassigned are shown whatever it says. */
+  readonly assignedUserId: string | undefined;
+  readonly status: RequestFilter | undefined;
+  /** At most one of these three is open. */
+  readonly bookingId: string | undefined;
   readonly requestId: string | undefined;
+  /** The booking form, and the records it was opened from. */
+  readonly ny: boolean;
+  readonly customerId: string | undefined;
+  readonly vehicleId: string | undefined;
 }
 
-export function parseBookingsUrl(
-  params: AdminSearchParams,
-  today: string,
-): BookingsUrl {
+export function parseBookingsUrl(params: AdminSearchParams): BookingsUrl {
   const vy = firstSearchParam(params, 'vy');
-  const requested = BOOKINGS_TABS.find((tab) => tab === vy);
-  const date = readParam(params, 'date', isoDateSchema);
   return {
-    // A date on its own is a link to that day, not to its whole week.
-    tab: requested ?? (date === undefined ? 'vecka' : 'dag'),
-    tabWasRequested: requested !== undefined,
-    date: date ?? today,
-    status: readParam(params, 'status', bookingRequestStatusSchema),
+    vy: BOOKINGS_TABS.find((tab) => tab === vy),
+    date: readParam(params, 'date', isoDateSchema),
+    assignedUserId: readParam(params, 'assignedUserId', idSchema),
+    status: readParam(params, 'status', requestFilterSchema),
+    bookingId: readParam(params, 'bookingId', idSchema),
     requestId: readParam(params, 'requestId', idSchema),
+    ny: firstSearchParam(params, 'ny') === '1',
+    customerId: readParam(params, 'customerId', idSchema),
+    vehicleId: readParam(params, 'vehicleId', idSchema),
   };
 }
 
-export function bookingsHref(
-  target: {
-    readonly vy?: BookingsTab;
-    readonly date?: string;
-    readonly status?: BookingRequestStatus;
-    readonly requestId?: string;
-  } = {},
-): string {
-  return `${BOOKINGS_PATH}${toSearch(target)}`;
+/**
+ * The view an address means. A phone shows the list unless a view was asked
+ * for: seven columns do not fit there. Otherwise a date on its own is a link to
+ * that day, and nothing at all is this week.
+ */
+export function bookingsTab(
+  url: Pick<BookingsUrl, 'vy' | 'date'>,
+  isPhone: boolean,
+): BookingsTab {
+  if (url.vy !== undefined) {
+    return url.vy;
+  }
+  if (isPhone) {
+    return 'lista';
+  }
+  return url.date === undefined ? 'vecka' : 'dag';
+}
+
+export function bookingsHref(target: Partial<BookingsUrl> = {}): string {
+  return `${BOOKINGS_PATH}${bookingsSearch(target)}`;
+}
+
+export function bookingsSearch(target: Partial<BookingsUrl>): string {
+  return toSearch({ ...target, ny: target.ny === true ? '1' : null });
 }
 
 export function bookingRequestHref(requestId: string): string {

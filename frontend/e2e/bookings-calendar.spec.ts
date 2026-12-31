@@ -83,7 +83,7 @@ test.describe('calendar and booking requests (F8)', () => {
     await expect(
       page.getByRole('heading', { name: confirmedCustomer }),
     ).toBeVisible();
-    await page.getByRole('button', { name: 'Bekräfta' }).click();
+    await page.getByRole('button', { name: 'Bekräfta', exact: true }).click();
 
     await expect(
       page.getByRole('heading', { name: 'Bekräfta bokning' }),
@@ -149,7 +149,7 @@ test.describe('calendar and booking requests (F8)', () => {
     await pickStartTime(page, '10:00');
     await page.getByRole('button', { name: 'Spara ändringar' }).click();
 
-    await expect(page.getByText('Bokningen är uppdaterad.')).toBeVisible();
+    await expect(page.getByText('Bokningen är flyttad.')).toBeVisible();
   });
 
   test('rejects a request with a reason (F8.1.4)', async ({ page }) => {
@@ -157,7 +157,7 @@ test.describe('calendar and booking requests (F8)', () => {
     await page.goto('/admin/bokningar?vy=forfragningar');
 
     await page.getByRole('cell', { name: rejectedCustomer }).click();
-    await page.getByRole('button', { name: 'Avvisa' }).click();
+    await page.getByRole('button', { name: 'Avvisa', exact: true }).click();
 
     await expect(
       page.getByRole('heading', { name: 'Avvisa förfrågan' }),

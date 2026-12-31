@@ -40,7 +40,7 @@ export function stockholmWeekStart(localDate: string): string {
   return addStockholmDays(localDate, -(isoWeekday - 1));
 }
 
-/** The seven local dates of the week starting on `weekStart` (a Monday). */
+/** Seven local dates in a row, a week when `weekStart` is a Monday. */
 export function stockholmWeekDays(weekStart: string): WeekDays {
   return [
     weekStart,
@@ -129,11 +129,10 @@ export interface CalendarGridBounds {
 }
 
 /**
- * 07:00–19:00 in 30-minute slots. A fixed window rather than one read from
- * `Setting.openingHours` (§4.2): the grid only needs to be wide enough to
- * show every realistic booking, and widening it here can never hide a
- * booking — {@link calendarRowSpan} clips into the visible edge rather than
- * dropping anything that falls outside it.
+ * 07:00–19:00 in 30-minute slots: the least the grid shows. It is widened to
+ * the workshop's opening hours and to any booking outside them
+ * (`calendarBoundsFor`), and {@link calendarRowSpan} clips what still falls
+ * outside rather than dropping it.
  */
 export const DEFAULT_CALENDAR_GRID_BOUNDS: CalendarGridBounds = {
   startHour: 7,
@@ -162,7 +161,10 @@ function gridBoundsInstants(
 ): { readonly start: Date; readonly end: Date } {
   return {
     start: stockholmWallClockToUtc(`${localDate}T${pad2(bounds.startHour)}:00`),
-    end: stockholmWallClockToUtc(`${localDate}T${pad2(bounds.endHour)}:00`),
+    end:
+      bounds.endHour === 24
+        ? stockholmDayEnd(localDate)
+        : stockholmWallClockToUtc(`${localDate}T${pad2(bounds.endHour)}:00`),
   };
 }
 
@@ -225,7 +227,10 @@ export function calendarSlotToLocalTime(
   slotIndex: number,
   bounds: CalendarGridBounds = DEFAULT_CALENDAR_GRID_BOUNDS,
 ): string {
-  const clamped = Math.min(Math.max(slotIndex, 0), calendarSlotCount(bounds) - 1);
+  const clamped = Math.min(
+    Math.max(slotIndex, 0),
+    calendarSlotCount(bounds) - 1,
+  );
   const minutesFromStart = clamped * bounds.slotMinutes;
   const hour = bounds.startHour + Math.floor(minutesFromStart / 60);
   const minute = minutesFromStart % 60;
@@ -238,8 +243,6 @@ export function calendarSlotToLocalTime(
 export const BOOKING_DURATION_OPTIONS_MINUTES = [
   30, 60, 90, 120, 180, 240,
 ] as const;
-export type BookingDurationMinutes =
-  (typeof BOOKING_DURATION_OPTIONS_MINUTES)[number];
 
 export function formatDurationMinutes(minutes: number): string {
   const hours = Math.floor(minutes / 60);
@@ -254,20 +257,6 @@ export function formatDurationMinutes(minutes: number): string {
 }
 
 /**
- * `localDateTime` shifted by `minutes`, still a Stockholm wall-clock string.
- * Goes through the real UTC instant rather than adding minutes to the string
- * directly, so a duration that crosses a DST transition still lands on the
- * clock time a customer would expect.
- */
-export function addMinutesToLocalDateTime(
-  localDateTime: string,
-  minutes: number,
-): string {
-  const instant = stockholmWallClockToUtc(localDateTime);
-  return stockholmWallClock(new Date(instant.getTime() + minutes * 60_000));
-}
-
-/**
  * Where a new booking's form should start: the first slot on `anchorDate`
  * that has not already gone.
  *
@@ -278,7 +267,8 @@ export function addMinutesToLocalDateTime(
  * after breakfast.
  *
  * The rules, in order:
- *   - a future day starts at the workshop's opening hour;
+ *   - a future day starts when the workshop opens that day, or at the top of the
+ *     grid when it is closed or its hours are not known;
  *   - today starts at the next whole slot after now, so a call at 09:12 offers
  *     09:30;
  *   - a day already past its last slot rolls to tomorrow morning, because
@@ -291,8 +281,10 @@ export function defaultBookingStart(
   anchorDate: string,
   now: Date = new Date(),
   bounds: CalendarGridBounds = DEFAULT_CALENDAR_GRID_BOUNDS,
+  opensAtOn: (date: string) => string | null = () => null,
 ): { readonly date: string; readonly startTime: string } {
-  const openingTime = calendarHourLabel(bounds.startHour);
+  const openingTimeOn = (date: string): string =>
+    opensAtOn(date) ?? calendarHourLabel(bounds.startHour);
   const today = stockholmDate(now);
 
   // A past day cannot hold a new booking at all — the date picker refuses it
@@ -301,6 +293,7 @@ export function defaultBookingStart(
   // different disguise.
   const day = isPastLocalDate(anchorDate, today) ? today : anchorDate;
 
+  const openingTime = openingTimeOn(day);
   if (day !== today) {
     return { date: day, startTime: openingTime };
   }
@@ -320,7 +313,8 @@ export function defaultBookingStart(
     bounds.slotMinutes;
 
   if (nextSlot >= (bounds.endHour - bounds.startHour) * 60) {
-    return { date: addStockholmDays(day, 1), startTime: openingTime };
+    const tomorrow = addStockholmDays(day, 1);
+    return { date: tomorrow, startTime: openingTimeOn(tomorrow) };
   }
 
   return {
@@ -337,12 +331,15 @@ export interface CalendarRange {
 }
 
 export function calendarRangeForWeek(anchorDate: string): CalendarRange {
-  const weekStart = stockholmWeekStart(anchorDate);
-  const days = stockholmWeekDays(weekStart);
-  const lastDay = days[6];
+  return calendarRangeForSevenDays(stockholmWeekStart(anchorDate));
+}
+
+/** The list view: seven days from the chosen one, not from its Monday. */
+export function calendarRangeForSevenDays(firstDay: string): CalendarRange {
+  const days = stockholmWeekDays(firstDay);
   return {
-    from: stockholmDayStart(weekStart).toISOString(),
-    to: stockholmDayEnd(lastDay).toISOString(),
+    from: stockholmDayStart(firstDay).toISOString(),
+    to: stockholmDayEnd(days[6]).toISOString(),
     days,
   };
 }

@@ -14,17 +14,12 @@ import {
   bookingsHref,
   type DashboardView,
 } from '@/lib/admin/admin-urls';
-import { formatTime, formatWeekdayDate } from '@/lib/format/date';
+import { bookingTimes, bookingVehicleLabel } from '@/lib/admin/booking-label';
+import { formatWeekdayDate } from '@/lib/format/date';
 import { Panel, PanelRow, RowSkeleton } from './panel';
 
 /** A full day would push everything below it out of reach on a phone. */
 const COLLAPSED_ROWS = 8;
-
-export function bookingVehicleLabel(booking: BookingWithRelations): string {
-  return booking.vehicle === null
-    ? 'Fordon saknas'
-    : `${booking.vehicle.registrationNumberDisplay} · ${booking.vehicle.make} ${booking.vehicle.model}`;
-}
 
 function ScheduleRows({
   bookings,
@@ -45,7 +40,7 @@ function ScheduleRows({
           className="min-h-16 grid-cols-[88px_minmax(0,1fr)] sm:grid-cols-[88px_minmax(0,1fr)_auto]"
         >
           <span className="text-sm font-medium tabular-nums">
-            {formatTime(booking.startsAt)}-{formatTime(booking.endsAt)}
+            {bookingTimes(booking)}
           </span>
           <span className="min-w-0">
             <span className="block truncate text-sm font-medium">

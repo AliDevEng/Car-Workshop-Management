@@ -56,3 +56,8 @@ export function formatWeekdayDate(value: string): string {
 export function formatRelative(value: Date | string): string {
   return formatDistanceToNow(toDate(value), { addSuffix: true, locale: sv });
 }
+
+/** Swedish weekday and month names are lower case, headings are not. */
+export function capitalise(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}

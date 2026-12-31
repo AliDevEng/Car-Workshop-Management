@@ -3,6 +3,7 @@ import {
   bookingHref,
   bookingRequestHref,
   bookingsHref,
+  bookingsTab,
   dashboardSearch,
   defaultDashboardView,
   parseBookingsUrl,
@@ -11,79 +12,90 @@ import {
   workOrdersHref,
 } from './admin-urls';
 
-const TODAY = '2026-12-30';
-
 function query(href: string): Record<string, string> {
   return Object.fromEntries(new URL(href, 'http://localhost').searchParams);
 }
 
 describe('the planning page', () => {
-  it('opens on this week without parameters', () => {
-    expect(parseBookingsUrl({}, TODAY)).toEqual({
-      tab: 'vecka',
-      tabWasRequested: false,
-      date: TODAY,
+  it.each([
+    [{}, 'vecka', 'lista'],
+    [{ date: '2026-09-14' }, 'dag', 'lista'],
+    [{ vy: 'vecka' }, 'vecka', 'vecka'],
+    [{ vy: 'dag', date: '2026-09-14' }, 'dag', 'dag'],
+    [{ vy: 'lista' }, 'lista', 'lista'],
+    [{ vy: 'forfragningar' }, 'forfragningar', 'forfragningar'],
+    [{ vy: 'månad' }, 'vecka', 'lista'],
+  ])('shows %j as %s, and on a phone as %s', (params, wide, phone) => {
+    const url = parseBookingsUrl(params);
+    expect(bookingsTab(url, false)).toBe(wide);
+    expect(bookingsTab(url, true)).toBe(phone);
+  });
+
+  it('reads the filters and what is open', () => {
+    expect(
+      parseBookingsUrl({
+        vy: 'forfragningar',
+        status: 'REJECTED',
+        requestId: 'r1',
+        assignedUserId: 'm1',
+        bookingId: 'b1',
+        ny: '1',
+        customerId: 'c1',
+        vehicleId: 'v1',
+      }),
+    ).toEqual({
+      vy: 'forfragningar',
+      date: undefined,
+      status: 'REJECTED',
+      requestId: 'r1',
+      assignedUserId: 'm1',
+      bookingId: 'b1',
+      ny: true,
+      customerId: 'c1',
+      vehicleId: 'v1',
+    });
+    expect(parseBookingsUrl({ status: 'ALL' }).status).toBe('ALL');
+  });
+
+  it('ignores values it does not know', () => {
+    expect(
+      parseBookingsUrl({
+        vy: 'månad',
+        date: '2026-02-30',
+        status: 'NOPE',
+        requestId: '',
+        ny: 'ja',
+      }),
+    ).toMatchObject({
+      vy: undefined,
+      date: undefined,
       status: undefined,
       requestId: undefined,
+      ny: false,
     });
-  });
-
-  it.each(['vecka', 'dag', 'forfragningar'])('honours vy=%s', (vy) => {
-    expect(parseBookingsUrl({ vy }, TODAY)).toMatchObject({
-      tab: vy,
-      tabWasRequested: true,
-    });
-  });
-
-  it('opens an old date-only link on that day', () => {
-    expect(parseBookingsUrl({ date: '2026-09-14' }, TODAY)).toMatchObject({
-      tab: 'dag',
-      tabWasRequested: false,
-      date: '2026-09-14',
-    });
-  });
-
-  it('keeps the date of an explicit week', () => {
-    expect(
-      parseBookingsUrl({ vy: 'vecka', date: '2026-09-14' }, TODAY),
-    ).toMatchObject({ tab: 'vecka', date: '2026-09-14' });
-  });
-
-  it('reads the inbox filter and the selected request', () => {
-    expect(
-      parseBookingsUrl(
-        { vy: 'forfragningar', status: 'REJECTED', requestId: 'r1' },
-        TODAY,
-      ),
-    ).toMatchObject({ status: 'REJECTED', requestId: 'r1' });
-  });
-
-  it.each([
-    [{ vy: 'månad' }, { tab: 'vecka', tabWasRequested: false }],
-    [{ date: '2026-02-30' }, { tab: 'vecka', date: TODAY }],
-    [{ date: '' }, { tab: 'vecka', date: TODAY }],
-    [{ vy: 'forfragningar', status: 'NOPE' }, { status: undefined }],
-    [{ vy: 'forfragningar', requestId: '' }, { requestId: undefined }],
-  ])('ignores a value it does not know: %j', (params, expected) => {
-    expect(parseBookingsUrl(params, TODAY)).toMatchObject(expected);
   });
 
   it('uses the first of a repeated parameter', () => {
-    expect(
-      parseBookingsUrl({ date: ['2026-09-14', '2026-09-15'] }, TODAY).date,
-    ).toBe('2026-09-14');
+    expect(parseBookingsUrl({ date: ['2026-09-14', '2026-09-15'] }).date).toBe(
+      '2026-09-14',
+    );
   });
 
   it('writes links it can read back', () => {
-    const href = bookingRequestHref('request-1');
-    expect(parseBookingsUrl(query(href), TODAY)).toMatchObject({
-      tab: 'forfragningar',
+    expect(
+      parseBookingsUrl(query(bookingRequestHref('request-1'))),
+    ).toMatchObject({
+      vy: 'forfragningar',
       status: 'PENDING',
       requestId: 'request-1',
     });
+    expect(
+      parseBookingsUrl(query(bookingsHref({ ny: true, customerId: 'c1' }))),
+    ).toMatchObject({ ny: true, customerId: 'c1' });
     expect(bookingsHref({ vy: 'dag', date: '2026-09-14' })).toBe(
       '/admin/bokningar?vy=dag&date=2026-09-14',
     );
+    expect(bookingsHref({ ny: false })).toBe('/admin/bokningar');
     expect(bookingsHref()).toBe('/admin/bokningar');
   });
 });

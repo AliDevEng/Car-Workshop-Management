@@ -39,6 +39,9 @@ export interface DatePickerProps {
    * *which* date it is.
    */
   readonly 'aria-label'?: string | undefined;
+  /** For a visible label. Name the trigger's own id last, or the date itself
+   * is not read out. */
+  readonly 'aria-labelledby'?: string | undefined;
   readonly 'aria-describedby'?: string | undefined;
   readonly 'aria-invalid'?: boolean | undefined;
   readonly 'aria-required'?: boolean | undefined;

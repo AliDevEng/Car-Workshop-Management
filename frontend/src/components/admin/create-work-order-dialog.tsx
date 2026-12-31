@@ -125,8 +125,7 @@ function VehicleSearchField({
 /**
  * F9.1/F9.7.2 — creating a work order.
  *
- * Two modes rather than two components: `free` searches for the vehicle
- * (mirroring `ConfirmBookingRequestDialog`'s vehicle picker), while
+ * Two modes rather than two components: `free` searches for the vehicle, while
  * `fromBooking` locks the vehicle and customer to the booking's own — the
  * disabled "Starta arbete (kopplas i F9.7)" placeholder this activates. A
  * work order always needs both a vehicle and a customer (§6.5); a vehicle

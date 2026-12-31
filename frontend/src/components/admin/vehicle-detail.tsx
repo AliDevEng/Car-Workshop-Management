@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  CalendarPlusIcon,
   ExternalLinkIcon,
   Link2Icon,
   UserRoundIcon,
@@ -32,6 +33,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ApiError } from '@/lib/api';
+import { bookingsHref } from '@/lib/admin/admin-urls';
 import {
   schemaValidator,
   validateModelYear,
@@ -151,10 +153,24 @@ export function VehicleDetailPage({
           vehicle.modelYear === null ? '' : ` · ${String(vehicle.modelYear)}`
         } · Ägare: ${vehicle.customer === null ? 'Ingen kopplad' : vehicle.customer.name}`}
         actions={
-          <ReassignOwnerDialog
-            vehicleId={vehicleId}
-            currentOwnerName={vehicle.customer?.name ?? null}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            <Button asChild variant="secondary">
+              <Link
+                href={bookingsHref({
+                  ny: true,
+                  vehicleId,
+                  customerId: vehicle.customerId ?? undefined,
+                })}
+              >
+                <CalendarPlusIcon aria-hidden="true" />
+                Ny bokning
+              </Link>
+            </Button>
+            <ReassignOwnerDialog
+              vehicleId={vehicleId}
+              currentOwnerName={vehicle.customer?.name ?? null}
+            />
+          </div>
         }
       />
 

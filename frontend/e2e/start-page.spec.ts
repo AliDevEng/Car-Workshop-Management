@@ -182,11 +182,10 @@ test('an unassigned booking on the chosen day leads to it in the calendar', asyn
   }
   await row.click();
   await expect(page).toHaveURL(
-    new RegExp(`vy=dag.*date=${day}|date=${day}.*vy=dag`),
+    new RegExp(`date=${day}#booking-${booking.id}$`),
   );
-  // The address is completed without losing what it pointed at.
-  await expect(page).toHaveURL(new RegExp(`#booking-${booking.id}$`));
   await expect(page.locator(`#booking-${booking.id}`)).toBeInViewport();
+  await expect(page.locator(`#booking-${booking.id}`)).toBeFocused();
 });
 
 test('a waiting request opens from the start page, and closes for good', async ({
@@ -243,19 +242,17 @@ test('links from before still open what they opened', async ({ page }) => {
   const day = addStockholmDays(stockholmDate(new Date()), 3);
 
   await page.goto(`/admin/bokningar?date=${day}`);
-  await expect(page.getByRole('tab', { name: 'Dag' })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
+  await expect(
+    page.getByRole('button', { name: 'Dag', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'true');
   await page.goto('/admin/bokningar?vy=vecka');
-  await expect(page.getByRole('tab', { name: 'Vecka' })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
+  await expect(
+    page.getByRole('button', { name: 'Vecka', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'true');
   await page.goto('/admin/bokningar?vy=forfragningar&status=REJECTED');
   await expect(page.getByLabel('Filtrera på status')).toContainText('Avvisad');
   // The inbox's filter does not follow along into the calendar.
-  await page.getByRole('tab', { name: 'Dag' }).click();
+  await page.getByRole('tab', { name: 'Kalender' }).click();
   await expect(page).not.toHaveURL(/status=/);
 
   await page.goto('/admin/arbetsordrar?status=AWAITING_PARTS');

@@ -7,7 +7,8 @@ const QUESTION = 'Du har ändringar som inte är sparade. Lämna sidan ändå?';
 
 /** The page holding unsaved edits, and its place in the browser history. */
 interface UnsavedPage {
-  readonly pathname: string;
+  readonly address: string;
+  readonly guardsQuery: boolean;
   readonly index: number | null;
 }
 
@@ -21,15 +22,36 @@ function historyIndex(): number | null {
     : null;
 }
 
+function currentAddress(guardsQuery: boolean): string {
+  const { pathname, search } = window.location;
+  return guardsQuery ? `${pathname}${search}` : pathname;
+}
+
+export interface GuardOptions {
+  /** The form is open because of the query, so changing that leaves it too. */
+  readonly guardsQuery?: boolean;
+}
+
 /** Guards the current page until the returned function is called. */
-export function guardPage(): () => void {
-  const page = { pathname: window.location.pathname, index: historyIndex() };
+export function guardPage({
+  guardsQuery = false,
+}: GuardOptions = {}): () => void {
+  const page = {
+    address: currentAddress(guardsQuery),
+    guardsQuery,
+    index: historyIndex(),
+  };
   unsavedPage = page;
   return () => {
     if (unsavedPage === page) {
       unsavedPage = null;
     }
   };
+}
+
+/** The unsaved edits have been let go of; nothing is left to ask about. */
+export function stopGuarding(): void {
+  unsavedPage = null;
 }
 
 /**
@@ -57,7 +79,7 @@ export function guardPopState(event: PopStateEvent): void {
   }
   if (
     unsavedPage === null ||
-    window.location.pathname === unsavedPage.pathname ||
+    currentAddress(unsavedPage.guardsQuery) === unsavedPage.address ||
     confirmLeaving()
   ) {
     return;

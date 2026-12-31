@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addMinutesToLocalDateTime,
   calendarRangeForDay,
   calendarRangeForWeek,
   calendarRowSpan,
@@ -26,6 +25,43 @@ describe('stockholmWeekStart', () => {
   it('rolls back over a month boundary', () => {
     // 2026-03-01 is a Sunday; its week starts in February.
     expect(stockholmWeekStart('2026-03-01')).toBe('2026-02-23');
+  });
+});
+
+describe('a grid that reaches midnight', () => {
+  it('ends at the next day', () => {
+    const bounds = { startHour: 7, endHour: 24, slotMinutes: 30 };
+    expect(
+      calendarRowSpan(
+        '2026-03-11T21:30:00.000Z',
+        '2026-03-11T23:00:00.000Z',
+        '2026-03-11',
+        bounds,
+      ),
+    ).toEqual({ rowStart: 32, rowEnd: 35, clipped: false });
+  });
+});
+
+describe('a new booking and the opening hours', () => {
+  const opensAtOn = (date: string) => (date === '2026-03-12' ? '12:00' : null);
+
+  it('starts when the workshop opens', () => {
+    const early = new Date('2026-03-12T07:00:00.000Z');
+    const start = (anchor: string, now: Date) =>
+      defaultBookingStart(anchor, now, undefined, opensAtOn);
+    expect(start('2026-03-12', early)).toEqual({
+      date: '2026-03-12',
+      startTime: '12:00',
+    });
+    expect(start('2026-03-13', early)).toEqual({
+      date: '2026-03-13',
+      startTime: '07:00',
+    });
+    // Past the grid's last slot: tomorrow, at tomorrow's own hour.
+    expect(start('2026-03-11', new Date('2026-03-11T18:30:00.000Z'))).toEqual({
+      date: '2026-03-12',
+      startTime: '12:00',
+    });
   });
 });
 
@@ -147,28 +183,6 @@ describe('calendarSlotToLocalTime', () => {
   it('clamps an out-of-range index to the grid edges', () => {
     expect(calendarSlotToLocalTime(-5)).toBe('07:00');
     expect(calendarSlotToLocalTime(999)).toBe('18:30');
-  });
-});
-
-describe('addMinutesToLocalDateTime', () => {
-  it('adds a plain duration within the same day', () => {
-    expect(addMinutesToLocalDateTime('2026-01-12T09:00', 90)).toBe(
-      '2026-01-12T10:30',
-    );
-  });
-
-  it('rolls over midnight', () => {
-    expect(addMinutesToLocalDateTime('2026-01-12T23:30', 60)).toBe(
-      '2026-01-13T00:30',
-    );
-  });
-
-  it('adds a real 60 minutes across the spring-forward transition', () => {
-    // 01:30 -> clocks skip to 03:00 -> adding 60 real minutes lands at 03:30,
-    // not the naive wall-clock sum of 02:30 (which never occurs).
-    expect(addMinutesToLocalDateTime('2026-03-29T01:30', 60)).toBe(
-      '2026-03-29T03:30',
-    );
   });
 });
 

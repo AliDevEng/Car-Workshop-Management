@@ -19,7 +19,7 @@ import {
   formatWeekdayDate,
 } from '@/lib/format/date';
 import { Panel, PanelLink, PanelRow, RowSkeleton } from './panel';
-import { bookingVehicleLabel } from './schedule';
+import { bookingVehicleLabel } from '@/lib/admin/booking-label';
 
 function Queue({
   title,

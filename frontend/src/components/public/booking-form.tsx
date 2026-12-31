@@ -11,22 +11,16 @@ import {
   publicBookingRequestResponseSchema,
   type RequestedTimeOfDay,
 } from 'shared';
-import { z } from 'zod';
 import { DatePicker } from '@/components/form/date-picker';
 import { RegNrInput as RegistrationNumberInput } from '@/components/form/reg-nr-input';
 import { Input } from '@/components/ui/input';
 import { ApiError } from '@/lib/api/errors';
 import { apiFetch } from '@/lib/api';
+import { readFieldErrors } from '@/lib/api/field-errors';
 import { type Service } from '@/lib/public/services';
 import { usePublicFormToken } from '@/lib/public/use-public-form-token';
 import { cn } from '@/lib/utils';
 
-const fieldErrorDetailSchema = z.object({
-  path: z.string(),
-  message: z.string(),
-});
-
-const fieldErrorDetailsSchema = z.array(fieldErrorDetailSchema);
 const bookingDetailsSchema = publicBookingRequestInputSchema.omit({
   formToken: true,
 });
@@ -129,13 +123,8 @@ function mapFieldErrors(
   details: unknown,
   setError: UseFormSetError<BookingFormDraft>,
 ): boolean {
-  const parsed = fieldErrorDetailsSchema.safeParse(details);
-  if (!parsed.success) {
-    return false;
-  }
-
   let mapped = false;
-  for (const detail of parsed.data) {
+  for (const detail of readFieldErrors(details)) {
     const path = detail.path.split('.')[0] ?? '';
     if (isBookingFormField(path)) {
       setError(path, { message: detail.message });
@@ -146,10 +135,7 @@ function mapFieldErrors(
 }
 
 function hasFormTokenError(details: unknown): boolean {
-  const parsed = fieldErrorDetailsSchema.safeParse(details);
-  return parsed.success
-    ? parsed.data.some((detail) => detail.path === 'formToken')
-    : false;
+  return readFieldErrors(details).some((detail) => detail.path === 'formToken');
 }
 
 function formErrorStatus(

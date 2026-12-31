@@ -59,7 +59,7 @@ test.describe('taking a booking over the telephone', () => {
   const caller = `E2E Telefonkund ${stamp}`;
   const tomorrow = addStockholmDays(stockholmDate(new Date()), 1);
 
-  test('creates a customer, a vehicle and a calendar booking in one dialog', async ({
+  test('creates a customer, a vehicle and a calendar booking in one form', async ({
     page,
   }) => {
     await login(page);
@@ -70,7 +70,7 @@ test.describe('taking a booking over the telephone', () => {
       page.getByRole('heading', { name: 'Ny bokning' }),
     ).toBeVisible();
 
-    // The dialog opens on the day the calendar was showing, so the commonest
+    // The form opens on the day the calendar was showing, so the commonest
     // case — "kan du imorgon?" — needs no date picking at all.
     await pickStartTime(page, '09:00');
 
@@ -79,6 +79,7 @@ test.describe('taking a booking over the telephone', () => {
 
     // The vehicle: a plate, then two clicks through the catalogue rather than
     // typing "Volkswagen" and hoping it is spelled the same as last time.
+    await page.getByRole('button', { name: 'Lägg till fordon' }).click();
     await page.getByLabel('Registreringsnummer').fill(uniquePlate(stamp));
 
     await page.getByRole('combobox', { name: 'Märke' }).click();
@@ -123,6 +124,7 @@ test.describe('taking a booking over the telephone', () => {
     await pickStartTime(page, '14:00');
     await page.getByLabel('Namn').fill(oddCustomer);
     await page.getByLabel('Telefon').fill(uniquePhone(stamp + 1));
+    await page.getByRole('button', { name: 'Lägg till fordon' }).click();
     await page.getByLabel('Registreringsnummer').fill(uniquePlate(stamp + 1));
 
     await page.getByRole('combobox', { name: 'Märke' }).click();
@@ -162,7 +164,9 @@ test.describe('taking a booking over the telephone', () => {
     // Nothing typed: the customer is what is missing, because
     // `Booking.customerId` is NOT NULL — the calendar is a promise to a
     // person (§4.2).
-    await expect(submit).toBeDisabled();
+    await submit.click();
+    await expect(page.getByText('Ange kundens namn.')).toBeVisible();
+    await expect(page.getByLabel('Namn')).toBeFocused();
 
     await pickStartTime(page, '16:00');
     await page.getByLabel('Namn').fill(`E2E Utan bil ${stamp}`);
@@ -170,9 +174,6 @@ test.describe('taking a booking over the telephone', () => {
 
     // No car at all, which is a real call: the customer has not read the
     // plate off their key ring yet.
-    await page.getByRole('tab', { name: 'Inget' }).click();
-    await expect(submit).toBeEnabled();
-
     await submit.click();
     await expect(page.getByText(/Bokningen är skapad/)).toBeVisible();
   });

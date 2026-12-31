@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  CalendarPlusIcon,
   CarFrontIcon,
   PlusIcon,
   ShieldIcon,
@@ -56,6 +57,7 @@ import {
   useUpdateCustomer,
 } from '@/lib/api/customers';
 import { formatDate } from '@/lib/format/date';
+import { bookingsHref } from '@/lib/admin/admin-urls';
 import { schemaValidator } from '@/lib/admin/validators';
 
 const validatePhone = schemaValidator(phoneInputSchema);
@@ -154,10 +156,16 @@ export function CustomerDetailPage({
           ? {}
           : { description: 'Kunden är inaktiverad.' })}
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {customer.isActive ? null : <Badge tone="neutral">Inaktiv</Badge>}
             {customer.isActive ? (
               <>
+                <Button asChild variant="secondary">
+                  <Link href={bookingsHref({ ny: true, customerId })}>
+                    <CalendarPlusIcon aria-hidden="true" />
+                    Ny bokning
+                  </Link>
+                </Button>
                 <Button
                   type="button"
                   variant="outline"

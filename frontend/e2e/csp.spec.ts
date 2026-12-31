@@ -204,6 +204,27 @@ test.describe('page Content-Security-Policy', () => {
     }
   });
 
+  test('planning, its sheets and their pickers raise no violation', async ({
+    page,
+  }) => {
+    await recordViolations(page);
+    await login(page, '/admin');
+    await page.goto('/admin/bokningar?vy=vecka');
+    await page.getByRole('combobox', { name: 'Filtrera på mekaniker' }).click();
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Ny bokning' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Ny bokning' });
+    await sheet.getByRole('combobox', { name: 'Längd' }).click();
+    await page.getByRole('option', { name: '2 tim', exact: true }).click();
+    await sheet.getByRole('button', { name: 'Datum' }).click();
+    await page.keyboard.press('Escape');
+    // The question about losing it is a layer of its own.
+    await sheet.getByRole('button', { name: 'Avbryt' }).click();
+    await page.getByRole('button', { name: 'Kasta ändringarna' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(await violations(page)).toEqual([]);
+  });
+
   test('the company details pickers raise no violation', async ({ page }) => {
     await recordViolations(page);
     await login(page, '/admin/installningar');

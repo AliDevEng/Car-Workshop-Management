@@ -270,13 +270,12 @@ test.describe('work orders (F9)', () => {
     // By cell role: the inbox renders each row twice (table and card), and
     // only the visible one is in the accessibility tree.
     await page.getByRole('cell', { name: bookingCustomer }).click();
-    await page.getByRole('button', { name: 'Bekräfta' }).click();
+    await page.getByRole('button', { name: 'Bekräfta', exact: true }).click();
     await expect(
       page.getByRole('heading', { name: 'Bekräfta bokning' }),
     ).toBeVisible();
-    // The request carries no preferred date, so one has to be picked before
-    // the confirm button enables — the same custom calendar F8's own suite
-    // drives.
+    // The request carries no preferred date, so one has to be picked, in
+    // the same custom calendar F8's own suite drives.
     await page.getByRole('button', { name: 'Välj datum' }).click();
     const tomorrow = addStockholmDays(stockholmDate(new Date()), 1);
     await page.locator(`[data-date="${tomorrow}"]`).click();

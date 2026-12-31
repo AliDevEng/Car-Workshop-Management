@@ -10,10 +10,8 @@ export const SEARCH_DEBOUNCE_MS = 250;
  *
  * Returned as `[input, debounced, setInput]`: the first drives the control so
  * typing stays instant, the second gates a query so every keystroke is not a
- * request. Extracted from `ConfirmBookingRequestDialog`, which had the same
- * eight lines twice inside itself, so the customer and vehicle pickers in both
- * booking dialogs settle after the same interval — four search boxes on two
- * screens that felt different would be a bug nobody would think to report.
+ * request. Every record picker in the admin uses it, so they all settle after the
+ * same interval.
  */
 export function useDebouncedSearch(
   initial = '',

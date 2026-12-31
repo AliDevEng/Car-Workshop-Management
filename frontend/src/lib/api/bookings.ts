@@ -17,6 +17,7 @@ import {
   type CreateBookingInput,
   type RejectBookingRequestInput,
   type UpdateBookingInput,
+  type UserRosterResponse,
 } from 'shared';
 import { apiFetch } from './client';
 import { invalidateDomains } from './invalidation';
@@ -128,13 +129,14 @@ export function calendarPath(params: CalendarParams): string {
 
 export function useCalendar(
   params: CalendarParams,
-  options?: { readonly enabled?: boolean },
+  options?: { readonly enabled?: boolean; readonly refetchInterval?: number },
 ) {
   return useQuery({
     queryKey: queryKeys.calendar(params),
     queryFn: () => apiFetch(calendarPath(params), calendarResponseSchema),
     staleTime: 15_000,
     enabled: options?.enabled ?? true,
+    refetchInterval: options?.refetchInterval ?? false,
   });
 }
 
@@ -186,6 +188,24 @@ export function useCreateBooking() {
   });
 }
 
+/**
+ * The mechanic a change assigns, as a booking carries it. Nothing when it is
+ * not changed, or when the name is not known: the answer brings it instead.
+ */
+function assigneeIn(
+  { assignedUserId }: UpdateBookingInput,
+  roster: UserRosterResponse | undefined,
+): Partial<Pick<BookingWithRelations, 'assignedUserId' | 'assignedUser'>> {
+  if (assignedUserId === undefined) {
+    return {};
+  }
+  if (assignedUserId === null) {
+    return { assignedUserId, assignedUser: null };
+  }
+  const assignedUser = roster?.data.find((user) => user.id === assignedUserId);
+  return assignedUser === undefined ? {} : { assignedUserId, assignedUser };
+}
+
 type CalendarSnapshot = readonly [QueryKey, CalendarResponse | undefined][];
 
 /**
@@ -219,6 +239,11 @@ export function useUpdateBooking() {
         queryKey: queryKeys.calendarRoot(),
       });
 
+      const assignee = assigneeIn(
+        input,
+        queryClient.getQueryData<UserRosterResponse>(queryKeys.userRoster()),
+      );
+
       queryClient.setQueriesData<CalendarResponse>(
         { queryKey: queryKeys.calendarRoot() },
         (previous) => {
@@ -241,9 +266,7 @@ export function useUpdateBooking() {
                       ? {}
                       : { status: input.status }),
                     ...(input.note === undefined ? {} : { note: input.note }),
-                    // `assignedUser`'s name cannot be derived from an id alone
-                    // without the roster on hand; the settle-time refetch
-                    // below corrects it as soon as the server responds.
+                    ...assignee,
                   }
                 : booking,
             ),

@@ -116,11 +116,11 @@ export function DashboardOverview() {
               <span className="sr-only">Uppdatera dashboard</span>
             </Button>
             {/*
-             * The warm principal action (§10.1). It opens the planning page,
-             * where the booking form and the day's availability already live.
+             * The warm principal action (§10.1): the booking form itself, on
+             * the planning page where the day's availability also is.
              */}
             <Button asChild size="lg">
-              <Link href={bookingsHref()}>
+              <Link href={bookingsHref({ ny: true })}>
                 <PlusIcon aria-hidden="true" />
                 Ny bokning
               </Link>

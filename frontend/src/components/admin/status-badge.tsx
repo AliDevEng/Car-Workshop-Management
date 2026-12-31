@@ -22,6 +22,18 @@ const ICONS: Readonly<Record<IconName, LucideIcon>> = {
   'circle-check': CircleCheckIcon,
 };
 
+/** The meaning's icon on its own, for a place that sets the text itself. */
+export function StatusIcon({
+  status,
+  className,
+}: {
+  readonly status: StatusDescriptor;
+  readonly className?: string;
+}) {
+  const Icon = ICONS[STATUS_PRESENTATION[status.meaning].icon];
+  return <Icon aria-hidden="true" className={className} />;
+}
+
 /**
  * A status, rendered the same way everywhere (F1.4.3).
  *
@@ -45,8 +57,7 @@ export function StatusBadge({
   readonly className?: string;
   readonly compact?: boolean;
 }) {
-  const { tone, icon } = STATUS_PRESENTATION[status.meaning];
-  const Icon = ICONS[icon];
+  const { tone } = STATUS_PRESENTATION[status.meaning];
 
   if (compact) {
     return (
@@ -55,7 +66,7 @@ export function StatusBadge({
         title={status.label}
         className={cn('px-1.5 py-1.5', className)}
       >
-        <Icon aria-hidden="true" />
+        <StatusIcon status={status} />
         <span className="sr-only">{status.label}</span>
       </Badge>
     );
@@ -63,7 +74,7 @@ export function StatusBadge({
 
   return (
     <Badge tone={tone} className={cn('gap-1.5', className)}>
-      <Icon aria-hidden="true" />
+      <StatusIcon status={status} />
       {status.label}
     </Badge>
   );

@@ -12,6 +12,7 @@ import {
   monthGridWeeks,
   type WeekDays,
 } from '@/lib/admin/calendar';
+import { capitalise } from '@/lib/format/date';
 import { cn } from '@/lib/utils';
 
 const WEEKDAY_LABELS = [
@@ -48,13 +49,11 @@ function shiftMonth(monthAnchor: string, delta: number): string {
  * midnight depending on the browser's own timezone; the input is already a
  * bare calendar date with no zone of its own (§3.6). */
 function monthLabel(monthAnchor: string): string {
-  const label = formatInTimeZone(
-    `${monthAnchor}T00:00:00.000Z`,
-    'UTC',
-    'MMMM yyyy',
-    { locale: sv },
+  return capitalise(
+    formatInTimeZone(`${monthAnchor}T00:00:00.000Z`, 'UTC', 'MMMM yyyy', {
+      locale: sv,
+    }),
   );
-  return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
 export interface CalendarAriaProps {
