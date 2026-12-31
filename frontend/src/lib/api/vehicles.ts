@@ -19,6 +19,7 @@ import {
 import { apiFetch } from './client';
 import { invalidateDomains } from './invalidation';
 import { queryKeys } from './keys';
+import { recordWrite } from './record-writes';
 
 const vehicleListResponseSchema = paginatedResponseSchema(vehicleSchema);
 const odometerListResponseSchema = paginatedResponseSchema(
@@ -93,25 +94,30 @@ export function useCreateVehicle() {
 export function useUpdateVehicle(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    ...recordWrite(queryKeys.vehicle(id)),
     mutationFn: (input: UpdateVehicleInput) =>
       apiFetch(`/vehicles/${id}`, vehicleSchema, {
         method: 'PATCH',
         body: input,
       }),
-    // No optimistic `setQueryData` merge here, unlike `useUpdateCustomer`:
-    // the `PATCH` response is a plain `Vehicle`, which has no `customer`
-    // relation, while the cached detail is a `VehicleDetail`, which does.
-    // Spreading the response over the cached detail would leave `customer`
-    // pointing at the *previous* owner after a reassignment — exactly the
-    // wrong direction for `ReassignOwnerDialog` to be wrong in. Invalidating
-    // costs one extra round trip and is correct every time.
-    //
     // Beyond the vehicle itself: a new owner changes two customers' vehicle
-    // lists, and inspection dates feed the dashboard's "besiktning" list.
-    onSuccess: async () => {
+    // lists, inspection dates feed the dashboard's "besiktning" list, and
+    // bookings and orders say which car they are about.
+    onSuccess: async (updated: Vehicle) => {
+      // The answer has no `customer`, so it is only shown before the refetch
+      // when the owner is the same. Otherwise the page would name the old one.
+      queryClient.setQueryData(
+        queryKeys.vehicle(id),
+        (previous: VehicleDetail | undefined) =>
+          previous?.customerId === updated.customerId
+            ? { ...previous, ...updated }
+            : previous,
+      );
       await invalidateDomains(queryClient, [
         'vehicles',
         'customers',
+        'calendar',
+        'workOrders',
         'dashboard',
       ]);
     },

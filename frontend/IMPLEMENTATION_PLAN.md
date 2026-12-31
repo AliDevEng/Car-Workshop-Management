@@ -3561,8 +3561,11 @@ Brief reference: §§9.1–9.2.
       actions and preserve privacy-feature ownership and confirmations.
       **Done 2026-12-31.** The page saves and reports like an order page, from the
       same parts. The history is the jobs billed to the customer, all of them.
-- [ ] **F13.8.2** Promote vehicle `Ny arbetsorder`/`Ny bokning`; group technical
+- [x] **F13.8.2** Promote vehicle `Ny arbetsorder`/`Ny bokning`; group technical
       data and keep contact, mileage, inspection and history prominent.
+      **Done 2026-12-31.** The form asks the server who owns the vehicle, and
+      asks the user when nobody does. A year that cannot be read is no longer
+      saved as an empty one.
 - [x] **F13.8.3** Share creation form behavior across entry points; validate
       context IDs and handle inactive/missing/ownerless records explicitly.
       **Done 2026-12-31**, before F13.8.1 and F13.8.2, whose buttons lead to it.

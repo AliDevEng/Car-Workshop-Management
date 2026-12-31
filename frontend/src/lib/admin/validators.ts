@@ -21,7 +21,7 @@ export function schemaValidator(schema: z.ZodType<string>) {
  */
 export function validateModelYear(value: string): string | undefined {
   const year = Number(value);
-  if (!Number.isInteger(year) || year < 1900 || year > 2100) {
+  if (!/^\d{4}$/.test(value) || year < 1900 || year > 2100) {
     return 'Ange ett modellår mellan 1900 och 2100.';
   }
   return undefined;

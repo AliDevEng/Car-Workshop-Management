@@ -1,292 +1,136 @@
 'use client';
 
-import {
-  CalendarPlusIcon,
-  ExternalLinkIcon,
-  Link2Icon,
-  UserRoundIcon,
-  WrenchIcon,
-} from 'lucide-react';
+import { CalendarPlusIcon, ClipboardPlusIcon, WrenchIcon } from 'lucide-react';
 import Link from 'next/link';
-import {
-  buildPartnerUrl,
-  nameSchema,
-  type OdometerReading,
-  type PartnerLink,
-} from 'shared';
+import { useRef, useState } from 'react';
+import type { UpdateVehicleInput, VehicleDetail } from 'shared';
 import { DetailLayout } from '@/components/admin/detail-layout';
-import { FieldGrid, FieldGridFull } from '@/components/admin/field-grid';
-import { InlineField } from '@/components/admin/inline-field';
-import { OdometerSparkline } from '@/components/admin/odometer-sparkline';
-import { PageHeader } from '@/components/admin/page-header';
-import { ReassignOwnerDialog } from '@/components/admin/reassign-owner-dialog';
-import { RecordOdometerReadingDialog } from '@/components/admin/record-odometer-reading-dialog';
-import { ReservedSection } from '@/components/admin/reserved-section';
-import { inspectionStatus } from '@/components/admin/status';
-import { VehicleWorkOrderHistory } from '@/components/admin/work-order-history';
-import { StatusBadge } from '@/components/admin/status-badge';
+import { MoreActions } from '@/components/admin/more-actions';
+import { QueryError } from '@/components/admin/query-error';
 import {
-  DetailSkeleton,
-  EmptyState,
-  ErrorState,
-} from '@/components/admin/states';
+  ownerActionLabel,
+  ReassignOwnerDialog,
+} from '@/components/admin/reassign-owner-dialog';
+import {
+  BackLink,
+  BELOW_RECORD_HEADER,
+  headerButton,
+  RecordHeader,
+} from '@/components/admin/record-header';
+import { ReservedSection } from '@/components/admin/reserved-section';
+import {
+  RetrySaves,
+  SaveIndicator,
+  SaveStatusProvider,
+  useSaveSummary,
+} from '@/components/admin/save-status';
+import { DetailSkeleton } from '@/components/admin/states';
+import { VehicleFields } from '@/components/admin/vehicle-fields';
+import { VehicleOdometerCard } from '@/components/admin/vehicle-odometer-card';
+import { VehiclePartnerLinks } from '@/components/admin/vehicle-partner-links';
+import { VehicleSummary } from '@/components/admin/vehicle-summary';
+import { VehicleWorkOrderHistory } from '@/components/admin/work-order-history';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ApiError } from '@/lib/api';
-import { bookingsHref } from '@/lib/admin/admin-urls';
-import {
-  schemaValidator,
-  validateModelYear,
-  validateVin,
-} from '@/lib/admin/validators';
-import { usePartnerLinks } from '@/lib/api/partner-links';
-import {
-  useOdometerReadings,
-  useUpdateVehicle,
-  useVehicle,
-} from '@/lib/api/vehicles';
+import { bookingsHref, workOrdersHref } from '@/lib/admin/admin-urls';
+import { useUnsavedWarning } from '@/lib/admin/use-unsaved-warning';
+import { queryKeys } from '@/lib/api/keys';
+import { useRecordWrites } from '@/lib/api/record-writes';
+import { useUpdateVehicle, useVehicle } from '@/lib/api/vehicles';
 import { formatDate } from '@/lib/format/date';
-import { formatOdometer } from '@/lib/format/odometer';
-
-const validateName = schemaValidator(nameSchema);
-
-type EditableTextField = 'variant' | 'engineCode' | 'fuelType';
-type EditableDateField =
-  'firstRegistrationDate' | 'lastInspectionDate' | 'nextInspectionDueDate';
+import { cn } from '@/lib/utils';
 
 export function VehicleDetailPage({
   vehicleId,
 }: {
   readonly vehicleId: string;
 }) {
-  const vehicleQuery = useVehicle(vehicleId);
-  const updateVehicle = useUpdateVehicle(vehicleId);
-  const odometerQuery = useOdometerReadings(vehicleId);
-  const partnerLinksQuery = usePartnerLinks({ isActive: true });
+  const { data, error, refetch } = useVehicle(vehicleId);
 
-  const error =
-    vehicleQuery.error === null
-      ? null
-      : vehicleQuery.error instanceof ApiError
-        ? vehicleQuery.error
-        : ApiError.invalidResponse('Fordonet kunde inte visas.');
-
-  if (error !== null) {
+  // A vehicle already on screen stays there when a later read fails: taking
+  // it away would take what somebody is typing with it.
+  if (data !== undefined) {
     return (
-      <ErrorState
-        message={error.message}
-        onRetry={() => {
-          void vehicleQuery.refetch();
-        }}
-        {...(error.requestId === undefined
-          ? {}
-          : { requestId: error.requestId })}
-      />
+      <SaveStatusProvider key={vehicleId}>
+        <VehicleWorkspace vehicle={data} />
+      </SaveStatusProvider>
     );
   }
-
-  if (vehicleQuery.isPending || vehicleQuery.data === undefined) {
-    return <DetailSkeleton />;
-  }
-
-  const vehicle = vehicleQuery.data;
-
-  /**
-   * `null`, not `undefined`, for a cleared field. `undefined` is dropped by
-   * `JSON.stringify`, so clearing a VIN used to PATCH `{}` — a successful
-   * no-op that still reported "Sparat" (UI_UX_AUDIT D1). `shared`'s update
-   * contract now separates the two: `undefined` leaves the field alone,
-   * `null` clears it.
-   */
-  async function saveText(
-    field: EditableTextField,
-    value: string,
-  ): Promise<void> {
-    await updateVehicle.mutateAsync({ [field]: value === '' ? null : value });
-  }
-
-  /** `make` and `model` are `NOT NULL` (§4.2, B3) and cannot be cleared. */
-  async function saveRequiredText(
-    field: 'make' | 'model',
-    value: string,
-  ): Promise<void> {
-    await updateVehicle.mutateAsync({ [field]: value });
-  }
-
-  async function saveDate(
-    field: EditableDateField,
-    value: string,
-  ): Promise<void> {
-    await updateVehicle.mutateAsync({ [field]: value === '' ? null : value });
-  }
-
-  async function saveModelYear(value: string): Promise<void> {
-    await updateVehicle.mutateAsync({
-      modelYear: value === '' ? null : Number(value),
-    });
-  }
-
-  async function saveVin(value: string): Promise<void> {
-    await updateVehicle.mutateAsync({ vin: value === '' ? null : value });
-  }
-
-  const readingsOldestFirst = [...(odometerQuery.data?.data ?? [])]
-    .sort((a: OdometerReading, b: OdometerReading) =>
-      a.readAt.localeCompare(b.readAt),
-    )
-    .map((reading: OdometerReading) => reading.km);
-
-  const regNrPartnerLinks = (partnerLinksQuery.data?.data ?? []).filter(
-    (link: PartnerLink) => link.placeholderType === 'REGNR',
+  return error === null ? (
+    <DetailSkeleton />
+  ) : (
+    <QueryError
+      error={error}
+      fallback="Fordonet kunde inte visas."
+      onRetry={() => {
+        void refetch();
+      }}
+    />
   );
+}
+
+function VehicleWorkspace({ vehicle }: { readonly vehicle: VehicleDetail }) {
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const [isChoosingOwner, setIsChoosingOwner] = useState(false);
+  const updateVehicle = useUpdateVehicle(vehicle.id);
+  const saves = useSaveSummary(
+    useRecordWrites(queryKeys.vehicle(vehicle.id)) > 0,
+  );
+  useUnsavedWarning(saves.kind !== 'saved' && saves.kind !== 'saving');
+
+  // A refusal reaches the field, which keeps what was typed and says why.
+  async function save(patch: UpdateVehicleInput): Promise<void> {
+    await updateVehicle.mutateAsync(patch);
+  }
+  function chooseOwner(): void {
+    setIsChoosingOwner(true);
+  }
 
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        breadcrumb={[
-          { label: 'Admin', href: '/admin' },
-          { label: 'Fordon', href: '/admin/fordon' },
-          { label: vehicle.registrationNumberDisplay },
-        ]}
+    <div className={cn('flex flex-col gap-6', BELOW_RECORD_HEADER)}>
+      <RecordHeader
         title={vehicle.registrationNumberDisplay}
-        description={`${vehicle.make} ${vehicle.model}${
-          vehicle.modelYear === null ? '' : ` · ${String(vehicle.modelYear)}`
-        } · Ägare: ${vehicle.customer === null ? 'Ingen kopplad' : vehicle.customer.name}`}
+        headingRef={headingRef}
+        back={<BackLink label="Tillbaka till fordonen" href="/admin/fordon" />}
+        saveStatus={<SaveIndicator summary={saves} />}
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <Button asChild variant="secondary">
-              <Link
-                href={bookingsHref({
-                  ny: true,
-                  vehicleId,
-                  customerId: vehicle.customerId ?? undefined,
-                })}
-              >
+          <>
+            <RetrySaves summary={saves} />
+            {/* The form reads who the owner is today, and asks when there is
+                none (`useStartingPoint`). */}
+            <Button asChild size="lg" className={headerButton()}>
+              <Link href={workOrdersHref({ ny: true, vehicleId: vehicle.id })}>
+                <ClipboardPlusIcon aria-hidden="true" />
+                Ny arbetsorder
+              </Link>
+            </Button>
+            <Button
+              asChild
+              variant="secondary"
+              size="lg"
+              className={headerButton()}
+            >
+              <Link href={bookingsHref({ ny: true, vehicleId: vehicle.id })}>
                 <CalendarPlusIcon aria-hidden="true" />
                 Ny bokning
               </Link>
             </Button>
-            <ReassignOwnerDialog
-              vehicleId={vehicleId}
-              currentOwnerName={vehicle.customer?.name ?? null}
+            <MoreActions
+              actions={[
+                { label: ownerActionLabel(vehicle), onSelect: chooseOwner },
+              ]}
             />
-          </div>
+          </>
         }
       />
 
+      <VehicleSummary vehicle={vehicle} onConnectOwner={chooseOwner} />
+
       <DetailLayout
+        asideClassName="lg:top-14"
         main={
           <div className="flex flex-col gap-4">
-            <Card className="rounded-soft">
-              <CardHeader>
-                <CardTitle>Teknisk data</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <FieldGrid>
-                  <InlineField
-                    label="Märke"
-                    required
-                    undoable
-                    validate={validateName}
-                    value={vehicle.make}
-                    onSave={(value: string) => saveRequiredText('make', value)}
-                  />
-                  <InlineField
-                    label="Modell"
-                    required
-                    undoable
-                    validate={validateName}
-                    value={vehicle.model}
-                    onSave={(value: string) => saveRequiredText('model', value)}
-                  />
-                  <InlineField
-                    label="Variant"
-                    undoable
-                    value={vehicle.variant ?? ''}
-                    onSave={(value: string) => saveText('variant', value)}
-                    placeholder="T.ex. R-Design"
-                  />
-                  <InlineField
-                    label="Modellår"
-                    type="number"
-                    undoable
-                    validate={validateModelYear}
-                    value={
-                      vehicle.modelYear === null
-                        ? ''
-                        : String(vehicle.modelYear)
-                    }
-                    onSave={saveModelYear}
-                  />
-                  <FieldGridFull>
-                    <InlineField
-                      label="Chassinummer (VIN)"
-                      undoable
-                      validate={validateVin}
-                      value={vehicle.vin ?? ''}
-                      onSave={saveVin}
-                    />
-                  </FieldGridFull>
-                  <InlineField
-                    label="Motorkod"
-                    undoable
-                    value={vehicle.engineCode ?? ''}
-                    onSave={(value: string) => saveText('engineCode', value)}
-                  />
-                  <InlineField
-                    label="Bränsle"
-                    undoable
-                    value={vehicle.fuelType ?? ''}
-                    onSave={(value: string) => saveText('fuelType', value)}
-                  />
-                  <InlineField
-                    label="Första registrering"
-                    type="date"
-                    value={vehicle.firstRegistrationDate ?? ''}
-                    onSave={(value: string) =>
-                      saveDate('firstRegistrationDate', value)
-                    }
-                  />
-                </FieldGrid>
-              </CardContent>
-            </Card>
-
-            <Card className="rounded-soft">
-              <CardHeader>
-                <CardTitle>Besiktning</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <FieldGrid>
-                  <InlineField
-                    label="Senast besiktigad"
-                    type="date"
-                    value={vehicle.lastInspectionDate ?? ''}
-                    onSave={(value: string) =>
-                      saveDate('lastInspectionDate', value)
-                    }
-                  />
-                  <InlineField
-                    label="Nästa besiktning senast"
-                    type="date"
-                    value={vehicle.nextInspectionDueDate ?? ''}
-                    onSave={(value: string) =>
-                      saveDate('nextInspectionDueDate', value)
-                    }
-                  />
-                  {vehicle.nextInspectionDueDate === null ? null : (
-                    <FieldGridFull className="flex items-center gap-2">
-                      <span className="text-sm text-muted-foreground">
-                        Status
-                      </span>
-                      <StatusBadge
-                        status={inspectionStatus(vehicle.nextInspectionDueDate)}
-                      />
-                    </FieldGridFull>
-                  )}
-                </FieldGrid>
-              </CardContent>
-            </Card>
-
+            <VehicleWorkOrderHistory vehicleId={vehicle.id} />
             {/* Wired up in F11.6, on top of B9. The milestone ids stay in
                 this comment rather than in the Swedish copy a user reads. */}
             <ReservedSection
@@ -294,121 +138,15 @@ export function VehicleDetailPage({
               title="Servicerekommendationer"
               message="Servicerekommendationer är under arbete. Förslagen och möjligheten att acceptera eller avfärda dem visas här när funktionen är klar."
             />
-
-            <Card className="rounded-soft">
-              <CardHeader>
-                <CardTitle>Partnerlänkar</CardTitle>
-              </CardHeader>
-              <CardContent>
-                {regNrPartnerLinks.length === 0 ? (
-                  <EmptyState
-                    inline
-                    icon={Link2Icon}
-                    message="Inga partnerlänkar är konfigurerade än."
-                  />
-                ) : (
-                  <div className="flex flex-wrap gap-2">
-                    {regNrPartnerLinks.map((link: PartnerLink) => (
-                      <Button
-                        key={link.id}
-                        asChild
-                        variant="secondary"
-                        size="sm"
-                      >
-                        <a
-                          href={buildPartnerUrl(
-                            link,
-                            vehicle.registrationNumber,
-                          )}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          {link.name}
-                          <ExternalLinkIcon aria-hidden="true" />
-                        </a>
-                      </Button>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-
-            <Card className="rounded-soft">
-              <CardHeader>
-                <CardTitle>Arbetsorderhistorik</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <VehicleWorkOrderHistory vehicleId={vehicleId} />
-              </CardContent>
-            </Card>
+            <VehiclePartnerLinks
+              registrationNumber={vehicle.registrationNumber}
+            />
+            <VehicleFields vehicle={vehicle} save={save} />
           </div>
         }
         aside={
           <div className="flex flex-col gap-4">
-            <Card className="rounded-soft">
-              <CardHeader>
-                <CardTitle>Ägare</CardTitle>
-              </CardHeader>
-              <CardContent>
-                {vehicle.customer === null ? (
-                  <EmptyState
-                    inline
-                    message="Ingen kund kopplad till fordonet."
-                    icon={UserRoundIcon}
-                  />
-                ) : (
-                  <Link
-                    href={`/admin/kunder/${vehicle.customer.id}`}
-                    className="block rounded-sharp border border-border px-3 py-2 hover:bg-accent focus-visible:bg-accent"
-                  >
-                    <span className="block truncate font-medium">
-                      {vehicle.customer.name}
-                    </span>
-                    <span className="block truncate text-xs text-muted-foreground">
-                      {vehicle.customer.phone}
-                    </span>
-                  </Link>
-                )}
-              </CardContent>
-            </Card>
-
-            <Card className="rounded-soft">
-              <CardHeader>
-                <CardTitle>Mätarställning</CardTitle>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-3">
-                <p className="text-2xl font-semibold tabular-nums">
-                  {vehicle.lastKnownOdometerKm === null
-                    ? 'Ingen avläsning'
-                    : formatOdometer(vehicle.lastKnownOdometerKm)}
-                </p>
-                <OdometerSparkline readingsOldestFirst={readingsOldestFirst} />
-                <RecordOdometerReadingDialog
-                  vehicleId={vehicleId}
-                  currentKm={vehicle.lastKnownOdometerKm}
-                />
-                {(odometerQuery.data?.data.length ?? 0) === 0 ? null : (
-                  <ul className="flex flex-col gap-1 text-xs text-muted-foreground">
-                    {odometerQuery.data?.data
-                      .slice(0, 5)
-                      .map((reading: OdometerReading) => (
-                        <li
-                          key={reading.id}
-                          className="flex justify-between gap-2"
-                        >
-                          <span className="tabular-nums">
-                            {formatDate(reading.readAt)}
-                          </span>
-                          <span className="tabular-nums">
-                            {formatOdometer(reading.km)}
-                          </span>
-                        </li>
-                      ))}
-                  </ul>
-                )}
-              </CardContent>
-            </Card>
-
+            <VehicleOdometerCard vehicle={vehicle} />
             <Card className="rounded-soft" size="sm">
               <CardHeader>
                 <CardTitle className="text-xs text-muted-foreground">
@@ -421,6 +159,13 @@ export function VehicleDetailPage({
             </Card>
           </div>
         }
+      />
+
+      <ReassignOwnerDialog
+        vehicle={vehicle}
+        open={isChoosingOwner}
+        onOpenChange={setIsChoosingOwner}
+        returnFocusTo={headingRef}
       />
     </div>
   );

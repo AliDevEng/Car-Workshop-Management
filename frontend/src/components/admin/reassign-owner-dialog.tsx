@@ -1,8 +1,12 @@
 'use client';
 
-import { SearchIcon, UserRoundIcon, XIcon } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import type { CustomerListItem } from 'shared';
+import { XIcon } from 'lucide-react';
+import { useId, type RefObject } from 'react';
+import type { VehicleDetail } from 'shared';
+import {
+  CustomerSearch,
+  type PickedCustomer,
+} from '@/components/admin/booking/record-search';
 import { notifyError, notifySuccess } from '@/components/admin/notify';
 import { Button } from '@/components/ui/button';
 import {
@@ -11,13 +15,16 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { useCustomers } from '@/lib/api/customers';
+import { useReturnFocus } from '@/lib/admin/use-return-focus';
 import { useUpdateVehicle } from '@/lib/api/vehicles';
 
-const SEARCH_DEBOUNCE_MS = 250;
+/** What the menu, the button and the dialog all call it. */
+export function ownerActionLabel({
+  customer,
+}: Pick<VehicleDetail, 'customer'>): string {
+  return customer === null ? 'Koppla ägare' : 'Byt ägare';
+}
 
 /**
  * F6.5.3 — reassigning a vehicle's owner, with the warning that its
@@ -26,34 +33,27 @@ const SEARCH_DEBOUNCE_MS = 250;
  * because history hangs off the vehicle, not the customer).
  */
 export function ReassignOwnerDialog({
-  vehicleId,
-  currentOwnerName,
+  vehicle,
+  open,
+  onOpenChange,
+  returnFocusTo,
 }: {
-  readonly vehicleId: string;
-  readonly currentOwnerName: string | null;
+  readonly vehicle: VehicleDetail;
+  readonly open: boolean;
+  readonly onOpenChange: (open: boolean) => void;
+  /** Where focus goes when the button that opened this has disappeared. */
+  readonly returnFocusTo: RefObject<HTMLElement | null>;
 }) {
-  const [open, setOpen] = useState(false);
-  const [queryInput, setQueryInput] = useState('');
-  const [query, setQuery] = useState('');
-  const updateVehicle = useUpdateVehicle(vehicleId);
+  const searchId = useId();
+  const returnFocus = useReturnFocus(open, returnFocusTo);
+  const updateVehicle = useUpdateVehicle(vehicle.id);
+  const owner = vehicle.customer;
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setQuery(queryInput.trim());
-    }, SEARCH_DEBOUNCE_MS);
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [queryInput]);
-
-  // Gated on `query`: an empty search box shows nothing to pick from rather
-  // than an arbitrary page of customers nobody asked for.
-  const customersQuery = useCustomers(
-    { q: query, limit: 10 },
-    { enabled: query !== '' },
-  );
-
-  async function assign(customer: CustomerListItem | null): Promise<void> {
+  async function assign(customer: PickedCustomer | null): Promise<void> {
+    // One choice at a time; the second would undo the first.
+    if (updateVehicle.isPending) {
+      return;
+    }
     try {
       await updateVehicle.mutateAsync({ customerId: customer?.id ?? null });
       notifySuccess(
@@ -61,102 +61,50 @@ export function ReassignOwnerDialog({
           ? 'Ägaren är borttagen. Fordonets historik ligger kvar.'
           : `${customer.name} är nu ägare. Fordonets historik ligger kvar.`,
       );
-      setOpen(false);
-      setQueryInput('');
+      onOpenChange(false);
     } catch (error) {
       notifyError(error);
     }
   }
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(nextOpen) => {
-        setOpen(nextOpen);
-        if (!nextOpen) {
-          setQueryInput('');
-        }
-      }}
-    >
-      <DialogTrigger asChild>
-        <Button type="button" variant="secondary" size="sm">
-          {currentOwnerName === null ? 'Koppla ägare' : 'Byt ägare'}
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="sm:max-w-md">
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md" onCloseAutoFocus={returnFocus}>
         <DialogHeader>
-          <DialogTitle>
-            {currentOwnerName === null ? 'Koppla ägare' : 'Byt ägare'}
-          </DialogTitle>
+          <DialogTitle>{ownerActionLabel(vehicle)}</DialogTitle>
           <DialogDescription>
-            Mätarställning, servicehistorik och allt annat kopplat till
-            fordonet ligger kvar oavsett vem som äger det.
+            Mätarställning och servicehistorik ligger kvar på fordonet. Tidigare
+            jobb ligger kvar hos kunden som betalade dem.
           </DialogDescription>
         </DialogHeader>
 
         <div className="flex flex-col gap-3">
-          <div className="relative">
-            <SearchIcon
-              aria-hidden="true"
-              className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-            />
-            <Input
-              autoFocus
-              value={queryInput}
-              onChange={(event) => {
-                setQueryInput(event.currentTarget.value);
-              }}
-              placeholder="Sök kund på namn eller telefon"
-              className="pl-9"
-            />
-          </div>
-
-          {currentOwnerName !== null ? (
+          <CustomerSearch
+            id={searchId}
+            onPick={(customer) => {
+              void assign(customer);
+            }}
+          />
+          {updateVehicle.isPending ? (
+            <p role="status" className="text-sm text-muted-foreground">
+              Sparar …
+            </p>
+          ) : null}
+          {owner === null ? null : (
             <Button
               type="button"
               variant="ghost"
-              className="justify-start"
+              size="lg"
+              className="justify-start text-sm"
               onClick={() => {
                 void assign(null);
               }}
-              isPending={updateVehicle.isPending}
+              disabled={updateVehicle.isPending}
             >
               <XIcon aria-hidden="true" />
-              Ta bort ägare ({currentOwnerName})
+              <span className="truncate">Ta bort ägare ({owner.name})</span>
             </Button>
-          ) : null}
-
-          <div className="flex max-h-72 flex-col gap-1 overflow-y-auto">
-            {customersQuery.data?.data.map((customer) => (
-              <button
-                key={customer.id}
-                type="button"
-                disabled={updateVehicle.isPending}
-                onClick={() => {
-                  void assign(customer);
-                }}
-                className="grid min-h-11 grid-cols-[20px_minmax(0,1fr)] items-center gap-3 rounded-sharp px-2 py-2 text-left hover:bg-accent focus-visible:bg-accent disabled:pointer-events-none disabled:opacity-50"
-              >
-                <UserRoundIcon
-                  aria-hidden="true"
-                  className="size-4 text-muted-foreground"
-                />
-                <span className="min-w-0">
-                  <span className="block truncate text-sm font-medium">
-                    {customer.name}
-                  </span>
-                  <span className="block truncate text-xs text-muted-foreground">
-                    {customer.phone}
-                  </span>
-                </span>
-              </button>
-            ))}
-            {query !== '' && (customersQuery.data?.data.length ?? 0) === 0 ? (
-              <p className="px-2 py-4 text-center text-sm text-muted-foreground">
-                Ingen kund matchar sökningen.
-              </p>
-            ) : null}
-          </div>
+          )}
         </div>
       </DialogContent>
     </Dialog>

@@ -188,6 +188,7 @@ test.describe('customers and vehicles (F6)', () => {
     await page.getByRole('link', { name: displayPlate }).click();
     await expect(page).toHaveURL(/\/admin\/fordon\/.+/);
 
+    await page.getByRole('button', { name: 'Fler åtgärder' }).click();
     await page.getByRole('button', { name: 'Byt ägare' }).click();
     await page
       .getByPlaceholder('Sök kund på namn eller telefon')

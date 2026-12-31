@@ -18,7 +18,13 @@ export interface InlineFieldProps {
   /** Receives the trimmed value — `''` for a cleared optional field. */
   readonly onSave: (next: string) => Promise<void>;
   readonly multiline?: boolean;
-  readonly type?: 'text' | 'email' | 'tel' | 'number' | 'date';
+  /**
+   * Never `number`: such an input answers `''` for text it cannot read, and
+   * the field would be cleared instead of corrected. See `inputMode`.
+   */
+  readonly type?: 'text' | 'email' | 'tel' | 'date';
+  /** Digits on a phone's keyboard, for a value that is validated as text. */
+  readonly inputMode?: 'numeric';
   readonly placeholder?: string;
   /** Blocks clearing the field entirely rather than saving `''`. */
   readonly required?: boolean;
@@ -61,6 +67,7 @@ export function InlineField({
   onSave,
   multiline = false,
   type = 'text',
+  inputMode,
   placeholder,
   required = false,
   validate,
@@ -162,6 +169,7 @@ export function InlineField({
         <Input
           {...aria}
           type={type}
+          inputMode={inputMode}
           value={field.draft}
           placeholder={placeholder}
           onChange={(event) => {

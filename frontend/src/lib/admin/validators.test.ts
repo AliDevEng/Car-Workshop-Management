@@ -33,6 +33,12 @@ describe('validateModelYear', () => {
     expect(validateModelYear('2018.5')).toBeDefined();
     expect(validateModelYear('abc')).toBeDefined();
   });
+
+  it('rejects what only a computer reads as a year', () => {
+    expect(validateModelYear('2e3')).toBeDefined();
+    expect(validateModelYear('0x7D0')).toBeDefined();
+    expect(validateModelYear('2018.0')).toBeDefined();
+  });
 });
 
 describe('orNull', () => {

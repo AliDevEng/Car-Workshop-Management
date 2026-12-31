@@ -11,7 +11,11 @@ import {
 } from 'shared';
 import { FormField } from '@/components/form/form-field';
 import { OdometerInput } from '@/components/form/odometer-input';
-import { notifyError, notifySuccess, notifyWarning } from '@/components/admin/notify';
+import {
+  notifyError,
+  notifySuccess,
+  notifyWarning,
+} from '@/components/admin/notify';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -65,7 +69,7 @@ export function RecordOdometerReadingDialog({
       }}
     >
       <DialogTrigger asChild>
-        <Button type="button" variant="secondary" size="sm">
+        <Button type="button" variant="secondary" size="lg" className="text-sm">
           <PlusIcon aria-hidden="true" />
           Ny avläsning
         </Button>
