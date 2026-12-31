@@ -38,6 +38,13 @@ export interface ConvertingInputProps<T> extends Omit<
   /** The canonical value, or `null` when the field is empty. */
   readonly value: T | null;
   readonly onChange: (value: T | null) => void;
+  /**
+   * What is typed is not a value: it cannot be read, or it is empty in a field
+   * that may not be. Without this the value is cleared, which a form refuses
+   * when it is submitted. A field that saves itself has to know the difference,
+   * or `12x` empties what was saved.
+   */
+  readonly onUnreadable?: (() => void) | undefined;
   readonly onBlur?: () => void;
   /** Reads the typed text into a canonical value. */
   readonly parse: (input: string) => ParseResult<T>;
@@ -63,6 +70,7 @@ export interface ConvertingInputProps<T> extends Omit<
 export function ConvertingInput<T>({
   value,
   onChange,
+  onUnreadable,
   onBlur,
   parse,
   format,
@@ -81,8 +89,8 @@ export function ConvertingInput<T>({
 
   /*
    * A value that changes underneath us — a form reset, or data arriving from
-   * the server — must replace what is shown. While the field has focus it
-   * must not, or the caret jumps mid-word.
+   * the server — must replace what is shown. While somebody is typing it must
+   * not, or the caret jumps mid-word.
    *
    * Adjusted during render rather than in an effect. React documents this
    * pattern for "changing state when a prop changes" precisely because the
@@ -99,8 +107,14 @@ export function ConvertingInput<T>({
   }
 
   function handleChange(next: string): void {
+    setEditing(true);
     setText(next);
     const result = parse(next);
+    const refuse =
+      onUnreadable ??
+      (() => {
+        onChange(null);
+      });
 
     if (result.ok) {
       setFailure(undefined);
@@ -110,7 +124,11 @@ export function ConvertingInput<T>({
 
     if (result.reason === 'empty') {
       setFailure(optional ? undefined : 'empty');
-      onChange(null);
+      if (optional) {
+        onChange(null);
+      } else {
+        refuse();
+      }
       return;
     }
 
@@ -118,7 +136,7 @@ export function ConvertingInput<T>({
     // that deletes a character you just entered. The value is cleared so a
     // half-typed number can never be submitted as a stale one.
     setFailure(result.reason);
-    onChange(null);
+    refuse();
   }
 
   const parsed = parse(text);
@@ -147,10 +165,6 @@ export function ConvertingInput<T>({
           }
           onChange={(event) => {
             handleChange(event.target.value);
-          }}
-          onFocus={(event) => {
-            setEditing(true);
-            inputProps.onFocus?.(event);
           }}
           onBlur={() => {
             setEditing(false);

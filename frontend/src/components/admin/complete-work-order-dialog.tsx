@@ -8,6 +8,7 @@ import {
   notifySuccess,
   notifyWarning,
 } from '@/components/admin/notify';
+import { useSaveSummary } from '@/components/admin/save-status';
 import type { WorkOrderConflictChange } from '@/components/admin/work-order-conflict-dialog';
 import { OdometerInput } from '@/components/form/odometer-input';
 import { Button } from '@/components/ui/button';
@@ -20,6 +21,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Field, FieldLabel } from '@/components/ui/field';
+import { saveSummaryText } from '@/lib/admin/save-status';
 import { useReturnFocus } from '@/lib/admin/use-return-focus';
 import { useChangeWorkOrderStatus } from '@/lib/api/work-orders';
 import { formatQuantity } from '@/lib/format/quantity';
@@ -49,10 +51,14 @@ export function CompleteWorkOrderDialog({
   readonly returnFocusTo: RefObject<HTMLElement | null>;
 }) {
   const returnFocus = useReturnFocus(open, returnFocusTo);
-  const [odometerKmOut, setOdometerKmOut] = useState<number | null>(
-    workOrder.odometerKmOut,
+  // `undefined` until something is typed here. A reading entered on the page
+  // the moment before may still be on its way when this opens.
+  const [typedKmOut, setTypedKmOut] = useState<number | null | undefined>(
+    undefined,
   );
-  // Tracked so the odometer field can be reseeded exactly on the closed→open
+  const odometerKmOut =
+    typedKmOut === undefined ? workOrder.odometerKmOut : typedKmOut;
+  // Tracked so what was typed can be dropped exactly on the closed→open
   // transition — adjusted during render (React's documented way to react to
   // a prop/state change) rather than in an effect, which would render the
   // stale value first and only then correct it.
@@ -60,7 +66,7 @@ export function CompleteWorkOrderDialog({
   if (open !== wasOpen) {
     setWasOpen(open);
     if (open) {
-      setOdometerKmOut(workOrder.odometerKmOut);
+      setTypedKmOut(undefined);
     }
   }
 
@@ -84,7 +90,10 @@ export function CompleteWorkOrderDialog({
   );
   const hasNoLines = workOrder.lines.length === 0;
   const missingOdometer = odometerKmOut === null;
-  const blocked = hasNoLines || missingOdometer;
+  // Completing locks the order, and what is not saved by then never will be.
+  const unsaved = useSaveSummary(false);
+  const hasUnsaved = unsaved.kind !== 'saved';
+  const blocked = hasNoLines || missingOdometer || hasUnsaved;
 
   async function handleComplete(): Promise<void> {
     if (blocked || odometerKmOut === null) {
@@ -165,7 +174,7 @@ export function CompleteWorkOrderDialog({
             <OdometerInput
               id="complete-odometer-out"
               value={odometerKmOut}
-              onChange={setOdometerKmOut}
+              onChange={setTypedKmOut}
               aria-required="true"
             />
           </Field>
@@ -174,6 +183,13 @@ export function CompleteWorkOrderDialog({
             <p role="alert" className="text-sm text-destructive">
               Arbetsordern har inga rader. Lägg till minst en rad innan den kan
               slutföras.
+            </p>
+          ) : null}
+          {hasUnsaved ? (
+            <p role="alert" className="text-sm text-destructive">
+              {unsaved.kind === 'saving'
+                ? 'Väntar på att dina senaste ändringar sparas …'
+                : `${saveSummaryText(unsaved)}. Stäng och åtgärda det först, för ordern låses när den slutförs.`}
             </p>
           ) : null}
           {missingOdometer ? (

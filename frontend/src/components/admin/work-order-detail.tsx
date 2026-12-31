@@ -2,14 +2,20 @@
 
 import { LockIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { isWorkOrderLocked, type UpdateWorkOrderInput } from 'shared';
-import { isConflictError } from '@/components/admin/conflict';
+import { isWorkOrderLocked, type WorkOrderDetail } from 'shared';
 import { DetailLayout } from '@/components/admin/detail-layout';
 import { InlineField } from '@/components/admin/inline-field';
-import { notifyError, notifyWarning } from '@/components/admin/notify';
+import { notifyError } from '@/components/admin/notify';
 import { QuoteListCard } from '@/components/admin/quote-list-card';
+import {
+  SaveIndicator,
+  SaveStatusProvider,
+  useSaveReports,
+  useSaveSummary,
+} from '@/components/admin/save-status';
 import { ServiceProtocolListCard } from '@/components/admin/service-protocol-list-card';
 import { DetailSkeleton, ErrorState } from '@/components/admin/states';
+import { useSaveOrderField } from '@/components/admin/use-save-order-field';
 import { WorkOrderActivity } from '@/components/admin/work-order-activity';
 import {
   WorkOrderConflictDialog,
@@ -19,30 +25,23 @@ import {
   WorkOrderFacts,
   WorkOrderHeader,
 } from '@/components/admin/work-order-header';
+import {
+  WorkOrderMechanicCard,
+  WorkOrderOdometerCard,
+} from '@/components/admin/work-order-header-fields';
 import { WorkOrderLines } from '@/components/admin/work-order-lines';
 import { WorkOrderStatusControl } from '@/components/admin/work-order-status-control';
 import { WorkOrderTotalsPanel } from '@/components/admin/work-order-totals-panel';
 import { WorkReceiptListCard } from '@/components/admin/work-receipt-list-card';
-import { OdometerInput } from '@/components/form/odometer-input';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { WORK_ORDER_TABS, type WorkOrderTab } from '@/lib/admin/admin-urls';
-import { useDraftField } from '@/lib/admin/use-draft-field';
+import { useUnsavedWarning } from '@/lib/admin/use-unsaved-warning';
 import { useWorkOrderTab } from '@/lib/admin/use-work-order-tab';
 import { ApiError } from '@/lib/api';
-import { useUserRoster } from '@/lib/api/users';
-import { useUpdateWorkOrder, useWorkOrder } from '@/lib/api/work-orders';
+import { useWorkOrder, useWorkOrderWrites } from '@/lib/api/work-orders';
 import { formatDate } from '@/lib/format/date';
-import { formatOdometer } from '@/lib/format/odometer';
-
-const UNASSIGNED = 'UNASSIGNED' as const;
 
 const TAB_LABELS: Readonly<Record<WorkOrderTab, string>> = {
   arbete: 'Arbete',
@@ -50,182 +49,77 @@ const TAB_LABELS: Readonly<Record<WorkOrderTab, string>> = {
   historik: 'Historik',
 };
 
-/**
- * F9.2 — the mechanic's screen. Header fields save one at a time, each
- * carrying the `version` it last read (F9.6.1); a `409` opens
- * {@link WorkOrderConflictDialog} rather than silently discarding the edit.
- * Lines are a separate, non-version-checked concern (F9.3) rendered below,
- * and the totals panel (F9.4) only ever displays `workOrder.totals` as read
- * from the server.
- */
+/** F9.2 — the mechanic's screen: loads one order and shows its workspace. */
 export function WorkOrderDetailPage({
   workOrderId,
 }: {
   readonly workOrderId: string;
 }) {
-  const workOrderQuery = useWorkOrder(workOrderId);
-  const updateWorkOrder = useUpdateWorkOrder(workOrderId);
-  const rosterQuery = useUserRoster();
+  const { data, error, refetch } = useWorkOrder(workOrderId);
+
+  // An order already on screen stays there when a later read fails: taking it
+  // away would take what somebody is typing with it.
+  if (data !== undefined) {
+    return (
+      <SaveStatusProvider key={workOrderId}>
+        <WorkOrderWorkspace workOrder={data} />
+      </SaveStatusProvider>
+    );
+  }
+  if (error === null) {
+    return <DetailSkeleton />;
+  }
+  const known =
+    error instanceof ApiError
+      ? error
+      : ApiError.invalidResponse('Arbetsordern kunde inte visas.');
+  return (
+    <ErrorState
+      message={known.message}
+      onRetry={() => {
+        void refetch();
+      }}
+      {...(known.requestId === undefined ? {} : { requestId: known.requestId })}
+    />
+  );
+}
+
+/**
+ * Header fields save one at a time, each carrying the `version` on screen
+ * (F9.6.1); a `409` opens {@link WorkOrderConflictDialog} rather than silently
+ * discarding the edit. Lines are a separate, non-version-checked concern
+ * (F9.3), and the totals panel (F9.4) only ever displays `workOrder.totals` as
+ * read from the server.
+ */
+function WorkOrderWorkspace({
+  workOrder,
+}: {
+  readonly workOrder: WorkOrderDetail;
+}) {
   const { tab, showTab } = useWorkOrderTab();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [conflict, setConflict] = useState<WorkOrderConflictChange | null>(
     null,
   );
-  // Called unconditionally, ahead of the loading/error returns below, with a
-  // `null` fallback until the order has loaded — `useDraftField`'s own
-  // effect adopts the real value the moment it arrives.
-  const odometerInField = useDraftField<number | null>(
-    workOrderQuery.data?.odometerKmIn ?? null,
-  );
-  const odometerOutField = useDraftField<number | null>(
-    workOrderQuery.data?.odometerKmOut ?? null,
-  );
-
-  const error =
-    workOrderQuery.error === null
-      ? null
-      : workOrderQuery.error instanceof ApiError
-        ? workOrderQuery.error
-        : ApiError.invalidResponse('Arbetsordern kunde inte visas.');
-
-  if (error !== null) {
-    return (
-      <ErrorState
-        message={error.message}
-        onRetry={() => {
-          void workOrderQuery.refetch();
-        }}
-        {...(error.requestId === undefined
-          ? {}
-          : { requestId: error.requestId })}
-      />
-    );
-  }
-
-  if (workOrderQuery.isPending || workOrderQuery.data === undefined) {
-    return <DetailSkeleton />;
-  }
-
-  const workOrder = workOrderQuery.data;
+  const { isFetching, refetch } = useWorkOrder(workOrder.id);
+  const reports = useSaveReports();
+  const saves = useSaveSummary(useWorkOrderWrites(workOrder.id) > 0);
+  const saveField = useSaveOrderField(workOrder, setConflict);
   const locked = isWorkOrderLocked(workOrder.status);
+  useUnsavedWarning(saves.kind !== 'saved' && saves.kind !== 'saving');
 
-  /**
-   * Every header write in one place: carries the `version` this render read,
-   * surfaces any warning the backend returned (§6.4/§3.5's low-odometer and
-   * negative-stock warnings), and opens the conflict dialog on a `409`
-   * rather than letting the write vanish silently.
-   */
-  async function saveHeaderField(
-    patch: Omit<UpdateWorkOrderInput, 'version'>,
-  ): Promise<{ readonly ok: boolean; readonly error?: unknown }> {
-    try {
-      const response = await updateWorkOrder.mutateAsync({
-        ...patch,
-        version: workOrder.version,
-      });
-      for (const warning of response.warnings) {
-        notifyWarning(warning);
-      }
-      return { ok: true };
-    } catch (caught) {
-      return { ok: false, error: caught };
-    }
-  }
-
-  async function saveDescription(value: string): Promise<void> {
-    const result = await saveHeaderField({ description: value });
-    if (!result.ok) {
-      if (isConflictError(result.error)) {
-        setConflict({ label: 'Beskrivning', value });
-      }
-      throw result.error instanceof Error
-        ? result.error
-        : new Error('Kunde inte sparas.');
-    }
-  }
-
-  async function saveInternalNote(value: string): Promise<void> {
-    const result = await saveHeaderField({
-      internalNote: value === '' ? null : value,
-    });
-    if (!result.ok) {
-      if (isConflictError(result.error)) {
-        setConflict({ label: 'Intern anteckning', value });
-      }
-      throw result.error instanceof Error
-        ? result.error
-        : new Error('Kunde inte sparas.');
-    }
-  }
-
-  async function handleAssignedUserChange(next: string): Promise<void> {
-    const value = next === UNASSIGNED ? null : next;
-    const label =
-      next === UNASSIGNED
-        ? 'Ej tilldelad'
-        : (rosterQuery.data?.data.find((user) => user.id === next)?.name ??
-          next);
-    const result = await saveHeaderField({ assignedUserId: value });
-    if (!result.ok) {
-      if (isConflictError(result.error)) {
-        setConflict({ label: 'Mekaniker', value: label });
-      } else {
-        notifyError(result.error);
-      }
-    }
-  }
-
-  async function commitOdometerIn(): Promise<void> {
-    const value = odometerInField.draft;
-    if (value === workOrder.odometerKmIn) {
-      odometerInField.clearDirty();
+  async function reload(): Promise<void> {
+    const { error } = await refetch();
+    if (error !== null) {
+      notifyError(error);
       return;
     }
-    const result = await saveHeaderField({ odometerKmIn: value });
-    if (result.ok) {
-      odometerInField.clearDirty();
-      return;
+    for (const report of reports?.getAll() ?? []) {
+      if (report.label === conflict?.label) {
+        report.discard();
+      }
     }
-    if (isConflictError(result.error)) {
-      // A conflict dialog offer to reload is the only thing that should
-      // adopt a different value, so clearing here is safe; a plain retry
-      // (below) must not have its draft clobbered by an unrelated refetch,
-      // so dirty stays set in that branch.
-      odometerInField.clearDirty();
-      setConflict({
-        label: 'Mätarställning in',
-        value: value === null ? 'Tom' : formatOdometer(value),
-      });
-    } else {
-      notifyError(result.error);
-    }
-  }
-
-  async function commitOdometerOut(): Promise<void> {
-    const value = odometerOutField.draft;
-    if (value === workOrder.odometerKmOut) {
-      odometerOutField.clearDirty();
-      return;
-    }
-    const result = await saveHeaderField({ odometerKmOut: value });
-    if (result.ok) {
-      odometerOutField.clearDirty();
-      return;
-    }
-    if (isConflictError(result.error)) {
-      odometerOutField.clearDirty();
-      setConflict({
-        label: 'Mätarställning ut',
-        value: value === null ? 'Tom' : formatOdometer(value),
-      });
-    } else {
-      notifyError(result.error);
-    }
-  }
-
-  function handleReload(): void {
     setConflict(null);
-    void workOrderQuery.refetch();
   }
 
   return (
@@ -233,12 +127,36 @@ export function WorkOrderDetailPage({
       <WorkOrderHeader
         workOrder={workOrder}
         headingRef={headingRef}
+        saveStatus={
+          // The internal note can be saved on a locked order too, so a locked
+          // one only says so when there is something to say.
+          locked && saves.kind === 'saved' ? null : (
+            <SaveIndicator summary={saves} />
+          )
+        }
         actions={
-          <WorkOrderStatusControl
-            workOrder={workOrder}
-            onVersionConflict={setConflict}
-            returnFocusTo={headingRef}
-          />
+          <>
+            {saves.kind === 'failed' && saves.retries.length > 0 ? (
+              <Button
+                type="button"
+                variant="secondary"
+                size="lg"
+                className="text-sm"
+                onClick={() => {
+                  for (const retry of saves.retries) {
+                    retry();
+                  }
+                }}
+              >
+                Försök igen
+              </Button>
+            ) : null}
+            <WorkOrderStatusControl
+              workOrder={workOrder}
+              onVersionConflict={setConflict}
+              returnFocusTo={headingRef}
+            />
+          </>
         }
       />
 
@@ -271,7 +189,8 @@ export function WorkOrderDetailPage({
         onValueChange={(next) => {
           showTab(WORK_ORDER_TABS.find((known) => known === next) ?? 'arbete');
         }}
-        className="gap-4"
+        // What focus scrolls to must not end up behind the header.
+        className="gap-4 [&_:is(a,button,input,textarea)]:scroll-mt-32"
       >
         <TabsList className="h-auto! max-sm:w-full">
           {WORK_ORDER_TABS.map((name) => (
@@ -306,7 +225,12 @@ export function WorkOrderDetailPage({
                       undoable
                       disabled={locked}
                       value={workOrder.description}
-                      onSave={saveDescription}
+                      onSave={(description) =>
+                        saveField(
+                          { description },
+                          { label: 'Beskrivning', value: description },
+                        )
+                      }
                     />
                     {/*
                      * Deliberately still editable on a locked order: an internal
@@ -318,7 +242,12 @@ export function WorkOrderDetailPage({
                       multiline
                       undoable
                       value={workOrder.internalNote ?? ''}
-                      onSave={saveInternalNote}
+                      onSave={(note) =>
+                        saveField(
+                          { internalNote: note === '' ? null : note },
+                          { label: 'Intern anteckning', value: note },
+                        )
+                      }
                     />
                   </CardContent>
                 </Card>
@@ -337,43 +266,11 @@ export function WorkOrderDetailPage({
                   </CardContent>
                 </Card>
 
-                <Card className="rounded-soft">
-                  <CardHeader>
-                    <CardTitle>Mätarställning</CardTitle>
-                  </CardHeader>
-                  <CardContent className="grid gap-4 sm:grid-cols-2">
-                    <div className="flex flex-col gap-1.5">
-                      <span className="text-sm font-medium">In</span>
-                      <OdometerInput
-                        aria-label="Mätarställning in"
-                        value={odometerInField.draft}
-                        disabled={locked}
-                        onChange={(km) => {
-                          odometerInField.onChange(km);
-                        }}
-                        onBlur={() => {
-                          void commitOdometerIn();
-                        }}
-                        optional
-                      />
-                    </div>
-                    <div className="flex flex-col gap-1.5">
-                      <span className="text-sm font-medium">Ut</span>
-                      <OdometerInput
-                        aria-label="Mätarställning ut"
-                        value={odometerOutField.draft}
-                        disabled={locked}
-                        onChange={(km) => {
-                          odometerOutField.onChange(km);
-                        }}
-                        onBlur={() => {
-                          void commitOdometerOut();
-                        }}
-                        optional
-                      />
-                    </div>
-                  </CardContent>
-                </Card>
+                <WorkOrderOdometerCard
+                  workOrder={workOrder}
+                  isLocked={locked}
+                  saveField={saveField}
+                />
               </div>
             }
             aside={
@@ -383,32 +280,11 @@ export function WorkOrderDetailPage({
                   discountOre={workOrder.discountOre}
                 />
 
-                <Card className="rounded-soft">
-                  <CardHeader>
-                    <CardTitle>Mekaniker</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <Select
-                      value={workOrder.assignedUserId ?? UNASSIGNED}
-                      disabled={locked}
-                      onValueChange={(next: string) => {
-                        void handleAssignedUserChange(next);
-                      }}
-                    >
-                      <SelectTrigger className="w-full" aria-label="Mekaniker">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value={UNASSIGNED}>Ej tilldelad</SelectItem>
-                        {rosterQuery.data?.data.map((user) => (
-                          <SelectItem key={user.id} value={user.id}>
-                            {user.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </CardContent>
-                </Card>
+                <WorkOrderMechanicCard
+                  workOrder={workOrder}
+                  isLocked={locked}
+                  saveField={saveField}
+                />
 
                 <Card className="rounded-soft" size="sm">
                   <CardHeader>
@@ -436,15 +312,17 @@ export function WorkOrderDetailPage({
 
       {conflict === null ? null : (
         <WorkOrderConflictDialog
-          open={conflict !== null}
+          open
           onOpenChange={(nextOpen) => {
             if (!nextOpen) {
               setConflict(null);
             }
           }}
           change={conflict}
-          isReloading={workOrderQuery.isFetching}
-          onReload={handleReload}
+          isReloading={isFetching}
+          onReload={() => {
+            void reload();
+          }}
         />
       )}
     </div>

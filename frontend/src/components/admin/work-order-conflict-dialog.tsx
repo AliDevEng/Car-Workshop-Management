@@ -24,7 +24,8 @@ export interface WorkOrderConflictChange {
  * The unsaved attempt is shown rather than discarded silently (F9.6.3) —
  * "Fortsätt redigera" just closes the dialog, leaving that value exactly
  * where the user left it so they can retry once they have looked at what
- * changed; "Ladda om" refetches the order and gives it up.
+ * changed; "Ladda om" refetches the order and gives it up. Any other unsaved
+ * field on the page keeps what was typed in it.
  */
 export function WorkOrderConflictDialog({
   open,

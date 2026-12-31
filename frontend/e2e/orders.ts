@@ -83,3 +83,22 @@ export async function createStartedOrder(
   const workOrder = await changeStatus(page, created.workOrder, 'IN_PROGRESS');
   return { ...created, workOrder };
 }
+
+/** An hour's work at 800 kr excluding VAT. */
+export async function addLine(
+  page: Page,
+  orderId: string,
+  description: string,
+) {
+  const { workOrder } = workOrderResponseSchema.parse(
+    await post(page, `/work-orders/${orderId}/lines`, {
+      type: 'LABOUR',
+      description,
+      quantity: '1',
+      unit: 'HOUR',
+      unitPriceOre: 80_000,
+      vatRateBps: 2500,
+    }),
+  );
+  return workOrder;
+}

@@ -236,7 +236,7 @@ export function AddWorkOrderLineDialog({
       }}
     >
       <DialogTrigger asChild>
-        <Button type="button" variant="secondary">
+        <Button type="button" variant="secondary" size="lg" className="text-sm">
           <PlusIcon aria-hidden="true" />
           Lägg till rad
         </Button>

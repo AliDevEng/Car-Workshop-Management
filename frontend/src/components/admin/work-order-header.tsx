@@ -37,11 +37,14 @@ function BackToList() {
 export function WorkOrderHeader({
   workOrder,
   headingRef,
+  saveStatus,
   actions,
 }: {
   readonly workOrder: WorkOrderDetail;
   /** Takes focus when the control that had it is gone. */
   readonly headingRef: RefObject<HTMLHeadingElement | null>;
+  /** Absent on a locked order, where there is nothing to save. */
+  readonly saveStatus: ReactNode;
   readonly actions: ReactNode;
 }) {
   return (
@@ -50,14 +53,17 @@ export function WorkOrderHeader({
     // sticking is measured from inside the padding.
     <header className="sticky -top-5 z-20 -mx-4 -mt-5 flex flex-wrap items-center gap-x-3 border-b border-border bg-background px-4 py-2 md:-mx-6 md:px-6 lg:-mx-8 lg:px-8">
       <BackToList />
-      <h1
-        ref={headingRef}
-        tabIndex={-1}
-        className="min-w-0 flex-1 truncate font-heading text-lg font-semibold outline-none md:flex-none"
-      >
-        {workOrder.vehicle.registrationNumberDisplay} ·{' '}
-        {workOrder.number ?? 'Arbetsorder'}
-      </h1>
+      <div className="min-w-0 flex-1 md:max-w-md md:flex-initial">
+        <h1
+          ref={headingRef}
+          tabIndex={-1}
+          className="truncate font-heading text-lg leading-6 font-semibold outline-none"
+        >
+          {workOrder.vehicle.registrationNumberDisplay} ·{' '}
+          {workOrder.number ?? 'Arbetsorder'}
+        </h1>
+        {saveStatus}
+      </div>
       <StatusBadge status={workOrderStatus(workOrder.status)} />
       <div className="flex min-h-11 items-center justify-end gap-2 max-md:w-full md:ml-auto">
         {actions}
@@ -82,7 +88,7 @@ export function WorkOrderFacts({
         <span className="font-medium">{customer.name}</span>
         <ChevronRightIcon aria-hidden="true" className="size-3.5" />
       </Link>
-      <span className="inline-flex min-h-11 items-center px-1 text-sm">
+      <span className="px-1 text-sm [&_a]:min-h-11">
         <PhoneLink phone={customer.phone} />
       </span>
       <Link href={`/admin/fordon/${vehicle.id}`} className={FACT_LINK}>

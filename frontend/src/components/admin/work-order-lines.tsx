@@ -7,7 +7,7 @@ import {
   ListIcon,
   TrashIcon,
 } from 'lucide-react';
-import { useRef, useState, type DragEvent } from 'react';
+import { useRef, useState, type DragEvent, type ReactNode } from 'react';
 import {
   WORK_ORDER_LINE_TYPE_LABELS,
   isWorkOrderLocked,
@@ -24,8 +24,9 @@ import { EmptyState } from '@/components/admin/states';
 import { PriceInclVatInput } from '@/components/form/price-incl-vat-input';
 import { QuantityInput } from '@/components/form/quantity-input';
 import { Button } from '@/components/ui/button';
+import { FieldError } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { useDraftField } from '@/lib/admin/use-draft-field';
+import { useAutosaveField } from '@/lib/admin/use-autosave-field';
 import { useArticle } from '@/lib/api/articles';
 import {
   useDeleteWorkOrderLine,
@@ -49,7 +50,31 @@ import { cn } from '@/lib/utils';
  * the fixed columns then squeezed the description to nothing.
  */
 const LINE_GRID_COLUMNS =
-  '@[45rem]:grid-cols-[16px_minmax(0,1fr)_104px_120px_120px_104px_36px]';
+  '@[45rem]:grid-cols-[16px_minmax(0,1fr)_104px_120px_120px_104px_44px]';
+
+/** With room for it the column says what a number is; stacked, this does. */
+function LineField({
+  label,
+  error,
+  children,
+}: {
+  readonly label: string;
+  readonly error: string | undefined;
+  readonly children: ReactNode;
+}) {
+  return (
+    <div className="flex min-w-0 flex-col gap-1">
+      <span
+        aria-hidden="true"
+        className="text-xs text-muted-foreground @[45rem]:hidden"
+      >
+        {label}
+      </span>
+      {children}
+      <FieldError>{error}</FieldError>
+    </div>
+  );
+}
 
 function WorkOrderLineRow({
   workOrderId,
@@ -81,79 +106,42 @@ function WorkOrderLineRow({
     line.type === 'PART' ? (line.articleId ?? null) : null,
   );
 
-  const descriptionField = useDraftField(line.description);
-  const quantityField = useDraftField(line.quantity);
-  const priceField = useDraftField<Ore>(ore(line.unitPriceOre));
-  const discountField = useDraftField<Ore>(ore(line.discountOre));
+  const save = (patch: UpdateWorkOrderLineInput) =>
+    updateLine.mutateAsync(patch);
+  const labelled = (field: string) => `${field} på ”${line.description}”`;
 
+  const descriptionField = useAutosaveField({
+    label: labelled('Beskrivning'),
+    value: line.description,
+    save: (description) => save({ description }),
+    normalise: (text) => text.trim(),
+    validate: (text) =>
+      text === '' ? 'Beskrivningen får inte vara tom.' : undefined,
+    isLocked: locked,
+  });
+  const quantityField = useAutosaveField({
+    label: labelled('Antal'),
+    value: line.quantity,
+    save: (quantity) => save({ quantity }),
+    isLocked: locked,
+  });
+  const priceField = useAutosaveField<Ore>({
+    label: labelled('Á-pris'),
+    value: ore(line.unitPriceOre),
+    save: (unitPriceOre) => save({ unitPriceOre }),
+    isLocked: locked,
+  });
   /**
-   * Clears "dirty" only once the write actually lands. Clearing it
-   * unconditionally before the request settles would mark a *failed* save
-   * clean too — inviting a later background refetch to silently replace the
-   * user's still-unsaved edit with the old server value, exactly the kind of
-   * quiet data loss `useDraftField` exists to prevent.
+   * F14.1.2 — the per-line discount (§3.3), deducted before VAT. The backend
+   * refuses one larger than the line's own amount, and re-checks it whenever
+   * the price or the quantity changes.
    */
-  async function commit(patch: UpdateWorkOrderLineInput): Promise<boolean> {
-    try {
-      await updateLine.mutateAsync(patch);
-      return true;
-    } catch (error) {
-      notifyError(error);
-      return false;
-    }
-  }
-
-  async function commitDescription(): Promise<void> {
-    const trimmed = descriptionField.draft.trim();
-    if (trimmed === '' || trimmed === line.description) {
-      descriptionField.clearDirty();
-      return;
-    }
-    if (await commit({ description: trimmed })) {
-      descriptionField.clearDirty();
-    }
-  }
-
-  async function commitQuantity(): Promise<void> {
-    const value = quantityField.draft;
-    if (value === line.quantity) {
-      quantityField.clearDirty();
-      return;
-    }
-    if (await commit({ quantity: value })) {
-      quantityField.clearDirty();
-    }
-  }
-
-  async function commitPrice(): Promise<void> {
-    const value = priceField.draft;
-    if (value === line.unitPriceOre) {
-      priceField.clearDirty();
-      return;
-    }
-    if (await commit({ unitPriceOre: value })) {
-      priceField.clearDirty();
-    }
-  }
-
-  /**
-   * F14.1.2 — the per-line discount (§3.3), deducted before VAT.
-   *
-   * The backend refuses one larger than the line's own amount, by field, and
-   * re-checks it whenever the price or the quantity changes — so a rejection
-   * here is a real answer about this line, and `useDraftField` keeps the
-   * entered value on screen rather than reverting it under the user.
-   */
-  async function commitDiscount(): Promise<void> {
-    const value = discountField.draft;
-    if (value === line.discountOre) {
-      discountField.clearDirty();
-      return;
-    }
-    if (await commit({ discountOre: value })) {
-      discountField.clearDirty();
-    }
-  }
+  const discountField = useAutosaveField<Ore>({
+    label: labelled('Rabatt'),
+    value: ore(line.discountOre),
+    save: (discountOre) => save({ discountOre }),
+    isLocked: locked,
+  });
 
   async function handleDelete(): Promise<void> {
     try {
@@ -178,7 +166,7 @@ function WorkOrderLineRow({
       <Button
         type="button"
         variant="ghost"
-        size="icon-sm"
+        size="icon-lg"
         disabled={reorderDisabled || index === 0}
         aria-label="Flytta upp"
         onClick={() => {
@@ -190,7 +178,7 @@ function WorkOrderLineRow({
       <Button
         type="button"
         variant="ghost"
-        size="icon-sm"
+        size="icon-lg"
         disabled={reorderDisabled || index === lineCount - 1}
         aria-label="Flytta ner"
         onClick={() => {
@@ -202,7 +190,7 @@ function WorkOrderLineRow({
       <Button
         type="button"
         variant="ghost"
-        size="icon-sm"
+        size="icon-lg"
         aria-label="Ta bort rad"
         onClick={() => {
           setConfirmDelete(true);
@@ -250,13 +238,15 @@ function WorkOrderLineRow({
           aria-label="Beskrivning"
           value={descriptionField.draft}
           disabled={locked}
+          aria-invalid={descriptionField.phase === 'failed'}
           onChange={(event) => {
-            descriptionField.onChange(event.currentTarget.value);
+            descriptionField.edit(event.currentTarget.value);
           }}
           onBlur={() => {
-            void commitDescription();
+            void descriptionField.commit();
           }}
         />
+        <FieldError>{descriptionField.error}</FieldError>
         <p className="text-xs text-muted-foreground">
           <span className="@max-[45rem]:hidden">
             {WORK_ORDER_LINE_TYPE_LABELS[line.type]}
@@ -272,55 +262,70 @@ function WorkOrderLineRow({
         </p>
       </div>
 
-      <div className="grid grid-cols-2 gap-2 @[45rem]:contents">
-        <QuantityInput
-          aria-label="Antal"
-          unit={line.unit}
-          value={quantityField.draft}
-          disabled={locked}
-          onChange={(value) => {
-            if (value !== null) {
-              quantityField.onChange(value);
-            }
-          }}
-          onBlur={() => {
-            void commitQuantity();
-          }}
-        />
+      <div className="grid grid-cols-2 gap-2 @md:grid-cols-3 @[45rem]:contents">
+        <LineField label="Antal" error={quantityField.error}>
+          <QuantityInput
+            key={quantityField.resets}
+            aria-label="Antal"
+            unit={line.unit}
+            value={quantityField.draft}
+            disabled={locked}
+            aria-invalid={quantityField.phase === 'failed'}
+            onChange={(value) => {
+              if (value !== null) {
+                quantityField.edit(value);
+              }
+            }}
+            onUnreadable={quantityField.markUnreadable}
+            onBlur={() => {
+              void quantityField.commit();
+            }}
+          />
+        </LineField>
 
         {/* Entered including VAT, stored excluding it (decision log
             2026-12-21). The line's own `vatRateBps` is the rate, not the
             workshop's standard one: a line snapshots its rate and an old
             line must regross with the rate it was written at. */}
-        <PriceInclVatInput
-          aria-label="Á-pris inkl. moms"
-          valueExclOre={priceField.draft}
-          vatRateBps={line.vatRateBps}
-          disabled={locked}
-          onChangeExclOre={(value) => {
-            if (value !== null) {
-              priceField.onChange(value);
-            }
-          }}
-          onBlur={() => {
-            void commitPrice();
-          }}
-        />
+        <LineField label="Á-pris inkl. moms" error={priceField.error}>
+          <PriceInclVatInput
+            key={priceField.resets}
+            aria-label="Á-pris inkl. moms"
+            valueExclOre={priceField.draft}
+            vatRateBps={line.vatRateBps}
+            disabled={locked}
+            aria-invalid={priceField.phase === 'failed'}
+            onChangeExclOre={(value) => {
+              if (value !== null) {
+                priceField.edit(value);
+              }
+            }}
+            onUnreadable={priceField.markUnreadable}
+            onBlur={() => {
+              void priceField.commit();
+            }}
+          />
+        </LineField>
 
-        <PriceInclVatInput
-          aria-label="Rabatt inkl. moms"
-          valueExclOre={discountField.draft}
-          vatRateBps={line.vatRateBps}
-          disabled={locked}
-          onChangeExclOre={(value) => {
-            if (value !== null) {
-              discountField.onChange(value);
-            }
-          }}
-          onBlur={() => {
-            void commitDiscount();
-          }}
-        />
+        <LineField label="Rabatt inkl. moms" error={discountField.error}>
+          <PriceInclVatInput
+            key={discountField.resets}
+            aria-label="Rabatt inkl. moms"
+            valueExclOre={discountField.draft}
+            vatRateBps={line.vatRateBps}
+            disabled={locked}
+            aria-invalid={discountField.phase === 'failed'}
+            onChangeExclOre={(value) => {
+              if (value !== null) {
+                discountField.edit(value);
+              }
+            }}
+            onUnreadable={discountField.markUnreadable}
+            onBlur={() => {
+              void discountField.commit();
+            }}
+          />
+        </LineField>
       </div>
 
       <span className="pt-2 text-right font-medium tabular-nums">

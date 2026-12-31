@@ -1,7 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addStockholmDays, stockholmDate } from 'shared';
-import { createMechanic } from './accounts';
-import { ADMIN_EMAIL, ADMIN_PASSWORD } from './credentials';
+import { createMechanic, login } from './accounts';
 import {
   changeStatus,
   createDraftOrder,
@@ -10,17 +9,6 @@ import {
 } from './orders';
 
 /** F13.7.1 — quick views, filters and pages, all of it in the address. */
-
-async function login(
-  page: Page,
-  account = { email: ADMIN_EMAIL, password: ADMIN_PASSWORD },
-): Promise<void> {
-  await page.goto('/admin/logga-in?returnTo=%2Fadmin');
-  await page.getByLabel('E-post').fill(account.email);
-  await page.getByLabel('Lösenord').fill(account.password);
-  await page.getByRole('button', { name: 'Logga in' }).click();
-  await expect(page).toHaveURL(/\/admin$/);
-}
 
 function view(page: Page, name: string) {
   return page
@@ -66,9 +54,13 @@ test('a mechanic moves between the quick views, and the address follows', async 
   await expect(table.getByText(`klar ${stamp}`)).toBeVisible();
 
   await view(page, 'Alla').click();
-  await expect(table.getByText(`slut ${stamp}`)).toBeVisible();
+  await expect(page).toHaveURL(/\?status=ALL$/);
   await page.reload();
   await expect(view(page, 'Alla')).toHaveAttribute('aria-pressed', 'true');
+  // Other tests' orders share the first page, so this looks among its own.
+  await page.goto(
+    `/admin/arbetsordrar?status=ALL&assignedUserId=${mechanic.id}`,
+  );
   await expect(table.getByText(`slut ${stamp}`)).toBeVisible();
 });
 

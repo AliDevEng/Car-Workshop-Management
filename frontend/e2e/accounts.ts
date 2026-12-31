@@ -1,6 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { CSRF_COOKIE_NAME, CSRF_TOKEN_HEADER, idSchema } from 'shared';
 import { z } from 'zod';
+import { ADMIN_EMAIL, ADMIN_PASSWORD } from './credentials';
 
 /** The headers a signed-in page needs to write through the API directly. */
 export async function csrfHeaders(page: Page): Promise<Record<string, string>> {
@@ -31,4 +32,19 @@ export async function createMechanic(page: Page): Promise<{
   expect(response.ok()).toBe(true);
   const { id } = z.object({ id: idSchema }).parse(await response.json());
   return { id, ...account };
+}
+
+/** Signs in through the form, as the seeded administrator unless told who. */
+export async function login(
+  page: Page,
+  account: { readonly email: string; readonly password: string } = {
+    email: ADMIN_EMAIL,
+    password: ADMIN_PASSWORD,
+  },
+): Promise<void> {
+  await page.goto('/admin/logga-in?returnTo=%2Fadmin');
+  await page.getByLabel('E-post').fill(account.email);
+  await page.getByLabel('Lösenord').fill(account.password);
+  await page.getByRole('button', { name: 'Logga in' }).click();
+  await expect(page).toHaveURL(/\/admin$/);
 }

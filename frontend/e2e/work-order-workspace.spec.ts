@@ -1,35 +1,8 @@
-import { expect, test, type Page } from '@playwright/test';
-import { workOrderResponseSchema } from 'shared';
-import { createMechanic } from './accounts';
-import { ADMIN_EMAIL, ADMIN_PASSWORD } from './credentials';
-import { createDraftOrder, createStartedOrder, post } from './orders';
+import { expect, test } from '@playwright/test';
+import { createMechanic, login } from './accounts';
+import { addLine, createDraftOrder, createStartedOrder } from './orders';
 
 /** F13.7.2–F13.7.5 — one order: the header, the tabs and what is saved. */
-
-async function login(
-  page: Page,
-  account = { email: ADMIN_EMAIL, password: ADMIN_PASSWORD },
-): Promise<void> {
-  await page.goto('/admin/logga-in?returnTo=%2Fadmin');
-  await page.getByLabel('E-post').fill(account.email);
-  await page.getByLabel('Lösenord').fill(account.password);
-  await page.getByRole('button', { name: 'Logga in' }).click();
-  await expect(page).toHaveURL(/\/admin$/);
-}
-
-async function addLine(page: Page, orderId: string, description: string) {
-  const { workOrder } = workOrderResponseSchema.parse(
-    await post(page, `/work-orders/${orderId}/lines`, {
-      type: 'LABOUR',
-      description,
-      quantity: '1',
-      unit: 'HOUR',
-      unitPriceOre: 80_000,
-      vatRateBps: 2500,
-    }),
-  );
-  return workOrder;
-}
 
 test('the header offers the next step, and keeps cancelling in the menu', async ({
   page,

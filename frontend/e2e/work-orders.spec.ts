@@ -220,7 +220,9 @@ test.describe('work orders (F9)', () => {
       // A generous timeout: this run may share the dev database and backend
       // process with other spec files running in parallel workers (the same
       // reasoning `bookings-calendar.spec.ts` already applies).
-      await expect(pageA.getByText('Sparat')).toBeVisible({ timeout: 15_000 });
+      await expect(pageA.getByText('Sparat', { exact: true })).toBeVisible({
+        timeout: 15_000,
+      });
 
       // Tab B still holds the *old* version and now saves its own edit —
       // the header route's compare-and-swap must reject it as `409`.
@@ -289,7 +291,13 @@ test.describe('work orders (F9)', () => {
     const block = page.getByRole('button', {
       name: new RegExp(bookingCustomer),
     });
-    await expect(block).toBeVisible({ timeout: 15_000 });
+    // The queue of unassigned bookings shows its first few, and other runs may
+    // have left some in the same database.
+    const showAll = page.getByRole('button', { name: /^Visa alla \d+/ });
+    await expect(block.or(showAll).first()).toBeVisible({ timeout: 15_000 });
+    if (!(await block.isVisible())) {
+      await showAll.click();
+    }
     await block.click();
     await expect(
       page.getByRole('heading', { name: bookingCustomer }),

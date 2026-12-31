@@ -1,5 +1,6 @@
 import {
   useInfiniteQuery,
+  useIsMutating,
   useMutation,
   useQuery,
   useQueryClient,
@@ -25,6 +26,7 @@ import {
 import { apiFetch } from './client';
 import { invalidateDomains } from './invalidation';
 import { queryKeys } from './keys';
+import { createOwnWrites } from './own-writes';
 
 export interface WorkOrderListParams {
   readonly status?: WorkOrderStatusFilter;
@@ -104,6 +106,14 @@ function applyWorkOrderResponse(
   response: WorkOrderResponse,
 ): WorkOrderDetail {
   const detailKey = queryKeys.workOrder(response.workOrder.id);
+  const before = queryClient.getQueryData<WorkOrderDetail>(detailKey);
+  if (before !== undefined) {
+    ownWrites.record(
+      response.workOrder.id,
+      before.version,
+      response.workOrder.version,
+    );
+  }
   queryClient.setQueryData(detailKey, response.workOrder);
   // The list rows and the history entries carry their own totals/status
   // snapshot, which a targeted cache write cannot cheaply reproduce, so this
@@ -121,6 +131,27 @@ function applyWorkOrderResponse(
   });
   return response.workOrder;
 }
+
+/**
+ * What every write to one order has in common.
+ *
+ * They run one after the other. Two fields left in quick succession used to
+ * send the same `version`, and the second was refused as somebody else's
+ * change. The shared key is how the page knows that something is being saved.
+ */
+function orderWrite(id: string) {
+  return {
+    mutationKey: queryKeys.workOrder(id),
+    scope: { id: `work-order-${id}` },
+  } as const;
+}
+
+/** How many writes to the order are on their way or waiting for their turn. */
+export function useWorkOrderWrites(id: string): number {
+  return useIsMutating({ mutationKey: queryKeys.workOrder(id) });
+}
+
+const ownWrites = createOwnWrites();
 
 export function useCreateWorkOrder() {
   const queryClient = useQueryClient();
@@ -140,10 +171,14 @@ export function useCreateWorkOrder() {
 export function useUpdateWorkOrder(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    ...orderWrite(id),
     mutationFn: (input: UpdateWorkOrderInput) =>
       apiFetch(`/work-orders/${id}`, workOrderResponseSchema, {
         method: 'PATCH',
-        body: input,
+        body: {
+          ...input,
+          version: ownWrites.follow(id, input.version),
+        },
       }),
     onSuccess: async (response) => {
       applyWorkOrderResponse(queryClient, response);
@@ -164,6 +199,7 @@ export function useUpdateWorkOrder(id: string) {
 export function useChangeWorkOrderStatus(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    ...orderWrite(id),
     mutationFn: ({
       input,
       idempotencyKey,
@@ -173,7 +209,10 @@ export function useChangeWorkOrderStatus(id: string) {
     }) =>
       apiFetch(`/work-orders/${id}/status`, workOrderResponseSchema, {
         method: 'POST',
-        body: input,
+        body: {
+          ...input,
+          version: ownWrites.follow(id, input.version),
+        },
         headers: { [IDEMPOTENCY_KEY_HEADER]: idempotencyKey },
       }),
     onSuccess: async (response) => {
@@ -192,6 +231,7 @@ export function useChangeWorkOrderStatus(id: string) {
 export function useAddWorkOrderLine(workOrderId: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    ...orderWrite(workOrderId),
     mutationFn: (input: CreateWorkOrderLineInput) =>
       apiFetch(`/work-orders/${workOrderId}/lines`, workOrderResponseSchema, {
         method: 'POST',
@@ -206,6 +246,7 @@ export function useAddWorkOrderLine(workOrderId: string) {
 export function useUpdateWorkOrderLine(workOrderId: string, lineId: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    ...orderWrite(workOrderId),
     mutationFn: (input: UpdateWorkOrderLineInput) =>
       apiFetch(
         `/work-orders/${workOrderId}/lines/${lineId}`,
@@ -221,6 +262,7 @@ export function useUpdateWorkOrderLine(workOrderId: string, lineId: string) {
 export function useDeleteWorkOrderLine(workOrderId: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    ...orderWrite(workOrderId),
     mutationFn: (lineId: string) =>
       apiFetch(
         `/work-orders/${workOrderId}/lines/${lineId}`,
@@ -236,6 +278,7 @@ export function useDeleteWorkOrderLine(workOrderId: string) {
 export function useReorderWorkOrderLines(workOrderId: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    ...orderWrite(workOrderId),
     mutationFn: (input: ReorderWorkOrderLinesInput) =>
       apiFetch(
         `/work-orders/${workOrderId}/lines/reorder`,

@@ -3533,8 +3533,12 @@ Brief reference: §8.
       activity history; retain nested document links and tab draft state.
       **Done 2026-12-31.** `?flik=dokument` and `?flik=historik` are addresses. The
       work tab is hidden rather than removed, so nothing typed there is lost.
-- [ ] **F13.7.4** Preserve truthful autosave/error feedback, version conflicts,
+- [x] **F13.7.4** Preserve truthful autosave/error feedback, version conflicts,
       line mutation semantics and locked completed/cancelled records.
+      **Done 2026-12-31.** `Alla ändringar sparade` needs every field to agree. A
+      field that failed keeps what was typed, is named in the header and blocks
+      completion. Writes to one order wait for each other, so two quick edits no
+      longer conflict with themselves; a colleague's change still does.
 - [ ] **F13.7.5** Verify completion requirements, single stock deduction,
       server-calculated totals, immutable PDFs and return-to-list context.
 
