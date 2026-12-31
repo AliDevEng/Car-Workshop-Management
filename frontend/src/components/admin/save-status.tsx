@@ -14,6 +14,7 @@ import {
   type SaveReport,
   type SaveSummary,
 } from '@/lib/admin/save-status';
+import { Button } from '@/components/ui/button';
 import { useIsOnline } from '@/lib/admin/use-is-online';
 import { cn } from '@/lib/utils';
 
@@ -110,5 +111,24 @@ export function SaveIndicator({ summary }: { readonly summary: SaveSummary }) {
       ) : null}
       <span className="truncate">{text}</span>
     </p>
+  );
+}
+
+/** Sends everything that was lost again. Absent when that cannot help. */
+export function RetrySaves({ summary }: { readonly summary: SaveSummary }) {
+  return summary.kind !== 'failed' || summary.retries.length === 0 ? null : (
+    <Button
+      type="button"
+      variant="secondary"
+      size="lg"
+      className="text-sm"
+      onClick={() => {
+        for (const retry of summary.retries) {
+          retry();
+        }
+      }}
+    >
+      Försök igen
+    </Button>
   );
 }

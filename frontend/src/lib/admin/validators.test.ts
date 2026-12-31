@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { emailSchema } from 'shared';
-import { schemaValidator, validateModelYear, validateVin } from './validators';
+import {
+  orNull,
+  schemaValidator,
+  validateModelYear,
+  validateVin,
+} from './validators';
 
 describe('schemaValidator', () => {
   const validateEmail = schemaValidator(emailSchema);
@@ -27,6 +32,13 @@ describe('validateModelYear', () => {
   it('rejects a non-integer', () => {
     expect(validateModelYear('2018.5')).toBeDefined();
     expect(validateModelYear('abc')).toBeDefined();
+  });
+});
+
+describe('orNull', () => {
+  it('sends an emptied field as a value of its own', () => {
+    expect(orNull('')).toBeNull();
+    expect(orNull('B4204T')).toBe('B4204T');
   });
 });
 

@@ -9,6 +9,10 @@ function seeded(): QueryClient {
   client.setQueryData(queryKeys.article('a1'), { seeded: true });
   client.setQueryData(queryKeys.vehicle('v1'), { seeded: true });
   client.setQueryData(queryKeys.customer('c1'), { seeded: true });
+  client.setQueryData(queryKeys.workOrder('w1'), { seeded: true });
+  client.setQueryData(queryKeys.customerWorkOrderHistory('c1'), {
+    seeded: true,
+  });
   return client;
 }
 
@@ -23,6 +27,16 @@ describe('invalidateDomains', () => {
 
     expect(isStale(client, queryKeys.dashboard(null, null))).toBe(true);
     expect(isStale(client, queryKeys.article('a1'))).toBe(true);
+  });
+
+  it('reaches the orders and the histories they are listed in', async () => {
+    const client = seeded();
+    await invalidateDomains(client, ['workOrders']);
+
+    expect(isStale(client, queryKeys.workOrder('w1'))).toBe(true);
+    expect(isStale(client, queryKeys.customerWorkOrderHistory('c1'))).toBe(
+      true,
+    );
   });
 
   it('leaves domains that were not named alone', async () => {

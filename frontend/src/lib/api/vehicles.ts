@@ -79,10 +79,13 @@ export function useCreateVehicle() {
   return useMutation({
     mutationFn: (input: CreateVehicleInput) =>
       apiFetch('/vehicles', vehicleSchema, { method: 'POST', body: input }),
+    // The owner's page lists the vehicle too.
     onSuccess: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: queryKeys.vehiclesRoot(),
-      });
+      await invalidateDomains(queryClient, [
+        'vehicles',
+        'customers',
+        'dashboard',
+      ]);
     },
   });
 }

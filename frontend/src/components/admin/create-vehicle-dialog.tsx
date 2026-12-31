@@ -5,11 +5,7 @@ import { PlusIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
-import {
-  createVehicleInputSchema,
-  type CreateVehicleInput,
-  type Vehicle,
-} from 'shared';
+import { createVehicleInputSchema, type CreateVehicleInput } from 'shared';
 import {
   FormField,
   type FormFieldControlProps,
@@ -51,12 +47,10 @@ function defaultValues(customerId: string | undefined): CreateVehicleInput {
 export function CreateVehicleDialog({
   customerId,
   trigger,
-  onCreated,
 }: {
   /** Preset and hidden when opened from a customer's own vehicles card. */
   readonly customerId?: string;
   readonly trigger?: ReactNode;
-  readonly onCreated?: (vehicle: Vehicle) => void;
 }) {
   const [open, setOpen] = useState(false);
   const router = useRouter();
@@ -72,7 +66,6 @@ export function CreateVehicleDialog({
       notifySuccess(`${created.registrationNumberDisplay} har lagts till.`);
       setOpen(false);
       form.reset(defaultValues(customerId));
-      onCreated?.(created);
       router.push(`/admin/fordon/${created.id}`);
     } catch (error) {
       notifyError(error);

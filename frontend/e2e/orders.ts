@@ -1,14 +1,16 @@
 import { expect, type Page } from '@playwright/test';
 import {
+  apiErrorSchema,
   customerSchema,
   vehicleSchema,
   workOrderResponseSchema,
+  type CreateWorkOrderInput,
   type WorkOrderDetail,
   type WorkOrderStatus,
 } from 'shared';
 import { csrfHeaders } from './accounts';
 
-/** Orders made through the API, for tests that are about something else. */
+/** Records made through the API, for tests that are about something else. */
 
 export async function post(
   page: Page,
@@ -30,35 +32,49 @@ export function uniquePlate(): string {
   return `${letter() ?? 'A'}${letter() ?? 'A'}${letter() ?? 'A'}${digits}`;
 }
 
+export async function createCustomer(page: Page, name: string) {
+  return customerSchema.parse(
+    await post(page, '/customers', {
+      type: 'PRIVATE',
+      name: `${name} ${uniquePlate()}`,
+      phone: '070-555 44 33',
+    }),
+  );
+}
+
+export async function createVehicle(page: Page, customerId?: string) {
+  return vehicleSchema.parse(
+    await post(page, '/vehicles', {
+      registrationNumber: uniquePlate(),
+      make: 'Testmärke',
+      model: 'Testmodell',
+      ...(customerId === undefined ? {} : { customerId }),
+    }),
+  );
+}
+
+export async function createOrder(
+  page: Page,
+  input: CreateWorkOrderInput,
+): Promise<WorkOrderDetail> {
+  return workOrderResponseSchema.parse(await post(page, '/work-orders', input))
+    .workOrder;
+}
+
 /** A draft for a customer and a car of its own. */
 export async function createDraftOrder(
   page: Page,
   description: string,
   assignedUserId?: string,
 ) {
-  const customer = customerSchema.parse(
-    await post(page, '/customers', {
-      type: 'PRIVATE',
-      name: `E2E Kund ${uniquePlate()}`,
-      phone: '070-555 44 33',
-    }),
-  );
-  const vehicle = vehicleSchema.parse(
-    await post(page, '/vehicles', {
-      registrationNumber: uniquePlate(),
-      customerId: customer.id,
-      make: 'Testmärke',
-      model: 'Testmodell',
-    }),
-  );
-  const { workOrder } = workOrderResponseSchema.parse(
-    await post(page, '/work-orders', {
-      customerId: customer.id,
-      vehicleId: vehicle.id,
-      description,
-      ...(assignedUserId === undefined ? {} : { assignedUserId }),
-    }),
-  );
+  const customer = await createCustomer(page, 'E2E Kund');
+  const vehicle = await createVehicle(page, customer.id);
+  const workOrder = await createOrder(page, {
+    customerId: customer.id,
+    vehicleId: vehicle.id,
+    description,
+    ...(assignedUserId === undefined ? {} : { assignedUserId }),
+  });
   return { workOrder, customer, vehicle };
 }
 
@@ -101,4 +117,23 @@ export async function addLine(
     }),
   );
   return workOrder;
+}
+
+/** Refuses writes whose address matches until the returned function is called. */
+export async function breakWrites(page: Page, address: RegExp) {
+  await page.route(address, (route) =>
+    route.request().method() === 'PATCH'
+      ? route.fulfill({
+          status: 503,
+          json: apiErrorSchema.parse({
+            error: {
+              code: 'INTERNAL_ERROR',
+              message: 'Servern är nere.',
+              requestId: 'e2e',
+            },
+          }),
+        })
+      : route.fallback(),
+  );
+  return () => page.unroute(address);
 }

@@ -171,14 +171,18 @@ test.describe('work orders (F9)', () => {
     // fordon' link beneath it (UI_UX_AUDIT W6).
     await page.getByRole('link', { name: /^Fordon:/ }).click();
     await expect(page).toHaveURL(/\/admin\/fordon\/.+/);
-    await expect(page.getByText('Arbetsorderhistorik')).toBeVisible();
+    await expect(
+      page.getByRole('region', { name: 'Arbetsorderhistorik' }),
+    ).toBeVisible();
     await expect(page.getByText('Slutförd').first()).toBeVisible();
 
     // From the *vehicle* page: its 'Ägare' card links to the customer by
     // name. (The work-order header's own chip reads 'Kund: <name>'.)
     await page.getByRole('link', { name: customerName }).click();
     await expect(page).toHaveURL(/\/admin\/kunder\/.+/);
-    await expect(page.getByText('Arbetsorderhistorik')).toBeVisible();
+    await expect(
+      page.getByRole('region', { name: 'Jobb som fakturerats kunden' }),
+    ).toBeVisible();
   });
 
   test('a version conflict between two staff members opens the reload prompt, not a silent overwrite (F9.6.2, F9.6.4)', async ({

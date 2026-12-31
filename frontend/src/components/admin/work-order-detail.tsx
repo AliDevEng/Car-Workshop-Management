@@ -7,7 +7,9 @@ import { DetailLayout } from '@/components/admin/detail-layout';
 import { InlineField } from '@/components/admin/inline-field';
 import { notifyError } from '@/components/admin/notify';
 import { QuoteListCard } from '@/components/admin/quote-list-card';
+import { BELOW_RECORD_HEADER } from '@/components/admin/record-header';
 import {
+  RetrySaves,
   SaveIndicator,
   SaveStatusProvider,
   useSaveReports,
@@ -33,15 +35,17 @@ import { WorkOrderLines } from '@/components/admin/work-order-lines';
 import { WorkOrderStatusControl } from '@/components/admin/work-order-status-control';
 import { WorkOrderTotalsPanel } from '@/components/admin/work-order-totals-panel';
 import { WorkReceiptListCard } from '@/components/admin/work-receipt-list-card';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { WORK_ORDER_TABS, type WorkOrderTab } from '@/lib/admin/admin-urls';
 import { useUnsavedWarning } from '@/lib/admin/use-unsaved-warning';
 import { useWorkOrderTab } from '@/lib/admin/use-work-order-tab';
 import { ApiError } from '@/lib/api';
-import { useWorkOrder, useWorkOrderWrites } from '@/lib/api/work-orders';
+import { queryKeys } from '@/lib/api/keys';
+import { useRecordWrites } from '@/lib/api/record-writes';
+import { useWorkOrder } from '@/lib/api/work-orders';
 import { formatDate } from '@/lib/format/date';
+import { cn } from '@/lib/utils';
 
 const TAB_LABELS: Readonly<Record<WorkOrderTab, string>> = {
   arbete: 'Arbete',
@@ -103,7 +107,9 @@ function WorkOrderWorkspace({
   );
   const { isFetching, refetch } = useWorkOrder(workOrder.id);
   const reports = useSaveReports();
-  const saves = useSaveSummary(useWorkOrderWrites(workOrder.id) > 0);
+  const saves = useSaveSummary(
+    useRecordWrites(queryKeys.workOrder(workOrder.id)) > 0,
+  );
   const saveField = useSaveOrderField(workOrder, setConflict);
   const locked = isWorkOrderLocked(workOrder.status);
   useUnsavedWarning(saves.kind !== 'saved' && saves.kind !== 'saving');
@@ -136,21 +142,7 @@ function WorkOrderWorkspace({
         }
         actions={
           <>
-            {saves.kind === 'failed' && saves.retries.length > 0 ? (
-              <Button
-                type="button"
-                variant="secondary"
-                size="lg"
-                className="text-sm"
-                onClick={() => {
-                  for (const retry of saves.retries) {
-                    retry();
-                  }
-                }}
-              >
-                Försök igen
-              </Button>
-            ) : null}
+            <RetrySaves summary={saves} />
             <WorkOrderStatusControl
               workOrder={workOrder}
               onVersionConflict={setConflict}
@@ -189,8 +181,7 @@ function WorkOrderWorkspace({
         onValueChange={(next) => {
           showTab(WORK_ORDER_TABS.find((known) => known === next) ?? 'arbete');
         }}
-        // What focus scrolls to must not end up behind the header.
-        className="gap-4 [&_:is(a,button,input,textarea)]:scroll-mt-32"
+        className={cn('gap-4', BELOW_RECORD_HEADER)}
       >
         <TabsList className="h-auto! max-sm:w-full">
           {WORK_ORDER_TABS.map((name) => (

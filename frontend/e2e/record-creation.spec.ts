@@ -1,38 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
-import {
-  customerSchema,
-  vehicleDetailSchema,
-  vehicleSchema,
-  workOrderDetailSchema,
-} from 'shared';
+import { vehicleDetailSchema, workOrderDetailSchema } from 'shared';
 import { login } from './accounts';
-import { post, uniquePlate } from './orders';
+import { createCustomer, createVehicle, post } from './orders';
 
 /**
  * F13.8.3 — a booking or an order started from the records it is for. The
  * address says which ones, and the server says what they are.
  */
-
-async function createCustomer(page: Page, name: string) {
-  return customerSchema.parse(
-    await post(page, '/customers', {
-      type: 'PRIVATE',
-      name: `${name} ${uniquePlate()}`,
-      phone: '070-555 44 33',
-    }),
-  );
-}
-
-async function createVehicle(page: Page, customerId?: string) {
-  return vehicleSchema.parse(
-    await post(page, '/vehicles', {
-      registrationNumber: uniquePlate(),
-      make: 'Testmärke',
-      model: 'Testmodell',
-      ...(customerId === undefined ? {} : { customerId }),
-    }),
-  );
-}
 
 const orderForm = (page: Page) =>
   page.getByRole('dialog', { name: 'Ny arbetsorder' });

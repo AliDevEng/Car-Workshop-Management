@@ -1,10 +1,10 @@
 import {
   useInfiniteQuery,
-  useIsMutating,
   useMutation,
   useQuery,
   useQueryClient,
   type QueryClient,
+  type QueryKey,
 } from '@tanstack/react-query';
 import {
   IDEMPOTENCY_KEY_HEADER,
@@ -27,6 +27,7 @@ import { apiFetch } from './client';
 import { invalidateDomains } from './invalidation';
 import { queryKeys } from './keys';
 import { createOwnWrites } from './own-writes';
+import { recordWrite } from './record-writes';
 
 export interface WorkOrderListParams {
   readonly status?: WorkOrderStatusFilter;
@@ -133,22 +134,12 @@ function applyWorkOrderResponse(
 }
 
 /**
- * What every write to one order has in common.
- *
- * They run one after the other. Two fields left in quick succession used to
- * send the same `version`, and the second was refused as somebody else's
- * change. The shared key is how the page knows that something is being saved.
+ * Writes to one order run one after the other. Two fields left in quick
+ * succession used to send the same `version`, and the second was refused as
+ * somebody else's change.
  */
 function orderWrite(id: string) {
-  return {
-    mutationKey: queryKeys.workOrder(id),
-    scope: { id: `work-order-${id}` },
-  } as const;
-}
-
-/** How many writes to the order are on their way or waiting for their turn. */
-export function useWorkOrderWrites(id: string): number {
-  return useIsMutating({ mutationKey: queryKeys.workOrder(id) });
+  return recordWrite(queryKeys.workOrder(id));
 }
 
 const ownWrites = createOwnWrites();
@@ -332,35 +323,39 @@ export function useWorkOrderActivity(workOrderId: string) {
   });
 }
 
-/** The vehicle's newest-first service history (§6.3, B6.8) — survives a
- * change of owner, because it hangs off the vehicle, not the customer. */
-export function useVehicleWorkOrderHistory(
-  vehicleId: string,
-  params: WorkOrderHistoryParams = {},
-) {
-  return useQuery({
-    queryKey: queryKeys.vehicleWorkOrderHistory(vehicleId, params),
-    queryFn: () =>
+const HISTORY_PAGE_SIZE = 10;
+
+function useWorkOrderHistory(queryKey: QueryKey, path: string) {
+  return useInfiniteQuery({
+    queryKey,
+    queryFn: ({ pageParam }) =>
       apiFetch(
-        historyPath(`/vehicles/${vehicleId}/work-orders`, params),
+        historyPath(path, {
+          limit: HISTORY_PAGE_SIZE,
+          ...(pageParam === null ? {} : { cursor: pageParam }),
+        }),
         workOrderHistoryResponseSchema,
       ),
+    initialPageParam: firstPage,
+    getNextPageParam: (page) => page.nextCursor,
   });
 }
 
+/** The vehicle's newest-first service history (§6.3, B6.8) — survives a
+ * change of owner, because it hangs off the vehicle, not the customer. */
+export function useVehicleWorkOrderHistory(vehicleId: string) {
+  return useWorkOrderHistory(
+    queryKeys.vehicleWorkOrderHistory(vehicleId),
+    `/vehicles/${vehicleId}/work-orders`,
+  );
+}
+
 /** The jobs billed to this customer — does not follow a car they sold. */
-export function useCustomerWorkOrderHistory(
-  customerId: string,
-  params: WorkOrderHistoryParams = {},
-) {
-  return useQuery({
-    queryKey: queryKeys.customerWorkOrderHistory(customerId, params),
-    queryFn: () =>
-      apiFetch(
-        historyPath(`/customers/${customerId}/work-orders`, params),
-        workOrderHistoryResponseSchema,
-      ),
-  });
+export function useCustomerWorkOrderHistory(customerId: string) {
+  return useWorkOrderHistory(
+    queryKeys.customerWorkOrderHistory(customerId),
+    `/customers/${customerId}/work-orders`,
+  );
 }
 
 export type { WorkOrderDetail, WorkOrderResponse };

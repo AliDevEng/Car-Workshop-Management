@@ -1,6 +1,5 @@
 'use client';
 
-import { EllipsisIcon } from 'lucide-react';
 import { useRef, useState, type RefObject } from 'react';
 import {
   workOrderSteps,
@@ -10,6 +9,7 @@ import {
 import { CompleteWorkOrderDialog } from '@/components/admin/complete-work-order-dialog';
 import { ConfirmDialog } from '@/components/admin/confirm-dialog';
 import { isConflictError } from '@/components/admin/conflict';
+import { MoreActions } from '@/components/admin/more-actions';
 import {
   notifyError,
   notifySuccess,
@@ -18,13 +18,7 @@ import {
 import { workOrderStatus } from '@/components/admin/status';
 import type { WorkOrderConflictChange } from '@/components/admin/work-order-conflict-dialog';
 import { Button } from '@/components/ui/button';
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/components/ui/popover';
 import { useChangeWorkOrderStatus } from '@/lib/api/work-orders';
-import { cn } from '@/lib/utils';
 
 const STATUS_ACTION_LABELS: Readonly<Record<WorkOrderStatus, string>> = {
   DRAFT: 'Sätt som utkast',
@@ -50,90 +44,6 @@ function actionLabel(from: WorkOrderStatus, to: WorkOrderStatus): string {
     }
   }
   return STATUS_ACTION_LABELS[to];
-}
-
-/** The rarer moves. Cancelling is last and apart, and asks first. */
-function MoreActions({
-  from,
-  others,
-  canCancel,
-  disabled,
-  onChoose,
-}: {
-  readonly from: WorkOrderStatus;
-  readonly others: readonly WorkOrderStatus[];
-  readonly canCancel: boolean;
-  readonly disabled: boolean;
-  readonly onChoose: (status: WorkOrderStatus) => void;
-}) {
-  const [isOpen, setIsOpen] = useState(false);
-  // Acted on once the menu has closed and given focus back, so that a dialog
-  // it opens has somewhere to return focus to.
-  const chosen = useRef<WorkOrderStatus | null>(null);
-
-  function choose(status: WorkOrderStatus): void {
-    chosen.current = status;
-    setIsOpen(false);
-  }
-
-  return (
-    <Popover open={isOpen} onOpenChange={setIsOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          type="button"
-          variant="secondary"
-          size="icon-lg"
-          aria-label="Fler åtgärder"
-          disabled={disabled}
-        >
-          <EllipsisIcon aria-hidden="true" />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent
-        align="end"
-        aria-label="Fler åtgärder"
-        className="flex w-64 flex-col p-1"
-        onCloseAutoFocus={() => {
-          const status = chosen.current;
-          chosen.current = null;
-          if (status !== null) {
-            onChoose(status);
-          }
-        }}
-      >
-        {others.map((status) => (
-          <Button
-            key={status}
-            type="button"
-            variant="ghost"
-            size="lg"
-            className="justify-start px-3 text-sm"
-            onClick={() => {
-              choose(status);
-            }}
-          >
-            {actionLabel(from, status)}
-          </Button>
-        ))}
-        {canCancel ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="lg"
-            className={cn(
-              'justify-start px-3 text-sm text-destructive hover:text-destructive',
-              others.length > 0 && 'mt-1 border-t border-border',
-            )}
-            onClick={() => {
-              choose('CANCELLED');
-            }}
-          >
-            {STATUS_ACTION_LABELS.CANCELLED}
-          </Button>
-        ) : null}
-      </PopoverContent>
-    </Popover>
-  );
 }
 
 /**
@@ -223,11 +133,26 @@ export function WorkOrderStatusControl({
       )}
       {others.length === 0 && !canCancel ? null : (
         <MoreActions
-          from={workOrder.status}
-          others={others}
-          canCancel={canCancel}
           disabled={changeStatus.isPending}
-          onChoose={handleTransitionClick}
+          actions={[
+            ...others.map((status) => ({
+              label: actionLabel(workOrder.status, status),
+              onSelect: () => {
+                handleTransitionClick(status);
+              },
+            })),
+            ...(canCancel
+              ? [
+                  {
+                    label: STATUS_ACTION_LABELS.CANCELLED,
+                    isDestructive: true,
+                    onSelect: () => {
+                      handleTransitionClick('CANCELLED');
+                    },
+                  },
+                ]
+              : []),
+          ]}
         />
       )}
 

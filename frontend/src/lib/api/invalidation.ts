@@ -19,7 +19,8 @@ export type AffectedDomain =
   | 'calendar'
   | 'customers'
   | 'dashboard'
-  | 'vehicles';
+  | 'vehicles'
+  | 'workOrders';
 
 const DOMAIN_ROOTS: Readonly<Record<AffectedDomain, () => QueryKey>> = {
   articles: queryKeys.articlesRoot,
@@ -28,6 +29,7 @@ const DOMAIN_ROOTS: Readonly<Record<AffectedDomain, () => QueryKey>> = {
   customers: queryKeys.customersRoot,
   dashboard: queryKeys.dashboardRoot,
   vehicles: queryKeys.vehiclesRoot,
+  workOrders: queryKeys.workOrdersRoot,
 };
 
 export async function invalidateDomains(

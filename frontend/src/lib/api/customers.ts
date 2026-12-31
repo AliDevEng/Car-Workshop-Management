@@ -18,7 +18,9 @@ import {
   type UpdateCustomerInput,
 } from 'shared';
 import { apiFetch } from './client';
+import { invalidateDomains } from './invalidation';
 import { queryKeys } from './keys';
+import { recordWrite } from './record-writes';
 
 const customerListResponseSchema = paginatedResponseSchema(
   customerListItemSchema,
@@ -76,16 +78,6 @@ export function useCustomer(id: string | null) {
   });
 }
 
-async function invalidateCustomerQueries(
-  queryClient: QueryClient,
-  id: string,
-): Promise<void> {
-  await Promise.all([
-    queryClient.invalidateQueries({ queryKey: queryKeys.customersRoot() }),
-    queryClient.invalidateQueries({ queryKey: queryKeys.customer(id) }),
-  ]);
-}
-
 export function useCreateCustomer() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -102,22 +94,36 @@ export function useCreateCustomer() {
   });
 }
 
+/** Shows what the server answered, and refreshes everything else that names
+ * the customer: an owner, a booking, an order. */
+async function applyCustomer(
+  queryClient: QueryClient,
+  updated: Customer,
+): Promise<void> {
+  queryClient.setQueryData(
+    queryKeys.customer(updated.id),
+    (previous: CustomerDetail | undefined) =>
+      previous === undefined ? previous : { ...previous, ...updated },
+  );
+  await invalidateDomains(queryClient, [
+    'customers',
+    'vehicles',
+    'calendar',
+    'workOrders',
+    'dashboard',
+  ]);
+}
+
 export function useUpdateCustomer(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    ...recordWrite(queryKeys.customer(id)),
     mutationFn: (input: UpdateCustomerInput) =>
       apiFetch(`/customers/${id}`, customerSchema, {
         method: 'PATCH',
         body: input,
       }),
-    onSuccess: async (updated: Customer) => {
-      queryClient.setQueryData(
-        queryKeys.customer(id),
-        (previous: CustomerDetail | undefined) =>
-          previous === undefined ? previous : { ...previous, ...updated },
-      );
-      await invalidateCustomerQueries(queryClient, id);
-    },
+    onSuccess: (updated) => applyCustomer(queryClient, updated),
   });
 }
 
@@ -125,20 +131,14 @@ export function useUpdateCustomer(id: string) {
 export function useSetCustomerActive(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    ...recordWrite(queryKeys.customer(id)),
     mutationFn: (isActive: boolean) =>
       apiFetch(
         `/customers/${id}/${isActive ? 'reactivate' : 'deactivate'}`,
         customerSchema,
         { method: 'POST' },
       ),
-    onSuccess: async (updated: Customer) => {
-      queryClient.setQueryData(
-        queryKeys.customer(id),
-        (previous: CustomerDetail | undefined) =>
-          previous === undefined ? previous : { ...previous, ...updated },
-      );
-      await invalidateCustomerQueries(queryClient, id);
-    },
+    onSuccess: (updated) => applyCustomer(queryClient, updated),
   });
 }
 

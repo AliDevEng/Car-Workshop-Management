@@ -2,355 +2,142 @@
 
 import {
   CalendarPlusIcon,
-  CarFrontIcon,
-  PlusIcon,
+  ClipboardPlusIcon,
   ShieldIcon,
   UserRoundIcon,
 } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useRef, useState, type RefObject } from 'react';
 import {
   CUSTOMER_TYPE_LABELS,
-  CUSTOMER_TYPES,
-  customerTypeSchema,
-  emailSchema,
-  orgNumberSchema,
-  phoneInputSchema,
-  shortTextSchema,
+  noteSchema,
+  type CustomerDetail,
+  type UpdateCustomerInput,
 } from 'shared';
-import { useQueryClient } from '@tanstack/react-query';
+import { PhoneLink } from '@/components/admin/booking/details-list';
 import { ConfirmDialog } from '@/components/admin/confirm-dialog';
-import { CreateVehicleDialog } from '@/components/admin/create-vehicle-dialog';
+import { CustomerContactForm } from '@/components/admin/customer-contact-form';
+import { CustomerVehiclesCard } from '@/components/admin/customer-vehicles-card';
 import { DetailLayout } from '@/components/admin/detail-layout';
-import { FieldGrid, FieldGridFull } from '@/components/admin/field-grid';
 import { InlineField } from '@/components/admin/inline-field';
+import { MoreActions } from '@/components/admin/more-actions';
 import { notifyError, notifySuccess } from '@/components/admin/notify';
-import { PageHeader } from '@/components/admin/page-header';
+import { QueryError } from '@/components/admin/query-error';
+import {
+  BackLink,
+  BELOW_RECORD_HEADER,
+  headerButton,
+  RecordHeader,
+} from '@/components/admin/record-header';
+import { NoValue, RecordSummary } from '@/components/admin/record-summary';
 import { ReservedSection } from '@/components/admin/reserved-section';
 import {
-  DetailSkeleton,
-  EmptyState,
-  ErrorState,
-} from '@/components/admin/states';
+  RetrySaves,
+  SaveIndicator,
+  SaveStatusProvider,
+  useSaveSummary,
+} from '@/components/admin/save-status';
+import { DetailSkeleton } from '@/components/admin/states';
 import { CustomerWorkOrderHistory } from '@/components/admin/work-order-history';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { ApiError } from '@/lib/api';
-import { queryKeys } from '@/lib/api/keys';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { bookingsHref, workOrdersHref } from '@/lib/admin/admin-urls';
+import { isErased } from '@/lib/admin/starting-point';
+import { useUnsavedWarning } from '@/lib/admin/use-unsaved-warning';
+import { orNull, schemaValidator } from '@/lib/admin/validators';
 import {
   useCustomer,
   useSetCustomerActive,
   useUpdateCustomer,
 } from '@/lib/api/customers';
+import { queryKeys } from '@/lib/api/keys';
+import { useRecordWrites } from '@/lib/api/record-writes';
 import { formatDate } from '@/lib/format/date';
-import { bookingsHref } from '@/lib/admin/admin-urls';
-import { schemaValidator } from '@/lib/admin/validators';
+import { cn } from '@/lib/utils';
 
-const validatePhone = schemaValidator(phoneInputSchema);
-const validateEmail = schemaValidator(emailSchema);
-const validateOrgNumber = schemaValidator(orgNumberSchema);
-const validateAddress = schemaValidator(shortTextSchema);
+const validateNotes = schemaValidator(noteSchema);
 
 export function CustomerDetailPage({
   customerId,
 }: {
   readonly customerId: string;
 }) {
-  const queryClient = useQueryClient();
-  const customerQuery = useCustomer(customerId);
-  const updateCustomer = useUpdateCustomer(customerId);
-  const setActive = useSetCustomerActive(customerId);
-  const [confirmDeactivate, setConfirmDeactivate] = useState(false);
+  const { data, error, refetch } = useCustomer(customerId);
 
-  const error =
-    customerQuery.error === null
-      ? null
-      : customerQuery.error instanceof ApiError
-        ? customerQuery.error
-        : ApiError.invalidResponse('Kunden kunde inte visas.');
-
-  if (error !== null) {
+  // A customer already on screen stays there when a later read fails: taking
+  // it away would take what somebody is typing with it.
+  if (data !== undefined) {
     return (
-      <ErrorState
-        message={error.message}
-        onRetry={() => {
-          void customerQuery.refetch();
-        }}
-        {...(error.requestId === undefined
-          ? {}
-          : { requestId: error.requestId })}
-      />
+      <SaveStatusProvider key={customerId}>
+        <CustomerWorkspace customer={data} />
+      </SaveStatusProvider>
     );
   }
+  return error === null ? (
+    <DetailSkeleton />
+  ) : (
+    <QueryError
+      error={error}
+      fallback="Kunden kunde inte visas."
+      onRetry={() => {
+        void refetch();
+      }}
+    />
+  );
+}
 
-  if (customerQuery.isPending || customerQuery.data === undefined) {
-    return <DetailSkeleton />;
-  }
+function CustomerWorkspace({
+  customer,
+}: {
+  readonly customer: CustomerDetail;
+}) {
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const updateCustomer = useUpdateCustomer(customer.id);
+  const saves = useSaveSummary(
+    useRecordWrites(queryKeys.customer(customer.id)) > 0,
+  );
+  useUnsavedWarning(saves.kind !== 'saved' && saves.kind !== 'saving');
 
-  const customer = customerQuery.data;
-
-  /**
-   * No local try/catch: the rejection reaches `InlineField`'s own `commit()`,
-   * which is where the error is actually shown — right beside the field that
-   * failed, in the backend's own Swedish message (`ApiError` extends
-   * `Error`). A toast here as well would say the same thing twice.
-   *
-   * `null`, not `undefined`, for a cleared field: `undefined` is dropped by
-   * `JSON.stringify`, so clearing an address used to PATCH `{}` — a request
-   * that succeeded, reported "Sparat", and left the old value in the
-   * database (UI_UX_AUDIT D1). `shared`'s update contract now distinguishes
-   * the two: `undefined` leaves a field alone, `null` clears it.
-   */
-  async function saveField(
-    field: 'name' | 'phone' | 'email' | 'orgNumber' | 'address' | 'notes',
-    value: string,
-  ): Promise<void> {
-    await updateCustomer.mutateAsync({ [field]: value === '' ? null : value });
-  }
-
-  async function changeType(rawValue: string): Promise<void> {
-    const type = customerTypeSchema.parse(rawValue);
-    try {
-      await updateCustomer.mutateAsync({ type });
-    } catch (caught) {
-      notifyError(caught);
-    }
-  }
-
-  async function toggleActive(): Promise<void> {
-    try {
-      const next = await setActive.mutateAsync(!customer.isActive);
-      notifySuccess(
-        next.isActive ? 'Kunden är återaktiverad.' : 'Kunden är inaktiverad.',
-      );
-      setConfirmDeactivate(false);
-    } catch (caught) {
-      notifyError(caught);
-    }
+  // A refusal reaches the field, which keeps what was typed and says why.
+  async function save(patch: UpdateCustomerInput): Promise<void> {
+    await updateCustomer.mutateAsync(patch);
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        breadcrumb={[
-          { label: 'Admin', href: '/admin' },
-          { label: 'Kunder', href: '/admin/kunder' },
-          { label: customer.name },
-        ]}
+    <div className={cn('flex flex-col gap-6', BELOW_RECORD_HEADER)}>
+      <RecordHeader
         title={customer.name}
-        {...(customer.isActive
-          ? {}
-          : { description: 'Kunden är inaktiverad.' })}
+        headingRef={headingRef}
+        back={<BackLink label="Tillbaka till kunderna" href="/admin/kunder" />}
+        saveStatus={<SaveIndicator summary={saves} />}
+        badge={customer.isActive ? null : <Badge tone="neutral">Inaktiv</Badge>}
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            {customer.isActive ? null : <Badge tone="neutral">Inaktiv</Badge>}
-            {customer.isActive ? (
-              <>
-                <Button asChild variant="secondary">
-                  <Link href={bookingsHref({ ny: true, customerId })}>
-                    <CalendarPlusIcon aria-hidden="true" />
-                    Ny bokning
-                  </Link>
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="text-destructive hover:text-destructive"
-                  onClick={() => {
-                    setConfirmDeactivate(true);
-                  }}
-                >
-                  Inaktivera kund
-                </Button>
-                <ConfirmDialog
-                  open={confirmDeactivate}
-                  onOpenChange={setConfirmDeactivate}
-                  title="Inaktivera kund"
-                  description={`${customer.name} döljs från aktiva listor men behåller alla fordon och all historik. Kunden kan återaktiveras när som helst.`}
-                  confirmLabel="Inaktivera kund"
-                  onConfirm={() => {
-                    void toggleActive();
-                  }}
-                  isPending={setActive.isPending}
-                />
-              </>
-            ) : (
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => {
-                  void toggleActive();
-                }}
-                isPending={setActive.isPending}
-              >
-                Återaktivera kund
-              </Button>
-            )}
-          </div>
+          <>
+            <RetrySaves summary={saves} />
+            <CustomerActions customer={customer} headingRef={headingRef} />
+          </>
         }
       />
 
+      {isErased(customer) ? (
+        <p
+          role="status"
+          className="rounded-sharp border border-border bg-muted/50 px-3 py-2 text-sm text-muted-foreground"
+        >
+          Kundens personuppgifter är raderade. Nya jobb kan inte börja härifrån.
+        </p>
+      ) : (
+        <CustomerSummary customer={customer} />
+      )}
+
       <DetailLayout
+        asideClassName="lg:top-14"
         main={
           <div className="flex flex-col gap-4">
-            <Card className="rounded-soft">
-              <CardHeader>
-                <CardTitle>Kontaktuppgifter</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <FieldGrid>
-                  <div className="flex min-w-0 flex-col gap-1.5">
-                    <label
-                      htmlFor="customer-type"
-                      className="text-sm font-medium"
-                    >
-                      Typ
-                    </label>
-                    <Select
-                      value={customer.type}
-                      onValueChange={(value) => {
-                        void changeType(value);
-                      }}
-                    >
-                      <SelectTrigger id="customer-type" className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {CUSTOMER_TYPES.map((type) => (
-                          <SelectItem key={type} value={type}>
-                            {CUSTOMER_TYPE_LABELS[type]}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  {customer.type === 'COMPANY' ? (
-                    <InlineField
-                      label="Organisationsnummer"
-                      undoable
-                      value={customer.orgNumber ?? ''}
-                      validate={validateOrgNumber}
-                      onSave={(value) => saveField('orgNumber', value)}
-                    />
-                  ) : null}
-
-                  <FieldGridFull>
-                    <InlineField
-                      label="Namn"
-                      value={customer.name}
-                      required
-                      undoable
-                      onSave={(value) => saveField('name', value)}
-                    />
-                  </FieldGridFull>
-                  <InlineField
-                    label="Telefon"
-                    type="tel"
-                    value={customer.phone}
-                    required
-                    undoable
-                    validate={validatePhone}
-                    onSave={(value) => saveField('phone', value)}
-                  />
-                  <InlineField
-                    label="E-post"
-                    type="email"
-                    undoable
-                    value={customer.email ?? ''}
-                    validate={validateEmail}
-                    onSave={(value) => saveField('email', value)}
-                  />
-                  <FieldGridFull>
-                    <InlineField
-                      label="Adress"
-                      undoable
-                      value={customer.address ?? ''}
-                      validate={validateAddress}
-                      onSave={(value) => saveField('address', value)}
-                    />
-                  </FieldGridFull>
-                </FieldGrid>
-              </CardContent>
-            </Card>
-
-            <Card className="rounded-soft">
-              <CardHeader>
-                <CardTitle>Fordon</CardTitle>
-                <CardAction>
-                  <CreateVehicleDialog
-                    customerId={customerId}
-                    onCreated={() => {
-                      void queryClient.invalidateQueries({
-                        queryKey: queryKeys.customer(customerId),
-                      });
-                    }}
-                    trigger={
-                      <Button type="button" variant="secondary" size="sm">
-                        <PlusIcon aria-hidden="true" />
-                        Lägg till fordon
-                      </Button>
-                    }
-                  />
-                </CardAction>
-              </CardHeader>
-              <CardContent>
-                {customer.vehicles.length === 0 ? (
-                  <EmptyState
-                    inline
-                    icon={CarFrontIcon}
-                    message="Kunden äger inga fordon än."
-                  />
-                ) : (
-                  <ul className="flex flex-col gap-2">
-                    {customer.vehicles.map((vehicle) => (
-                      <li key={vehicle.id}>
-                        <Link
-                          href={`/admin/fordon/${vehicle.id}`}
-                          className="grid min-h-14 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-sharp border border-border px-3 py-2 hover:bg-accent focus-visible:bg-accent"
-                        >
-                          <span className="min-w-0">
-                            <span className="block truncate font-medium tabular-nums">
-                              {vehicle.registrationNumberDisplay}
-                            </span>
-                            <span className="block truncate text-xs text-muted-foreground">
-                              {vehicle.make} {vehicle.model}
-                            </span>
-                          </span>
-                          <CarFrontIcon
-                            aria-hidden="true"
-                            className="size-4 text-muted-foreground"
-                          />
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </CardContent>
-            </Card>
-
-            <Card className="rounded-soft">
-              <CardHeader>
-                <CardTitle>Arbetsorderhistorik</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <CustomerWorkOrderHistory customerId={customerId} />
-              </CardContent>
-            </Card>
+            <CustomerVehiclesCard customer={customer} />
+            <CustomerContactForm customer={customer} save={save} />
+            <CustomerWorkOrderHistory customerId={customer.id} />
           </div>
         }
         aside={
@@ -363,8 +150,10 @@ export function CustomerDetailPage({
                 <InlineField
                   label="Interna anteckningar"
                   multiline
+                  undoable
+                  validate={validateNotes}
                   value={customer.notes ?? ''}
-                  onSave={(value) => saveField('notes', value)}
+                  onSave={(value) => save({ notes: orNull(value) })}
                 />
               </CardContent>
             </Card>
@@ -393,5 +182,134 @@ export function CustomerDetailPage({
         }
       />
     </div>
+  );
+}
+
+function CustomerSummary({ customer }: { readonly customer: CustomerDetail }) {
+  return (
+    <RecordSummary
+      label="Översikt"
+      items={[
+        { label: 'Telefon', value: <PhoneLink phone={customer.phone} /> },
+        {
+          label: 'E-post',
+          value:
+            customer.email === null ? (
+              <NoValue>Ingen e-post</NoValue>
+            ) : (
+              <a
+                href={`mailto:${customer.email}`}
+                className="inline-flex max-w-full items-center text-link underline underline-offset-4"
+              >
+                <span className="min-w-0 break-all">{customer.email}</span>
+              </a>
+            ),
+        },
+        {
+          label: 'Adress',
+          value: customer.address ?? <NoValue>Ingen adress</NoValue>,
+        },
+        { label: 'Kundtyp', value: CUSTOMER_TYPE_LABELS[customer.type] },
+      ]}
+    />
+  );
+}
+
+/**
+ * What can be begun for the customer. An inactive one is reactivated first, so
+ * that nobody books somebody the workshop has put aside without noticing.
+ *
+ * Deactivating hides the customer from the lists and keeps everything. It is
+ * not the erasure in §5.5, and says so before it is done.
+ */
+function CustomerActions({
+  customer,
+  headingRef,
+}: {
+  readonly customer: CustomerDetail;
+  readonly headingRef: RefObject<HTMLHeadingElement | null>;
+}) {
+  const [isConfirming, setIsConfirming] = useState(false);
+  const setActive = useSetCustomerActive(customer.id);
+  const canBegin = customer.isActive && !isErased(customer);
+
+  async function toggleActive(): Promise<void> {
+    try {
+      const { isActive } = await setActive.mutateAsync(!customer.isActive);
+      notifySuccess(
+        isActive ? 'Kunden är återaktiverad.' : 'Kunden är inaktiverad.',
+      );
+      setIsConfirming(false);
+      if (isActive) {
+        // The button that was pressed is gone.
+        headingRef.current?.focus();
+      }
+    } catch (error) {
+      notifyError(error);
+    }
+  }
+
+  return (
+    <>
+      {canBegin ? (
+        <>
+          <Button asChild size="lg" className={headerButton()}>
+            <Link href={bookingsHref({ ny: true, customerId: customer.id })}>
+              <CalendarPlusIcon aria-hidden="true" />
+              Ny bokning
+            </Link>
+          </Button>
+          <Button
+            asChild
+            variant="secondary"
+            size="lg"
+            className={headerButton()}
+          >
+            <Link href={workOrdersHref({ ny: true, customerId: customer.id })}>
+              <ClipboardPlusIcon aria-hidden="true" />
+              Ny arbetsorder
+            </Link>
+          </Button>
+        </>
+      ) : null}
+      {customer.isActive ? (
+        <MoreActions
+          actions={[
+            {
+              label: 'Inaktivera kund',
+              isDestructive: true,
+              onSelect: () => {
+                setIsConfirming(true);
+              },
+            },
+          ]}
+        />
+      ) : (
+        <Button
+          type="button"
+          variant="secondary"
+          size="lg"
+          className="text-sm"
+          onClick={() => {
+            void toggleActive();
+          }}
+          isPending={setActive.isPending}
+        >
+          Återaktivera kund
+        </Button>
+      )}
+      <ConfirmDialog
+        open={isConfirming}
+        onOpenChange={setIsConfirming}
+        title="Inaktivera kund"
+        description={`${customer.name} döljs från aktiva listor men behåller alla fordon och all historik. Inga personuppgifter raderas. Kunden kan återaktiveras när som helst.`}
+        confirmLabel="Inaktivera kund"
+        returnFocusTo={headingRef}
+        onConfirm={() => {
+          void toggleActive();
+        }}
+        isPending={setActive.isPending}
+      />
+    </>
   );
 }

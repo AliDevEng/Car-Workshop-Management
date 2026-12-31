@@ -3557,8 +3557,10 @@ Brief reference: §8.
 re-entry; ownership, history and required customer resolution remain correct.
 Brief reference: §§9.1–9.2.
 
-- [ ] **F13.8.1** Promote customer `Ny bokning`; move deactivation into secondary
+- [x] **F13.8.1** Promote customer `Ny bokning`; move deactivation into secondary
       actions and preserve privacy-feature ownership and confirmations.
+      **Done 2026-12-31.** The page saves and reports like an order page, from the
+      same parts. The history is the jobs billed to the customer, all of them.
 - [ ] **F13.8.2** Promote vehicle `Ny arbetsorder`/`Ny bokning`; group technical
       data and keep contact, mileage, inspection and history prominent.
 - [x] **F13.8.3** Share creation form behavior across entry points; validate

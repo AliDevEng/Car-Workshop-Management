@@ -1,25 +1,16 @@
 import { expect, test, type Page } from '@playwright/test';
 import { login } from './accounts';
-import { addLine, changeStatus, createDraftOrder, post } from './orders';
+import {
+  addLine,
+  breakWrites,
+  changeStatus,
+  createDraftOrder,
+  post,
+} from './orders';
 
 /** F13.7.4 — the page says "saved" only when every field on it is. */
 
 const saved = (page: Page) => page.getByText('Alla ändringar sparade');
-
-/** Refuses writes whose address matches until the returned function is called. */
-async function breakWrites(page: Page, address: RegExp) {
-  await page.route(address, (route) =>
-    route.request().method() === 'PATCH'
-      ? route.fulfill({
-          status: 503,
-          json: {
-            error: { code: 'UNAVAILABLE', message: 'Servern är nere.' },
-          },
-        })
-      : route.fallback(),
-  );
-  return () => page.unroute(address);
-}
 
 async function openOrderWithLine(page: Page, description: string) {
   await login(page);

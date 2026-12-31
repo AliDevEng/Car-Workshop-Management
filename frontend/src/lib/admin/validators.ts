@@ -27,6 +27,14 @@ export function validateModelYear(value: string): string | undefined {
   return undefined;
 }
 
+/**
+ * An optional field as the API wants it. `undefined` would leave the field as
+ * it was, so an emptied one is sent as `null` (UI_UX_AUDIT D1).
+ */
+export function orNull(value: string): string | null {
+  return value === '' ? null : value;
+}
+
 export function validateVin(value: string): string | undefined {
   if (value.length < 5 || value.length > 32) {
     return 'Chassinumret ska vara mellan 5 och 32 tecken.';
