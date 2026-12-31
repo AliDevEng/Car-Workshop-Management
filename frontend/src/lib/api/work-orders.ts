@@ -163,7 +163,8 @@ export function useCreateWorkOrder() {
       }),
     onSuccess: async (response) => {
       applyWorkOrderResponse(queryClient, response);
-      await invalidateDomains(queryClient, ['dashboard']);
+      // The arrival reading is a reading on the vehicle too (B6.7.1).
+      await invalidateDomains(queryClient, ['vehicles', 'dashboard']);
     },
   });
 }

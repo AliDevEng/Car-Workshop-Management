@@ -6,9 +6,15 @@ import {
   registrationNumberInputSchema,
   type CreateBookingInput,
 } from 'shared';
-import type { z } from 'zod';
 import type { ApiFieldError } from '@/lib/api/field-errors';
 import { slotInstants, slotProblem, type SlotDraft } from './booking-slot';
+import {
+  firstProblemIn,
+  problemsByPath,
+  problemWith,
+  withoutEmpty,
+  type Problems,
+} from './form-problems';
 
 /** The telephone booking as it is being written (F13.6.3). */
 export interface BookingDraft {
@@ -42,7 +48,7 @@ export const BOOKING_FIELDS = [
   'email',
 ] as const;
 export type BookingField = (typeof BOOKING_FIELDS)[number];
-export type BookingProblems = Partial<Record<BookingField, string>>;
+export type BookingProblems = Problems<BookingField>;
 
 const MODEL_YEAR_MIN = 1900;
 const MODEL_YEAR_MAX = 2100;
@@ -54,11 +60,6 @@ const MODEL_YEAR_MAX = 2100;
 function parseModelYear(value: string): number | undefined {
   const year = /^\d{4}$/.test(value) ? Number(value) : Number.NaN;
   return year >= MODEL_YEAR_MIN && year <= MODEL_YEAR_MAX ? year : undefined;
-}
-
-function problemWith(schema: z.ZodType, value: unknown): string | undefined {
-  const parsed = schema.safeParse(value);
-  return parsed.success ? undefined : parsed.error.issues[0]?.message;
 }
 
 /** Every field that would be refused, by the same schemas the API uses. */
@@ -108,20 +109,7 @@ export function bookingProblems(
         ? problemWith(emailSchema, email.trim())
         : undefined,
   };
-  return withoutEmpty(found);
-}
-
-function withoutEmpty(
-  found: Record<BookingField, string | undefined>,
-): BookingProblems {
-  const problems: BookingProblems = {};
-  for (const field of BOOKING_FIELDS) {
-    const message = found[field];
-    if (message !== undefined) {
-      problems[field] = message;
-    }
-  }
-  return problems;
+  return withoutEmpty(BOOKING_FIELDS, found);
 }
 
 /** Call it when {@link bookingProblems} finds none. */
@@ -187,16 +175,9 @@ const API_FIELDS: Readonly<Record<string, BookingField>> = {
 export function problemsFromApi(
   errors: readonly ApiFieldError[],
 ): BookingProblems {
-  const problems: BookingProblems = {};
-  for (const { path, message } of errors) {
-    const field = API_FIELDS[path];
-    if (field !== undefined) {
-      problems[field] ??= message;
-    }
-  }
-  return problems;
+  return problemsByPath(API_FIELDS, errors);
 }
 
 export function firstProblem(problems: BookingProblems): BookingField | null {
-  return BOOKING_FIELDS.find((field) => problems[field] !== undefined) ?? null;
+  return firstProblemIn(BOOKING_FIELDS, problems);
 }

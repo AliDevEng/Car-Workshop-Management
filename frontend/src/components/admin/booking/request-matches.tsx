@@ -5,17 +5,18 @@ import type { BookingRequest } from 'shared';
 import {
   CustomerSearch,
   PickedRecord,
+  RecordNote,
   VehicleSearch,
   type PickedCustomer,
   type PickedVehicle,
 } from '@/components/admin/booking/record-search';
-import { otherOwnerNote } from '@/components/admin/booking/vehicle-section';
 import { Button } from '@/components/ui/button';
 import {
   findCustomerByPhone,
   findVehicleByRegNr,
   isUsableRegNr,
 } from '@/lib/admin/record-match';
+import { customerNote, ownerNote } from '@/lib/admin/starting-point';
 import { useCustomers } from '@/lib/api/customers';
 import { useVehicles } from '@/lib/api/vehicles';
 import { formatRegNr } from '@/lib/format/reg-nr';
@@ -148,15 +149,18 @@ export function RequestCustomer({
             {action}
           </>
         ) : (
-          <PickedRecord
-            title={record.name}
-            detail={
-              wasChosen
-                ? `${record.phone} · vald av dig`
-                : `${record.phone} · samma telefonnummer`
-            }
-            action={action}
-          />
+          <>
+            <PickedRecord
+              title={record.name}
+              detail={
+                wasChosen
+                  ? `${record.phone} · vald av dig`
+                  : `${record.phone} · samma telefonnummer`
+              }
+              action={action}
+            />
+            <RecordNote note={customerNote(record)} />
+          </>
         )
       }
       search={(onDone) => (
@@ -208,10 +212,10 @@ export function RequestVehicle({
 }) {
   const { record, state, wasChosen } = match;
   const customerId = customer.record?.id ?? null;
-  const ownerNote =
+  const note =
     record === null || customer.state !== 'known'
       ? null
-      : otherOwnerNote(record, customerId);
+      : ownerNote(record, customerId, 'BOOKING');
   return (
     <MatchSection
       id="request-vehicle-heading"
@@ -232,9 +236,7 @@ export function RequestVehicle({
               detail={`${record.make} ${record.model} · ${wasChosen ? 'valt av dig' : 'samma registreringsnummer'}`}
               action={action}
             />
-            {ownerNote === null ? null : (
-              <p className="text-sm text-muted-foreground">{ownerNote}</p>
-            )}
+            <RecordNote note={note} />
           </>
         )
       }

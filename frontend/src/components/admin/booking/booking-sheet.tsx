@@ -17,8 +17,8 @@ import { NoteField } from '@/components/admin/booking/note-field';
 import { SlotFields } from '@/components/admin/booking/slot-fields';
 import { SlotSummary } from '@/components/admin/booking/slot-summary';
 import { ConfirmDialog } from '@/components/admin/confirm-dialog';
-import { CreateWorkOrderDialog } from '@/components/admin/create-work-order-dialog';
 import { FormSheet } from '@/components/admin/form-sheet';
+import { BookedWorkOrderSheet } from '@/components/admin/new-work-order-sheet';
 import { notifySuccess } from '@/components/admin/notify';
 import { bookingStatus } from '@/components/admin/status';
 import { StatusBadge } from '@/components/admin/status-badge';
@@ -130,6 +130,7 @@ export function BookingSheet({
   const initial = slotOf(booking);
   const [slot, setSlot] = useState(initial);
   const [note, setNote] = useState(booking.note ?? '');
+  const [isStarting, setIsStarting] = useState(false);
   const [ending, setEnding] = useState<keyof typeof ENDINGS | null>(null);
   const now = useNow();
   const updateBooking = useUpdateBooking();
@@ -255,19 +256,17 @@ export function BookingSheet({
             className="flex flex-col gap-2 border-t border-border pt-4"
           >
             <div className="flex flex-wrap gap-2">
-              <CreateWorkOrderDialog
-                mode={{ kind: 'fromBooking', booking }}
-                trigger={
-                  <Button
-                    size="lg"
-                    type="button"
-                    variant="secondary"
-                    disabled={isDirty || booking.vehicle === null}
-                  >
-                    Starta arbete
-                  </Button>
-                }
-              />
+              <Button
+                size="lg"
+                type="button"
+                variant="secondary"
+                disabled={isDirty || booking.vehicle === null}
+                onClick={() => {
+                  setIsStarting(true);
+                }}
+              >
+                Starta arbete
+              </Button>
               <Button
                 size="lg"
                 type="button"
@@ -316,6 +315,16 @@ export function BookingSheet({
           ) : null}
         </div>
       )}
+
+      {isStarting && booking.vehicle !== null ? (
+        <BookedWorkOrderSheet
+          booking={booking}
+          vehicle={booking.vehicle}
+          onClose={() => {
+            setIsStarting(false);
+          }}
+        />
+      ) : null}
 
       {ending === null ? null : (
         <ConfirmDialog

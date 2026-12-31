@@ -129,6 +129,9 @@ describe('the work-order page', () => {
       createdTo: undefined,
       bookingId: undefined,
       cursors: [],
+      ny: false,
+      customerId: undefined,
+      vehicleId: undefined,
     });
   });
 
@@ -148,6 +151,9 @@ describe('the work-order page', () => {
         createdTo: 'igår',
         bookingId: '',
         cursor: 'c1,,c2',
+        ny: 'ja',
+        customerId: '',
+        vehicleId: '',
       }),
     ).toEqual(parseWorkOrdersUrl({}));
   });
@@ -170,6 +176,9 @@ describe('the work-order page', () => {
       createdTo: '2026-09-30',
       bookingId: 'b1',
       cursors: ['c1', 'c2'],
+      ny: true,
+      customerId: 'k1',
+      vehicleId: 'f1',
     } as const;
     expect(parseWorkOrdersUrl(query(workOrdersHref(everything)))).toEqual(
       everything,
@@ -182,6 +191,9 @@ describe('the work-order page', () => {
     );
     expect(workOrdersReturnHref('?next=//evil.example')).toBe(
       '/admin/arbetsordrar',
+    );
+    expect(workOrdersReturnHref('?status=ALL&ny=1&vehicleId=f1')).toBe(
+      '/admin/arbetsordrar?status=ALL',
     );
   });
 });

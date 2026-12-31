@@ -10,10 +10,7 @@ import {
 } from '@/components/admin/booking/customer-section';
 import { FormError } from '@/components/admin/booking/form-error';
 import { NoteField } from '@/components/admin/booking/note-field';
-import type {
-  PickedCustomer,
-  PickedVehicle,
-} from '@/components/admin/booking/record-search';
+import { LinkProblems } from '@/components/admin/booking/record-search';
 import { SlotFields } from '@/components/admin/booking/slot-fields';
 import { SlotSummary } from '@/components/admin/booking/slot-summary';
 import { TextField } from '@/components/admin/booking/text-field';
@@ -22,9 +19,8 @@ import {
   VehicleSection,
   type VehicleDraft,
 } from '@/components/admin/booking/vehicle-section';
-import { FormSheet } from '@/components/admin/form-sheet';
+import { FormSheet, LoadingFormSheet } from '@/components/admin/form-sheet';
 import { notifySuccess } from '@/components/admin/notify';
-import { DetailSkeleton } from '@/components/admin/states';
 import { resolveVehicleMakeModel } from '@/components/admin/vehicle-model-picker';
 import { Button } from '@/components/ui/button';
 import {
@@ -38,11 +34,13 @@ import {
 } from '@/lib/admin/booking-form';
 import { useNow } from '@/lib/admin/use-now';
 import { useSlotDraft } from '@/lib/admin/use-slot-draft';
+import {
+  useStartingPoint,
+  type StartingPoint,
+} from '@/lib/admin/use-starting-point';
 import { ApiError } from '@/lib/api';
 import { useCreateBooking } from '@/lib/api/bookings';
-import { useCustomer } from '@/lib/api/customers';
 import { readFieldErrors } from '@/lib/api/field-errors';
-import { useVehicle } from '@/lib/api/vehicles';
 import { formatDate, formatTime } from '@/lib/format/date';
 
 const ID_PREFIX = 'new-booking';
@@ -56,32 +54,27 @@ function focusField(field: BookingField): void {
 function NewBookingForm({
   initialDate,
   initialMechanicId,
-  initialCustomer,
-  initialVehicle,
-  contextIsMissing,
+  start,
   onClose,
   onSaved,
 }: {
   readonly initialDate: string;
   readonly initialMechanicId: string | undefined;
-  readonly initialCustomer: PickedCustomer | null;
-  readonly initialVehicle: PickedVehicle | null;
-  /** The link named a record that could not be read. */
-  readonly contextIsMissing: boolean;
+  readonly start: StartingPoint;
   readonly onClose: () => void;
   readonly onSaved: (booking: BookingWithRelations) => void;
 }) {
   const now = useNow();
   const createBooking = useCreateBooking();
   const [customer, setCustomer] = useState<CustomerDraft>(
-    initialCustomer === null
+    start.customer === null
       ? EMPTY_CUSTOMER
-      : { ...EMPTY_CUSTOMER, mode: 'EXISTING', picked: initialCustomer },
+      : { ...EMPTY_CUSTOMER, mode: 'EXISTING', picked: start.customer },
   );
   const [vehicle, setVehicle] = useState<VehicleDraft>(
-    initialVehicle === null
+    start.vehicle === null
       ? EMPTY_VEHICLE
-      : { ...EMPTY_VEHICLE, mode: 'EXISTING', picked: initialVehicle },
+      : { ...EMPTY_VEHICLE, mode: 'EXISTING', picked: start.vehicle },
   );
   const {
     slot,
@@ -166,7 +159,7 @@ function NewBookingForm({
       title={TITLE}
       description={DESCRIPTION}
       isDirty={isEdited}
-      {...(initialCustomer === null
+      {...(start.customer === null
         ? { initialFocusId: `${ID_PREFIX}-name` }
         : {})}
       isPending={createBooking.isPending}
@@ -193,12 +186,7 @@ function NewBookingForm({
         </>
       )}
     >
-      {contextIsMissing ? (
-        <p role="alert" className="text-sm text-destructive">
-          Uppgifterna från sidan du kom ifrån kunde inte hämtas. Sök fram kunden
-          här i stället.
-        </p>
-      ) : null}
+      <LinkProblems problems={start.problems} />
 
       <CustomerSection
         idPrefix={ID_PREFIX}
@@ -289,49 +277,25 @@ function NewBookingForm({
  * that record chosen.
  */
 export function NewBookingSheet({
-  customerId = null,
-  vehicleId = null,
+  customerId,
+  vehicleId,
   ...form
 }: {
-  readonly customerId?: string | null | undefined;
-  readonly vehicleId?: string | null | undefined;
+  readonly customerId?: string | undefined;
+  readonly vehicleId?: string | undefined;
   readonly initialDate: string;
   readonly initialMechanicId: string | undefined;
   readonly onClose: () => void;
   readonly onSaved: (booking: BookingWithRelations) => void;
 }) {
-  const customerQuery = useCustomer(customerId);
-  const vehicleQuery = useVehicle(vehicleId);
-
-  // Disabled queries never load, so only what was asked for is waited for.
-  if (customerQuery.isLoading || vehicleQuery.isLoading) {
-    return (
-      <FormSheet
-        title={TITLE}
-        description={DESCRIPTION}
-        isDirty={false}
-        onClose={form.onClose}
-        footer={(requestClose) => (
-          <Button
-            size="lg"
-            type="button"
-            variant="secondary"
-            onClick={requestClose}
-          >
-            Avbryt
-          </Button>
-        )}
-      >
-        <DetailSkeleton />
-      </FormSheet>
-    );
-  }
-  return (
-    <NewBookingForm
-      {...form}
-      initialCustomer={customerQuery.data ?? null}
-      initialVehicle={vehicleQuery.data ?? null}
-      contextIsMissing={customerQuery.isError || vehicleQuery.isError}
+  const start = useStartingPoint({ customerId, vehicleId });
+  return start === null ? (
+    <LoadingFormSheet
+      title={TITLE}
+      description={DESCRIPTION}
+      onClose={form.onClose}
     />
+  ) : (
+    <NewBookingForm {...form} start={start} />
   );
 }

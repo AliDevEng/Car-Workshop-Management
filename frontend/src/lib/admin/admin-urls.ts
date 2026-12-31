@@ -44,6 +44,28 @@ function toSearch(
   return query === '' ? '' : `?${query}`;
 }
 
+/** A form for something new, opened from the address of the page it is on. */
+export interface NewRecordUrl {
+  readonly ny: boolean;
+  /** The records it starts from. The form reads them from the server. */
+  readonly customerId: string | undefined;
+  readonly vehicleId: string | undefined;
+}
+
+export const NO_NEW_RECORD: NewRecordUrl = {
+  ny: false,
+  customerId: undefined,
+  vehicleId: undefined,
+};
+
+function parseNewRecord(params: AdminSearchParams): NewRecordUrl {
+  return {
+    ny: firstSearchParam(params, 'ny') === '1',
+    customerId: readParam(params, 'customerId', idSchema),
+    vehicleId: readParam(params, 'vehicleId', idSchema),
+  };
+}
+
 // --- Planering ---------------------------------------------------------------
 
 /** How the calendar is shown. The inbox is a section of its own beside it. */
@@ -61,20 +83,16 @@ const requestFilterSchema = z.union([
 ]);
 export type RequestFilter = z.infer<typeof requestFilterSchema>;
 
-export interface BookingsUrl {
+export interface BookingsUrl extends NewRecordUrl {
   /** `undefined` until somebody chooses: the default depends on the width. */
   readonly vy: BookingsTab | undefined;
   readonly date: string | undefined;
   /** One mechanic's bookings. The unassigned are shown whatever it says. */
   readonly assignedUserId: string | undefined;
   readonly status: RequestFilter | undefined;
-  /** At most one of these three is open. */
+  /** At most one of these, or the booking form, is open. */
   readonly bookingId: string | undefined;
   readonly requestId: string | undefined;
-  /** The booking form, and the records it was opened from. */
-  readonly ny: boolean;
-  readonly customerId: string | undefined;
-  readonly vehicleId: string | undefined;
 }
 
 export function parseBookingsUrl(params: AdminSearchParams): BookingsUrl {
@@ -86,9 +104,7 @@ export function parseBookingsUrl(params: AdminSearchParams): BookingsUrl {
     status: readParam(params, 'status', requestFilterSchema),
     bookingId: readParam(params, 'bookingId', idSchema),
     requestId: readParam(params, 'requestId', idSchema),
-    ny: firstSearchParam(params, 'ny') === '1',
-    customerId: readParam(params, 'customerId', idSchema),
-    vehicleId: readParam(params, 'vehicleId', idSchema),
+    ...parseNewRecord(params),
   };
 }
 
@@ -146,7 +162,7 @@ const workOrdersStatusSchema = z.union([
   z.literal(ALL_WORK_ORDERS),
 ]);
 
-export interface WorkOrdersUrl {
+export interface WorkOrdersUrl extends NewRecordUrl {
   /** Absent means active work, the page's own default. */
   readonly status: z.infer<typeof workOrdersStatusSchema> | undefined;
   /** A user's id, or `unassigned`. */
@@ -177,15 +193,18 @@ export function parseWorkOrdersUrl(params: AdminSearchParams): WorkOrdersUrl {
     createdTo: readParam(params, 'createdTo', isoDateSchema),
     bookingId: readParam(params, 'bookingId', idSchema),
     cursors: readParam(params, 'cursor', cursorsSchema) ?? [],
+    ...parseNewRecord(params),
   };
 }
 
 export function workOrdersSearch({
   cursors = [],
+  ny = false,
   ...filters
 }: Partial<WorkOrdersUrl>): string {
   return toSearch({
     ...filters,
+    ny: ny ? '1' : null,
     cursor: cursors.length === 0 ? null : cursors.join(','),
   });
 }
@@ -196,9 +215,10 @@ export function workOrdersHref(target: Partial<WorkOrdersUrl> = {}): string {
 
 /** The list as it was, from the search that was remembered. */
 export function workOrdersReturnHref(search: string): string {
-  return workOrdersHref(
-    parseWorkOrdersUrl(Object.fromEntries(new URLSearchParams(search))),
-  );
+  return workOrdersHref({
+    ...parseWorkOrdersUrl(Object.fromEntries(new URLSearchParams(search))),
+    ...NO_NEW_RECORD,
+  });
 }
 
 export const WORK_ORDER_TABS = ['arbete', 'dokument', 'historik'] as const;

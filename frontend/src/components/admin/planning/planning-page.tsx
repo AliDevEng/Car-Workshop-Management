@@ -315,6 +315,7 @@ export function PlanningPage() {
 
       {url.ny ? (
         <NewBookingSheet
+          key={`${url.customerId ?? ''} ${url.vehicleId ?? ''}`}
           customerId={url.customerId}
           vehicleId={url.vehicleId}
           initialDate={date}

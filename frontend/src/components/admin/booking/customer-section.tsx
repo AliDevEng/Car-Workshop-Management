@@ -5,12 +5,14 @@ import { phoneInputSchema } from 'shared';
 import {
   CustomerSearch,
   PickedRecord,
+  RecordNote,
   type PickedCustomer,
 } from '@/components/admin/booking/record-search';
 import { TextField } from '@/components/admin/booking/text-field';
 import { Button } from '@/components/ui/button';
 import type { BookingProblems } from '@/lib/admin/booking-form';
 import { findCustomerByPhone } from '@/lib/admin/record-match';
+import { customerNote } from '@/lib/admin/starting-point';
 import { useDebouncedValue } from '@/lib/admin/use-debounced-search';
 import { useCustomers } from '@/lib/api/customers';
 
@@ -127,22 +129,25 @@ export function CustomerSection({
           }}
         />
       ) : (
-        <PickedRecord
-          title={draft.picked.name}
-          detail={draft.picked.phone}
-          action={
-            <Button
-              type="button"
-              variant="ghost"
-              size="lg"
-              onClick={() => {
-                onChange({ ...draft, picked: null });
-              }}
-            >
-              Byt kund
-            </Button>
-          }
-        />
+        <>
+          <PickedRecord
+            title={draft.picked.name}
+            detail={draft.picked.phone}
+            action={
+              <Button
+                type="button"
+                variant="ghost"
+                size="lg"
+                onClick={() => {
+                  onChange({ ...draft, picked: null });
+                }}
+              >
+                Byt kund
+              </Button>
+            }
+          />
+          <RecordNote note={customerNote(draft.picked)} />
+        </>
       )}
     </section>
   );

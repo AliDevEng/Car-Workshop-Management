@@ -3,6 +3,7 @@
 import { CarFrontIcon, SearchIcon, XIcon } from 'lucide-react';
 import {
   PickedRecord,
+  RecordNote,
   VehicleSearch,
   type PickedVehicle,
 } from '@/components/admin/booking/record-search';
@@ -15,6 +16,7 @@ import {
 import { RegNrInput } from '@/components/form/reg-nr-input';
 import { Button } from '@/components/ui/button';
 import type { BookingProblems } from '@/lib/admin/booking-form';
+import { ownerNote } from '@/lib/admin/starting-point';
 
 export interface VehicleDraft {
   /** `NONE` until somebody asks for a vehicle: it is optional (§6.2). */
@@ -32,16 +34,6 @@ export const EMPTY_VEHICLE: VehicleDraft = {
   modelYear: '',
   picked: null,
 };
-
-/** The booking does not move a car from one owner to another (§6.3). */
-export function otherOwnerNote(
-  vehicle: Pick<PickedVehicle, 'customerId'>,
-  customerId: string | null,
-): string | null {
-  return vehicle.customerId === null || vehicle.customerId === customerId
-    ? null
-    : 'Fordonet står på en annan kund i registret. Bokningen ändrar inte ägaren.';
-}
 
 export function VehicleSection({
   idPrefix,
@@ -78,8 +70,6 @@ export function VehicleSection({
   }
 
   const isNew = draft.mode === 'NEW';
-  const ownerNote =
-    draft.picked === null ? null : otherOwnerNote(draft.picked, customerId);
   const regNrProblemId = `${idPrefix}-regnr-problem`;
 
   return (
@@ -202,9 +192,7 @@ export function VehicleSection({
               </Button>
             }
           />
-          {ownerNote === null ? null : (
-            <p className="text-sm text-muted-foreground">{ownerNote}</p>
-          )}
+          <RecordNote note={ownerNote(draft.picked, customerId, 'BOOKING')} />
         </>
       )}
     </section>

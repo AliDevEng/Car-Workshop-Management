@@ -9,8 +9,11 @@ import { useDebouncedSearch } from '@/lib/admin/use-debounced-search';
 import { useCustomers } from '@/lib/api/customers';
 import { useVehicles } from '@/lib/api/vehicles';
 
-/** What a booking needs to know about a record it is made for. */
-export type PickedCustomer = Pick<CustomerListItem, 'id' | 'name' | 'phone'>;
+/** What a form needs to know about a record something is made for. */
+export type PickedCustomer = Pick<
+  CustomerListItem,
+  'id' | 'name' | 'phone' | 'isActive' | 'anonymisedAt'
+>;
 export type PickedVehicle = Pick<
   Vehicle,
   'id' | 'registrationNumberDisplay' | 'make' | 'model' | 'customerId'
@@ -164,7 +167,9 @@ export function CustomerSearch({
         emptyMessage="Ingen kund matchar sökningen."
         render={(customer) => ({
           title: customer.name,
-          detail: customer.phone,
+          detail: customer.isActive
+            ? customer.phone
+            : `${customer.phone} · Inaktiv`,
         })}
         onPick={onPick}
       />
@@ -215,6 +220,30 @@ export function VehicleSearch({
         })}
         onPick={onPick}
       />
+    </div>
+  );
+}
+
+/** What is worth knowing about a choice, below it. Absent most of the time. */
+export function RecordNote({ note }: { readonly note: string | null }) {
+  return note === null ? null : (
+    <p role="status" className="text-sm text-muted-foreground">
+      {note}
+    </p>
+  );
+}
+
+/** Why the form does not start with what was asked for. */
+export function LinkProblems({
+  problems,
+}: {
+  readonly problems: readonly string[];
+}) {
+  return problems.length === 0 ? null : (
+    <div role="alert" className="flex flex-col gap-1 text-sm text-destructive">
+      {problems.map((problem) => (
+        <p key={problem}>{problem}</p>
+      ))}
     </div>
   );
 }

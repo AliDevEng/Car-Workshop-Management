@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ConfirmDialog } from '@/components/admin/confirm-dialog';
+import { DetailSkeleton } from '@/components/admin/states';
+import { Button } from '@/components/ui/button';
 import {
   Sheet,
   SheetContent,
@@ -125,5 +127,37 @@ export function FormSheet({
         />
       </SheetContent>
     </Sheet>
+  );
+}
+
+/** The same surface while the records the form starts from are read. */
+export function LoadingFormSheet({
+  title,
+  description,
+  onClose,
+}: {
+  readonly title: ReactNode;
+  readonly description: ReactNode;
+  readonly onClose: () => void;
+}) {
+  return (
+    <FormSheet
+      title={title}
+      description={description}
+      isDirty={false}
+      onClose={onClose}
+      footer={(requestClose) => (
+        <Button
+          size="lg"
+          type="button"
+          variant="secondary"
+          onClick={requestClose}
+        >
+          Avbryt
+        </Button>
+      )}
+    >
+      <DetailSkeleton />
+    </FormSheet>
   );
 }

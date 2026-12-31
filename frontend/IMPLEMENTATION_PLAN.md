@@ -3561,8 +3561,11 @@ Brief reference: §§9.1–9.2.
       actions and preserve privacy-feature ownership and confirmations.
 - [ ] **F13.8.2** Promote vehicle `Ny arbetsorder`/`Ny bokning`; group technical
       data and keep contact, mileage, inspection and history prominent.
-- [ ] **F13.8.3** Share creation form behavior across entry points; validate
+- [x] **F13.8.3** Share creation form behavior across entry points; validate
       context IDs and handle inactive/missing/ownerless records explicitly.
+      **Done 2026-12-31**, before F13.8.1 and F13.8.2, whose buttons lead to it.
+      One form each for bookings and work orders, opened by address. Records are
+      read from the server. No API rule was changed.
 - [ ] **F13.8.4** Verify clearing optional fields, autosave recovery, owner change,
       and persistent vehicle history.
 

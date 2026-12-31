@@ -24,6 +24,11 @@ function uniqueStandardPlate(prefix: string): string {
   return `${prefix}${digits}${letter}`;
 }
 
+/** As the register shows it: `WOK 12D`. */
+function spacedDisplay(plate: string): string {
+  return `${plate.slice(0, 3)} ${plate.slice(3)}`;
+}
+
 /** Creates a customer and a vehicle for it, landing on the vehicle page. */
 async function createCustomerAndVehicle(
   page: Page,
@@ -63,15 +68,10 @@ test.describe('work orders (F9)', () => {
     await page.goto('/admin/arbetsordrar');
     await page.getByRole('button', { name: 'Ny arbetsorder' }).click();
     await page.getByLabel('Sök fordon').fill(plate);
-    // Scoped to the dialog: the work-order list behind it renders its rows
-    // twice — a table above `md` and cards below it — so an unscoped text
-    // query now matches the hidden copy as well (UI_UX_AUDIT L2).
     await page
       .getByRole('dialog')
-      .getByText(plate.slice(0, 3), { exact: false })
-      .first()
-      .waitFor();
-    await page.locator('.max-h-40 button').first().click();
+      .getByRole('button', { name: spacedDisplay(plate) })
+      .click();
     await page.getByLabel('Beskrivning').fill('E2E: service och bromsbyte');
     await page.getByRole('button', { name: 'Skapa arbetsorder' }).click();
     await expect(page).toHaveURL(/\/admin\/arbetsordrar\/.+/);
@@ -199,8 +199,10 @@ test.describe('work orders (F9)', () => {
       await pageA.goto('/admin/arbetsordrar');
       await pageA.getByRole('button', { name: 'Ny arbetsorder' }).click();
       await pageA.getByLabel('Sök fordon').fill(plate);
-      await pageA.locator('.max-h-40 button').first().waitFor();
-      await pageA.locator('.max-h-40 button').first().click();
+      await pageA
+        .getByRole('dialog')
+        .getByRole('button', { name: spacedDisplay(plate) })
+        .click();
       await pageA.getByLabel('Beskrivning').fill('E2E: konflikttest');
       await pageA.getByRole('button', { name: 'Skapa arbetsorder' }).click();
       await expect(pageA).toHaveURL(/\/admin\/arbetsordrar\/.+/);

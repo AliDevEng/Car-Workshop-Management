@@ -70,14 +70,10 @@ async function createCompletedWorkOrder(
   await page.goto('/admin/arbetsordrar');
   await page.getByRole('button', { name: 'Ny arbetsorder' }).click();
   await page.getByLabel('Sök fordon').fill(plate);
-  // Scoped to the dialog: the list behind it renders its rows twice — a
-  // table above `md` and cards below it (UI_UX_AUDIT L2).
   await page
     .getByRole('dialog')
-    .getByText(plate.slice(0, 3), { exact: false })
-    .first()
-    .waitFor();
-  await page.locator('.max-h-40 button').first().click();
+    .getByRole('button', { name: `${plate.slice(0, 3)} ${plate.slice(3)}` })
+    .click();
   await page.getByLabel('Beskrivning').fill('F10 e2e: service');
   await page.getByRole('button', { name: 'Skapa arbetsorder' }).click();
   await expect(page).toHaveURL(/\/admin\/arbetsordrar\/.+/);

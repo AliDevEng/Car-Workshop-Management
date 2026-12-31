@@ -1,13 +1,13 @@
 'use client';
 
-import { ClipboardListIcon } from 'lucide-react';
+import { ClipboardListIcon, PlusIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import type { WorkOrderListItem } from 'shared';
-import { CreateWorkOrderDialog } from '@/components/admin/create-work-order-dialog';
 import { useCurrentUser } from '@/components/admin/current-user';
 import { DataTable } from '@/components/admin/data-table';
 import { ListPage } from '@/components/admin/list-page';
+import { NewWorkOrderSheet } from '@/components/admin/new-work-order-sheet';
 import { PageHeader } from '@/components/admin/page-header';
 import {
   EmptyState,
@@ -16,7 +16,8 @@ import {
 } from '@/components/admin/states';
 import { WORK_ORDER_COLUMNS } from '@/components/admin/work-order-columns';
 import { WorkOrderFilters } from '@/components/admin/work-order-filters';
-import { workOrderHref, workOrdersSearch } from '@/lib/admin/admin-urls';
+import { Button } from '@/components/ui/button';
+import { workOrderHref } from '@/lib/admin/admin-urls';
 import { useWorkOrdersUrl } from '@/lib/admin/use-work-orders-url';
 import {
   readListPlace,
@@ -67,13 +68,11 @@ function useReturnToPlace(search: string, isReady: boolean) {
 export function WorkOrderListPage() {
   const router = useRouter();
   const { id: userId } = useCurrentUser();
-  const { url, filter, showPage } = useWorkOrdersUrl();
+  const { url, listSearch, filter, showPage, openForm, closeForm } =
+    useWorkOrdersUrl();
   const roster = useUserRoster();
   const query = useWorkOrders(workOrderListParams(url, PAGE_SIZE));
-  const { listRef, remember } = useReturnToPlace(
-    workOrdersSearch(url),
-    query.isSuccess,
-  );
+  const { listRef, remember } = useReturnToPlace(listSearch, query.isSuccess);
 
   const error =
     query.error === null
@@ -98,7 +97,12 @@ export function WorkOrderListPage() {
         accent="lilac"
         title="Arbetsordrar"
         description="Verkstadens arbetsordrar, den senast skapade först."
-        actions={<CreateWorkOrderDialog mode={{ kind: 'free' }} />}
+        actions={
+          <Button type="button" size="lg" onClick={openForm}>
+            <PlusIcon aria-hidden="true" />
+            Ny arbetsorder
+          </Button>
+        }
       />
 
       <ListPage
@@ -157,6 +161,15 @@ export function WorkOrderListPage() {
           )
         }
       />
+
+      {url.ny ? (
+        <NewWorkOrderSheet
+          key={`${url.customerId ?? ''} ${url.vehicleId ?? ''}`}
+          customerId={url.customerId}
+          vehicleId={url.vehicleId}
+          onClose={closeForm}
+        />
+      ) : null}
     </div>
   );
 }
