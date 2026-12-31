@@ -13,6 +13,7 @@ import {
   updateWorkOrderInputSchema,
   updateWorkOrderLineInputSchema,
   vehicleIdParamsSchema,
+  workOrderActivityResponseSchema,
   workOrderDetailSchema,
   workOrderHistoryResponseSchema,
   workOrderIdParamsSchema,
@@ -32,6 +33,7 @@ import {
   reorderWorkOrderLines,
   updateWorkOrderLine,
 } from './line.service.js';
+import { listWorkOrderActivity } from './activity.service.js';
 import { listCustomerHistory, listVehicleHistory } from './history.service.js';
 import {
   createWorkOrder,
@@ -121,6 +123,22 @@ export function registerWorkOrderRoutes(app: FastifyInstance): void {
       },
     },
     (request) => getWorkOrder(app.prisma, request.params.id),
+  );
+
+  // Open to mechanics, unlike the audit log it is read from: the response
+  // schema has no room for the values or the address hash stored there.
+  routes.get(
+    '/api/work-orders/:id/activity',
+    {
+      config: authenticated,
+      schema: {
+        params: workOrderIdParamsSchema,
+        querystring: cursorQuerySchema,
+        response: { 200: workOrderActivityResponseSchema, 404: apiErrorSchema },
+      },
+    },
+    (request) =>
+      listWorkOrderActivity(app.prisma, request.params.id, request.query),
   );
 
   routes.patch(

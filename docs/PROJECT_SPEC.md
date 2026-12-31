@@ -937,6 +937,10 @@ hands: large tap targets, high contrast, no hover-dependent controls.
 - The order list filters on the server: by status or all *active* orders
   (§6.8), mechanic, vehicle, customer, booking, and the day the order was
   **created**, as Swedish calendar days with both ends included (§3.6).
+- Each order has its own history: who did what and when, and which fields
+  changed, never the values. It is read from the audit log by everybody who can
+  open the order; the log itself, with its before and after values and address
+  hashes, stays with administrators (§4.2). A removed line keeps its history.
 - Lines of three kinds: `LABOUR` (hours × rate), `PART` (from article or
   free-text), `FEE`.
 - Live totals excluding and including VAT.

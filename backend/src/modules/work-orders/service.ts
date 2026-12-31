@@ -439,7 +439,14 @@ export async function updateWorkOrder(
       entityType: 'WorkOrder',
       entityId: id,
       before: auditSnapshot(before),
-      after: auditSnapshot(after),
+      after: {
+        ...auditSnapshot(after),
+        // That the note changed, not what it says: it is free text about a
+        // customer, and the log is kept long after the note is edited away.
+        ...(after.internalNote === before.internalNote
+          ? {}
+          : { internalNote: 'changed' }),
+      },
       ipHash,
     });
 

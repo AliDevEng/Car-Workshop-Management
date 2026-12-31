@@ -19,6 +19,7 @@ export * from './article.js';
 export * from './stock.js';
 export * from './booking.js';
 export * from './work-order.js';
+export * from './work-order-activity.js';
 export * from './document.js';
 export * from './quote.js';
 export * from './arbetskvitto.js';

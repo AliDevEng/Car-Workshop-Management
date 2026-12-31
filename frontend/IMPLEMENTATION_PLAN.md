@@ -3314,9 +3314,12 @@ Brief reference: §§2, 5.3, 8, 12, 14.
       *created*, both included. The start page and the list share one predicate.
       A page continues from the cursor's position, so an order that leaves the
       filter between two pages no longer hides the one after it.
-- [ ] **F13.1.6** Verify or implement an authorized record-scoped work-order
+- [x] **F13.1.6** Verify or implement an authorized record-scoped work-order
       activity source. Keep it separate from customer/vehicle service history and
       the privileged global audit endpoint; define its DTO in shared.
+      **Done 2026-12-31.** `GET /api/work-orders/:id/activity`, for everybody who
+      can open the order. No schema change was needed: the audit row written when
+      a line is removed names its order.
 - [ ] **F13.1.7** Run relevant contract/route tests and affected query probes;
       document request limits, permissions and remaining integration ownership.
       *Done for F13.1.1–F13.1.4 on 2026-12-30
