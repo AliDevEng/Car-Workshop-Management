@@ -18,18 +18,20 @@ import {
   type UpdateWorkOrderLineInput,
   type WorkOrderDetail,
   type WorkOrderResponse,
-  type WorkOrderStatus,
+  type WorkOrderStatusFilter,
 } from 'shared';
 import { apiFetch } from './client';
 import { invalidateDomains } from './invalidation';
 import { queryKeys } from './keys';
 
 export interface WorkOrderListParams {
-  readonly status?: WorkOrderStatus;
+  readonly status?: WorkOrderStatusFilter;
   readonly assignedUserId?: string;
   readonly vehicleId?: string;
   readonly customerId?: string;
   readonly bookingId?: string;
+  readonly createdFrom?: string;
+  readonly createdTo?: string;
   readonly cursor?: string;
   readonly limit?: number;
 }
@@ -50,6 +52,12 @@ export function workOrdersPath(params: WorkOrderListParams): string {
   }
   if (params.bookingId !== undefined) {
     search.set('bookingId', params.bookingId);
+  }
+  if (params.createdFrom !== undefined) {
+    search.set('createdFrom', params.createdFrom);
+  }
+  if (params.createdTo !== undefined) {
+    search.set('createdTo', params.createdTo);
   }
   if (params.cursor !== undefined) {
     search.set('cursor', params.cursor);

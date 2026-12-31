@@ -3519,8 +3519,11 @@ Brief reference: §§6.3, 7.
 filters are truthful and all existing concurrency/stock/document protections hold.
 Brief reference: §8.
 
-- [ ] **F13.7.1** Implement quick views, advanced-filter sheet, active-filter count,
+- [x] **F13.7.1** Implement quick views, advanced-filter sheet, active-filter count,
       URL restoration and complete paginated results using F13.1 contracts.
+      **Done 2026-12-31.** The page is its address: view, filters and page number
+      survive a reload, and the list opens where it was left after an order.
+      The limit of the 100 newest orders and its warning are gone.
 - [ ] **F13.7.2** Create the compact sticky order header, productive next action
       and secondary destructive-action menu.
 - [ ] **F13.7.3** Organize work/material, context/totals, documents and authorized

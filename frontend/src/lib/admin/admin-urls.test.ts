@@ -8,8 +8,11 @@ import {
   defaultDashboardView,
   parseBookingsUrl,
   parseDashboardUrl,
+  parseWorkOrderTab,
   parseWorkOrdersUrl,
+  workOrderHref,
   workOrdersHref,
+  workOrdersReturnHref,
 } from './admin-urls';
 
 function query(href: string): Record<string, string> {
@@ -122,7 +125,10 @@ describe('the work-order page', () => {
     expect(parseWorkOrdersUrl({})).toEqual({
       status: undefined,
       assignedUserId: undefined,
+      createdFrom: undefined,
+      createdTo: undefined,
       bookingId: undefined,
+      cursors: [],
     });
   });
 
@@ -133,14 +139,17 @@ describe('the work-order page', () => {
     expect(parseWorkOrdersUrl({ bookingId: 'b1' }).bookingId).toBe('b1');
   });
 
-  it('ignores an unknown status and empty values', () => {
+  it('ignores what it does not understand', () => {
     expect(
-      parseWorkOrdersUrl({ status: 'NOPE', assignedUserId: '', bookingId: '' }),
-    ).toEqual({
-      status: undefined,
-      assignedUserId: undefined,
-      bookingId: undefined,
-    });
+      parseWorkOrdersUrl({
+        status: 'NOPE',
+        assignedUserId: '',
+        createdFrom: '2026-02-30',
+        createdTo: 'igår',
+        bookingId: '',
+        cursor: 'c1,,c2',
+      }),
+    ).toEqual(parseWorkOrdersUrl({}));
   });
 
   it('writes links it can read back', () => {
@@ -153,6 +162,41 @@ describe('the work-order page', () => {
       assignedUserId: 'unassigned',
     });
     expect(workOrdersHref()).toBe('/admin/arbetsordrar');
+
+    const everything = {
+      status: 'ALL',
+      assignedUserId: 'm1',
+      createdFrom: '2026-09-01',
+      createdTo: '2026-09-30',
+      bookingId: 'b1',
+      cursors: ['c1', 'c2'],
+    } as const;
+    expect(parseWorkOrdersUrl(query(workOrdersHref(everything)))).toEqual(
+      everything,
+    );
+  });
+
+  it('returns to the list as it was, and only to the list', () => {
+    expect(workOrdersReturnHref('?status=ALL&cursor=c1')).toBe(
+      '/admin/arbetsordrar?status=ALL&cursor=c1',
+    );
+    expect(workOrdersReturnHref('?next=//evil.example')).toBe(
+      '/admin/arbetsordrar',
+    );
+  });
+});
+
+describe('one work order', () => {
+  it('opens on the work unless another tab is asked for', () => {
+    expect(workOrderHref('o1')).toBe('/admin/arbetsordrar/o1');
+    expect(workOrderHref('o1', 'dokument')).toBe(
+      '/admin/arbetsordrar/o1?flik=dokument',
+    );
+    expect(parseWorkOrderTab(query(workOrderHref('o1', 'historik')))).toBe(
+      'historik',
+    );
+    expect(parseWorkOrderTab({})).toBe('arbete');
+    expect(parseWorkOrderTab({ flik: 'pengar' })).toBe('arbete');
   });
 });
 

@@ -5,7 +5,6 @@ import {
   workOrderStatusSchema,
   type Booking,
   type UserRole,
-  type WorkOrderStatus,
 } from 'shared';
 import { z } from 'zod';
 import { firstSearchParam, type AdminSearchParams } from './search-params';
@@ -140,30 +139,84 @@ export function bookingHref(
 
 // --- Arbetsordrar ------------------------------------------------------------
 
+/** Every status at once, spelled out because an absent one means active work. */
+export const ALL_WORK_ORDERS = 'ALL';
+const workOrdersStatusSchema = z.union([
+  workOrderStatusSchema,
+  z.literal(ALL_WORK_ORDERS),
+]);
+
 export interface WorkOrdersUrl {
   /** Absent means active work, the page's own default. */
-  readonly status: WorkOrderStatus | undefined;
+  readonly status: z.infer<typeof workOrdersStatusSchema> | undefined;
   /** A user's id, or `unassigned`. */
   readonly assignedUserId: string | undefined;
+  /** The days the orders were created, both included. */
+  readonly createdFrom: string | undefined;
+  readonly createdTo: string | undefined;
+  /** Shows one booking's orders. The other filters then do not apply. */
   readonly bookingId: string | undefined;
+  /**
+   * Where each page after the first begins, in order. The whole way here and
+   * not only the last step, so that the page before can be shown again after a
+   * reload.
+   */
+  readonly cursors: readonly string[];
 }
+
+const cursorsSchema = z
+  .string()
+  .transform((value) => value.split(','))
+  .pipe(z.array(idSchema));
 
 export function parseWorkOrdersUrl(params: AdminSearchParams): WorkOrdersUrl {
   return {
-    status: readParam(params, 'status', workOrderStatusSchema),
+    status: readParam(params, 'status', workOrdersStatusSchema),
     assignedUserId: readParam(params, 'assignedUserId', idSchema),
+    createdFrom: readParam(params, 'createdFrom', isoDateSchema),
+    createdTo: readParam(params, 'createdTo', isoDateSchema),
     bookingId: readParam(params, 'bookingId', idSchema),
+    cursors: readParam(params, 'cursor', cursorsSchema) ?? [],
   };
 }
 
-export function workOrdersHref(
-  target: {
-    readonly status?: WorkOrderStatus;
-    readonly assignedUserId?: string;
-    readonly bookingId?: string;
-  } = {},
+export function workOrdersSearch({
+  cursors = [],
+  ...filters
+}: Partial<WorkOrdersUrl>): string {
+  return toSearch({
+    ...filters,
+    cursor: cursors.length === 0 ? null : cursors.join(','),
+  });
+}
+
+export function workOrdersHref(target: Partial<WorkOrdersUrl> = {}): string {
+  return `${WORK_ORDERS_PATH}${workOrdersSearch(target)}`;
+}
+
+/** The list as it was, from the search that was remembered. */
+export function workOrdersReturnHref(search: string): string {
+  return workOrdersHref(
+    parseWorkOrdersUrl(Object.fromEntries(new URLSearchParams(search))),
+  );
+}
+
+export const WORK_ORDER_TABS = ['arbete', 'dokument', 'historik'] as const;
+export type WorkOrderTab = (typeof WORK_ORDER_TABS)[number];
+
+export function parseWorkOrderTab(params: AdminSearchParams): WorkOrderTab {
+  const flik = firstSearchParam(params, 'flik');
+  return WORK_ORDER_TABS.find((tab) => tab === flik) ?? 'arbete';
+}
+
+/** One order, on the tab that holds what is being linked to. */
+export function workOrderHref(
+  id: string,
+  tab: WorkOrderTab = 'arbete',
 ): string {
-  return `${WORK_ORDERS_PATH}${toSearch(target)}`;
+  return `${WORK_ORDERS_PATH}/${id}${toSearch({
+    flik: tab === 'arbete' ? null : tab,
+  })}`;
 }
 
 // --- Idag --------------------------------------------------------------------

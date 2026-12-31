@@ -2,16 +2,14 @@ import { expect, test, type Page } from '@playwright/test';
 import {
   addStockholmDays,
   bookingWithRelationsSchema,
-  customerSchema,
   stockholmDate,
   stockholmWallClockToUtc,
-  vehicleSchema,
-  workOrderResponseSchema,
   type BookingRequest,
   type SearchResponse,
 } from 'shared';
-import { createMechanic, csrfHeaders } from './accounts';
+import { createMechanic } from './accounts';
 import { ADMIN_EMAIL, ADMIN_PASSWORD } from './credentials';
+import { createStartedOrder, post } from './orders';
 
 /**
  * The start page and the global search (F13.1–F13.4): whose work is shown, the
@@ -33,60 +31,6 @@ async function login(page: Page, account: Account = ADMIN): Promise<void> {
   await page.getByLabel('Lösenord').fill(account.password);
   await page.getByRole('button', { name: 'Logga in' }).click();
   await expect(page).toHaveURL(/\/admin$/);
-}
-
-async function post(page: Page, path: string, data: unknown): Promise<unknown> {
-  const response = await page.request.post(`/api${path}`, {
-    headers: await csrfHeaders(page),
-    data,
-  });
-  expect(response.ok(), `${path}: ${await response.text()}`).toBe(true);
-  return response.json();
-}
-
-const LETTERS = 'ABCDEFGHJKLMNOPRSTUWXYZ';
-function uniquePlate(): string {
-  const letter = () => LETTERS[Math.floor(Math.random() * LETTERS.length)];
-  const digits = String(Math.floor(Math.random() * 1000)).padStart(3, '0');
-  return `${letter() ?? 'A'}${letter() ?? 'A'}${letter() ?? 'A'}${digits}`;
-}
-
-/** An order that has started, and so has a number. */
-async function createStartedOrder(
-  page: Page,
-  description: string,
-  assignedUserId?: string,
-) {
-  const customer = customerSchema.parse(
-    await post(page, '/customers', {
-      type: 'PRIVATE',
-      name: `E2E Startsida ${description}`,
-      phone: '070-555 44 33',
-    }),
-  );
-  const vehicle = vehicleSchema.parse(
-    await post(page, '/vehicles', {
-      registrationNumber: uniquePlate(),
-      customerId: customer.id,
-      make: 'Testmärke',
-      model: 'Testmodell',
-    }),
-  );
-  const { workOrder: draft } = workOrderResponseSchema.parse(
-    await post(page, '/work-orders', {
-      customerId: customer.id,
-      vehicleId: vehicle.id,
-      description,
-      ...(assignedUserId === undefined ? {} : { assignedUserId }),
-    }),
-  );
-  const { workOrder } = workOrderResponseSchema.parse(
-    await post(page, `/work-orders/${draft.id}/status`, {
-      status: 'IN_PROGRESS',
-      version: draft.version,
-    }),
-  );
-  return { workOrder, customer, vehicle };
 }
 
 function panel(page: Page, name: string) {
@@ -133,9 +77,7 @@ test('a mechanic starts with their own work and can see the whole workshop', asy
   await page.goto('/admin');
   await page.getByRole('link', { name: /Arbetsordrar utan mekaniker/ }).click();
   await expect(page).toHaveURL(/assignedUserId=unassigned/);
-  await expect(page.getByLabel('Filtrera på mekaniker')).toContainText(
-    'Ej tilldelade',
-  );
+  await expect(page.getByText('Ej tilldelade')).toBeVisible();
   await expect(
     page.getByRole('table').getByText(untaken.workOrder.number ?? 'saknas'),
   ).toBeVisible();
@@ -256,13 +198,13 @@ test('links from before still open what they opened', async ({ page }) => {
   await expect(page).not.toHaveURL(/status=/);
 
   await page.goto('/admin/arbetsordrar?status=AWAITING_PARTS');
-  await expect(page.getByLabel('Filtrera på status')).toContainText(
-    'Väntar på delar',
-  );
+  await expect(
+    page.getByRole('button', { name: 'Väntar på delar' }),
+  ).toHaveAttribute('aria-pressed', 'true');
   await page.goto(
     '/admin/arbetsordrar?bookingId=01900000-0000-7000-8000-00000000b001',
   );
-  await expect(page.getByText('Kopplad till en bokning')).toBeVisible();
+  await expect(page.getByText('Kopplade till en bokning')).toBeVisible();
 
   // What cannot be understood is ignored.
   await page.goto('/admin?vy=okand&date=2026-13-45');
