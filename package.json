@@ -18,7 +18,7 @@
     "format:check": "prettier --check .",
     "test": "pnpm -r test",
     "test:e2e": "pnpm --filter frontend test:e2e",
-    "type-coverage": "type-coverage --at-least 99.5",
+    "type-coverage": "pnpm -r exec type-coverage -p . --at-least 99.5 --ignore-files \"src/generated/**\" --detail",
     "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm type-coverage",
     "db:migrate": "pnpm --filter backend exec prisma migrate dev",
     "db:studio": "pnpm --filter backend exec prisma studio"
@@ -33,14 +33,5 @@
     "type-coverage": "2.31.2",
     "typescript": "npm:@typescript/typescript6@6.0.2",
     "typescript-eslint": "8.74.0"
-  },
-  "typeCoverage": {
-    "atLeast": 99.5,
-    "ignoreFiles": [
-      "backend/src/generated/**",
-      "**/dist/**",
-      "**/.next/**",
-      "**/coverage/**"
-    ]
   }
 }

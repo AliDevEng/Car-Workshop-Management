@@ -726,7 +726,7 @@ handler and a typed response comes back.
 - [x] **B0.3.3** Prettier, with ESLint conflicts disabled —
       `pnpm format:check` is clean across the repository.
 - [x] **B0.3.4** `type-coverage` configured at `--at-least 99.5`. The root
-      `typeCoverage.ignoreFiles` excludes generated Prisma output and build
+      script excludes generated Prisma output and build
       directories; everything hand-written in all three packages is measured,
       and currently sits at 100%.
 - [x] **B0.3.5** Confirm a file containing `any` fails `pnpm lint` — verified
