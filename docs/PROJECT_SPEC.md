@@ -934,6 +934,9 @@ finishing a job because the count is wrong is worse than an inaccurate count.
 The mechanic's main screen, and the one that must work on a tablet with dirty
 hands: large tap targets, high contrast, no hover-dependent controls.
 
+- The order list filters on the server: by status or all *active* orders
+  (§6.8), mechanic, vehicle, customer, booking, and the day the order was
+  **created**, as Swedish calendar days with both ends included (§3.6).
 - Lines of three kinds: `LABOUR` (hours × rate), `PART` (from article or
   free-text), `FEE`.
 - Live totals excluding and including VAT.

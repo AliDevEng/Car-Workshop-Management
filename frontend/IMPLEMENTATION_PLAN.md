@@ -3307,8 +3307,13 @@ Brief reference: §§2, 5.3, 8, 12, 14.
       requests and mechanic scope; preserve date semantics and matching predicates.
       **Done 2026-12-30.** Still one request. `GET /api/booking-requests/:id` was
       added so that a request row can open its own request.
-- [ ] **F13.1.5** Supply complete server-side active/date-filtered order reads with
+- [x] **F13.1.5** Supply complete server-side active/date-filtered order reads with
       stable pagination; document date meaning and eliminate misleading sample counts.
+      **Done 2026-12-31.** `GET /api/work-orders` takes `status=ACTIVE` and
+      `createdFrom`/`createdTo`: Swedish calendar days on which the order was
+      *created*, both included. The start page and the list share one predicate.
+      A page continues from the cursor's position, so an order that leaves the
+      filter between two pages no longer hides the one after it.
 - [ ] **F13.1.6** Verify or implement an authorized record-scoped work-order
       activity source. Keep it separate from customer/vehicle service history and
       the privileged global audit endpoint; define its DTO in shared.

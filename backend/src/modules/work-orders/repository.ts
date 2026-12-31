@@ -1,9 +1,12 @@
 import {
+  ACTIVE_WORK_ORDERS,
   ACTIVE_WORK_ORDER_STATUSES,
   UNASSIGNED_WORK_ORDERS,
   calculateWorkOrderTotals,
   ore,
   parseDecimal,
+  stockholmDayEnd,
+  stockholmDayStart,
   type DashboardWorkOrder,
   type DocumentTotalsDto,
   type LineTotals,
@@ -12,7 +15,7 @@ import {
   type WorkOrderHistoryEntry,
   type WorkOrderLine,
   type WorkOrderListItem,
-  type WorkOrderStatus,
+  type WorkOrderStatusFilter,
 } from 'shared';
 import type { Prisma } from '../../generated/prisma/client.js';
 import type { Database } from '../../lib/prisma.js';
@@ -336,22 +339,56 @@ export function findWorkOrderDetailRecord(
 export type ListWorkOrdersOptions = {
   readonly limit: number;
   readonly cursor?: string | undefined;
-  readonly status?: WorkOrderStatus | undefined;
+  readonly status?: WorkOrderStatusFilter | undefined;
   readonly vehicleId?: string | undefined;
   readonly customerId?: string | undefined;
   readonly assignedUserId?: string | undefined;
   readonly bookingId?: string | undefined;
+  /** Swedish calendar days, both included. */
+  readonly createdFrom?: string | undefined;
+  readonly createdTo?: string | undefined;
+};
+
+type PageOptions = {
+  readonly limit: number;
+  readonly cursor?: string | undefined;
 };
 
 function assigneeFilter(assignedUserId: string): string | null {
   return assignedUserId === UNASSIGNED_WORK_ORDERS ? null : assignedUserId;
 }
 
+function statusFilter(
+  status: WorkOrderStatusFilter,
+): NonNullable<Prisma.WorkOrderWhereInput['status']> {
+  return status === ACTIVE_WORK_ORDERS
+    ? { in: [...ACTIVE_WORK_ORDER_STATUSES] }
+    : status;
+}
+
+/** Undefined when neither end is set, so the column stays out of the query. */
+function createdAtFilter(
+  from: string | undefined,
+  to: string | undefined,
+): Prisma.DateTimeFilter | undefined {
+  if (from === undefined && to === undefined) {
+    return undefined;
+  }
+  return {
+    ...(from === undefined ? {} : { gte: stockholmDayStart(from) }),
+    ...(to === undefined ? {} : { lt: stockholmDayEnd(to) }),
+  };
+}
+
 function listWhere(
   options: Omit<ListWorkOrdersOptions, 'limit' | 'cursor'>,
 ): Prisma.WorkOrderWhereInput {
+  const createdAt = createdAtFilter(options.createdFrom, options.createdTo);
   return {
-    ...(options.status === undefined ? {} : { status: options.status }),
+    ...(options.status === undefined
+      ? {}
+      : { status: statusFilter(options.status) }),
+    ...(createdAt === undefined ? {} : { createdAt }),
     ...(options.vehicleId === undefined
       ? {}
       : { vehicleId: options.vehicleId }),
@@ -368,30 +405,50 @@ function listWhere(
 }
 
 /**
+ * One page of orders, newest first.
+ *
  * Cursor pagination on `id DESC` — a UUIDv7, unique and monotonic by creation
  * time, so §8.1's composite cursor is not needed (the same reasoning as every
  * other list in this codebase). `number` is deliberately not the sort key: a
  * draft has none, and sorting by a nullable column puts every unfinished job
  * at one end of the list.
+ *
+ * The cursor is a position, not a row, so it is compared rather than passed to
+ * Prisma's `cursor`. That looks the row up inside the filtered result: an order
+ * that changed status between two pages made the next page skip one, and a
+ * deleted draft made it empty.
  */
-export async function listWorkOrders(
+async function findWorkOrderPage(
   db: Database,
-  options: ListWorkOrdersOptions,
-): Promise<{ data: WorkOrderListItem[]; nextCursor: string | null }> {
+  where: Prisma.WorkOrderWhereInput,
+  options: PageOptions,
+): Promise<{ page: WorkOrderDetailRecord[]; nextCursor: string | null }> {
   const rows = await db.workOrder.findMany({
-    where: listWhere(options),
+    where: {
+      ...where,
+      ...(options.cursor === undefined ? {} : { id: { lt: options.cursor } }),
+    },
     select: workOrderDetailFields,
     orderBy: { id: 'desc' },
     take: options.limit + 1,
-    ...(options.cursor === undefined
-      ? {}
-      : { cursor: { id: options.cursor }, skip: 1 }),
   });
 
   const page = rows.slice(0, options.limit);
   const nextCursor =
     rows.length > options.limit ? (page.at(-1)?.id ?? null) : null;
 
+  return { page, nextCursor };
+}
+
+export async function listWorkOrders(
+  db: Database,
+  options: ListWorkOrdersOptions,
+): Promise<{ data: WorkOrderListItem[]; nextCursor: string | null }> {
+  const { page, nextCursor } = await findWorkOrderPage(
+    db,
+    listWhere(options),
+    options,
+  );
   return { data: page.map(toWorkOrderListItemDto), nextCursor };
 }
 
@@ -405,22 +462,9 @@ export async function listWorkOrders(
 export async function listWorkOrderHistory(
   db: Database,
   where: Prisma.WorkOrderWhereInput,
-  options: { readonly limit: number; readonly cursor?: string | undefined },
+  options: PageOptions,
 ): Promise<{ data: WorkOrderHistoryEntry[]; nextCursor: string | null }> {
-  const rows = await db.workOrder.findMany({
-    where,
-    select: workOrderDetailFields,
-    orderBy: { id: 'desc' },
-    take: options.limit + 1,
-    ...(options.cursor === undefined
-      ? {}
-      : { cursor: { id: options.cursor }, skip: 1 }),
-  });
-
-  const page = rows.slice(0, options.limit);
-  const nextCursor =
-    rows.length > options.limit ? (page.at(-1)?.id ?? null) : null;
-
+  const { page, nextCursor } = await findWorkOrderPage(db, where, options);
   return { data: page.map(toWorkOrderHistoryEntryDto), nextCursor };
 }
 
@@ -428,10 +472,7 @@ export async function listWorkOrderHistory(
 export function activeWorkOrderWhere(
   assignedUserId?: string,
 ): Prisma.WorkOrderWhereInput {
-  return {
-    status: { in: [...ACTIVE_WORK_ORDER_STATUSES] },
-    ...listWhere({ assignedUserId }),
-  };
+  return listWhere({ status: ACTIVE_WORK_ORDERS, assignedUserId });
 }
 
 /**

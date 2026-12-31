@@ -12,6 +12,7 @@ import {
   computedOreSchema,
   documentTotalsSchema,
   idSchema,
+  isoDateSchema,
   isoDateTimeSchema,
   lineTotalsSchema,
   noteSchema,
@@ -280,8 +281,18 @@ export type WorkOrderStatusChangeResponse = WorkOrderResponse;
 /** In place of a mechanic's id: the orders nobody has taken. */
 export const UNASSIGNED_WORK_ORDERS = 'unassigned';
 
+/** In place of one status: every order that is neither finished nor cancelled. */
+export const ACTIVE_WORK_ORDERS = 'ACTIVE';
+
+export const workOrderStatusFilterSchema = z.enum([
+  ...WORK_ORDER_STATUSES,
+  ACTIVE_WORK_ORDERS,
+]);
+export type WorkOrderStatusFilter = z.infer<typeof workOrderStatusFilterSchema>;
+
 export const workOrderListQuerySchema = cursorQuerySchema.extend({
-  status: workOrderStatusSchema.optional(),
+  /** One status, or {@link ACTIVE_WORK_ORDERS}. */
+  status: workOrderStatusFilterSchema.optional(),
   vehicleId: idSchema.optional(),
   customerId: idSchema.optional(),
   /** A user's id, or {@link UNASSIGNED_WORK_ORDERS}. */
@@ -292,6 +303,12 @@ export const workOrderListQuerySchema = cursorQuerySchema.extend({
    * this is a filter rather than a lookup by a unique key.
    */
   bookingId: idSchema.optional(),
+  /**
+   * The day the order was **created**, both ends included, as Swedish calendar
+   * days (§3.6). Not the day of the booking and not the day it was finished.
+   */
+  createdFrom: isoDateSchema.optional(),
+  createdTo: isoDateSchema.optional(),
 });
 export type WorkOrderListQuery = z.infer<typeof workOrderListQuerySchema>;
 

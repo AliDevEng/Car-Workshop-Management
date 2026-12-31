@@ -84,16 +84,7 @@ export function registerWorkOrderRoutes(app: FastifyInstance): void {
         response: { 200: workOrderListResponseSchema },
       },
     },
-    (request) =>
-      getWorkOrders(app.prisma, {
-        limit: request.query.limit,
-        cursor: request.query.cursor,
-        status: request.query.status,
-        vehicleId: request.query.vehicleId,
-        customerId: request.query.customerId,
-        assignedUserId: request.query.assignedUserId,
-        bookingId: request.query.bookingId,
-      }),
+    (request) => getWorkOrders(app.prisma, request.query),
   );
 
   routes.post(
