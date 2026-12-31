@@ -806,15 +806,19 @@ should. A value that is not understood is ignored, never an error.
 | | `bookingId` | The booking that is open. It is looked for in the period shown. |
 | | `ny=1`, with `customerId`, `vehicleId` | The booking form, and the records it starts from. |
 | | `#booking-<id>` | The booking to scroll to on arrival. |
-| `/admin/arbetsordrar` | `status` | One work-order status. Absent: active work. |
+| `/admin/arbetsordrar` | `status` | One work-order status, or `ALL`. Absent: active work. |
 | | `assignedUserId=<id>\|unassigned` | One mechanic's orders, or those nobody has taken. |
+| | `createdFrom`, `createdTo` | The days the order was created, both included, in Swedish time. |
+| | `cursor` | One for each page after the first, separated by commas, so that a page can be reloaded and gone back from. |
 | | `bookingId` and `#booking-<id>` | The orders of one booking, which can be several. |
+| `/admin/arbetsordrar/<id>` | `flik=dokument\|historik` | The open tab. Absent: the work. |
 
 Changing view or day on `/admin` and `/admin/bokningar` replaces the address
 rather than adding to the history: Back leaves the page, and coming back shows
 the same view and day. Opening a booking, a request or the booking form adds to
-the history, so Back closes it. Filters changed by hand in the order list are not written
-to the address yet; F13.7 owns that list.
+the history, so Back closes it. A filter in the order list and a
+tab in an order replace the address; a page in the list adds to the history. The
+list also remembers its address and place for the way back from an order.
 Customer/vehicle create links may carry IDs, but the destination validates them
 and loads authorized data; query strings do not grant access or override records.
 
@@ -851,7 +855,8 @@ required by `AGENTS.md`, especially request APIs and initial theme rendering.
 | Dashboard | `src/components/admin/dashboard.tsx`, `dashboard/`, `src/lib/api/dashboard.ts`, shared dashboard schema, backend dashboard service |
 | Planning | `planning/`, `src/lib/admin/admin-urls.ts`, `use-planning-url.ts`, `planning.ts`, `calendar.ts` |
 | Booking forms / inbox | `form-sheet.tsx`, `booking/`, `planning/booking-request-inbox.tsx`, `src/lib/admin/booking-form.ts`, `booking-slot.ts`, `slot-availability.ts`, `record-match.ts` |
-| Work orders | `work-order-list.tsx`, `work-order-detail.tsx`, `work-order-lines.tsx`, `work-order-status-control.tsx`, `work-order-totals-panel.tsx` |
+| Work orders | `work-order-list.tsx`, `work-order-filters.tsx`, `work-order-detail.tsx`, `work-order-header.tsx`, `work-order-header-fields.tsx`, `work-order-lines.tsx`, `work-order-status-control.tsx`, `work-order-activity.tsx`, `src/lib/admin/work-order-views.ts`, `../shared/src/work-order-state.ts` |
+| Saving | `save-status.tsx`, `use-save-order-field.ts`, `src/lib/admin/autosave-field.ts`, `use-autosave-field.ts`, `save-status.ts`, `src/lib/api/own-writes.ts` |
 | Registers | `customer-detail.tsx`, `vehicle-detail.tsx`, `article-list.tsx`, `article-detail.tsx`, related create dialogs |
 | State / verification | `src/lib/api/keys.ts`, `src/lib/admin/search-params.ts`, `src/lib/contrast.ts`, `src/components/admin/styleguide.tsx`, `e2e/` |
 
@@ -1257,3 +1262,63 @@ the purpose.
   against 99.5 %: shared 100 %, backend 99.98 %, frontend 100 %.
 - **Not run:** a screen reader, `axe`, a physical device, and a real software
   keyboard. The panel's scrolling and footer were checked in an emulated viewport.
+
+### 18.9 Work orders (2026-12-31)
+
+F13.1.5, F13.1.6, the rest of F13.1.7 and F13.7.1–F13.7.5. This completes F13.7 and
+F13.1, and F13.4, which waited for its counts and the lists they link to to agree.
+
+**Built**
+
+- The server filters active and dated orders, and pages are positions, so an
+  order that changes status between two pages does not hide another one. The
+  list's limit of 100 orders is gone.
+- An order's history says who did what and which fields changed, never to or
+  from which value. Removed lines are found through the row that was written
+  when they were removed. No schema change was needed.
+- The list has five quick views and a panel for the other filters. An order has
+  a header that stays in sight, one next step from the shared state machine, and
+  a menu in which cancelling is last.
+- `Arbete` is hidden, not removed, when another tab is open.
+- Every field that saves itself follows `autosave-field.ts`: clean, edited, on
+  its way or failed. The header says the worst of them, and `Alla ändringar
+  sparade` only when all are clean and nothing is being sent.
+- Text that is not a number is no longer saved as the previous or an empty value.
+- Writes to one order are sent one at a time. A waiting edit follows the versions
+  the user's own writes made, and is refused when somebody else's came between.
+- An order stays on screen when a later read of it fails.
+
+**Departures and limits**
+
+- The next step from `Klar för upphämtning` is to complete the order. Going back
+  to work is in the menu.
+- An order cannot be completed while a change is unsaved: completing locks it,
+  and the change could never be saved. Cancelling is not held up by this.
+- A change to the internal note made before 2026-12-31 is in the history as an
+  unspecified save: the log did not say then that it was the note.
+- Line actions are 44 px with a mouse too, which makes a line taller.
+
+**What holds the unchanged rules**
+
+| Rule | Tests |
+| --- | --- |
+| `version` | `work-order-locking.test.ts`; `own-writes.test.ts`; `work-order-saving.spec.ts` |
+| Completion needs a line and a reading | `work-order-completion.test.ts`; `work-orders.spec.ts` |
+| Stock is deducted once | `work-order-completion.test.ts` (replay, two at once, reopening) |
+| Locked orders | `work-order-completion.test.ts`; `work-order-saving.spec.ts` |
+| Totals from the server | `work-order-lines.test.ts`; `work-orders.spec.ts` |
+| Finished PDFs | `quote-documents.test.ts`, `service-protocol-documents.test.ts`, `work-receipts.test.ts` |
+| Back to the list as it was | `work-order-workspace.spec.ts`, `work-order-return.test.ts` |
+
+**Verification** — Chrome stable, Windows 11, on databases made for the purpose.
+
+- Unit and route tests: shared 411, frontend 454, backend 912 and one opt-in
+  skip. Typecheck, lint and `type-coverage` are clean.
+- Browser suite against a **production build**, `csp.spec.ts` included: 156 tests
+  and the 11 of `company-details`, all passed on an untouched database.
+- 390, 768, 1024, 1280 and 1440 px, both roles: no horizontal scroll, and no
+  button or link in an order under 44 px. In the list the row links are lower,
+  but the whole row can be pressed.
+- 20 000 orders and 177 000 log rows: p95 13 ms for active orders and 15 ms for
+  a history, against 200. No index was added.
+- **Not run:** a screen reader, `axe` and a physical device.

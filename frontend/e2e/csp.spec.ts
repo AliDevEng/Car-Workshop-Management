@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { ADMIN_EMAIL, ADMIN_PASSWORD } from './credentials';
+import { createStartedOrder } from './orders';
 
 /**
  * H3.1 — the page Content-Security-Policy, proven in a browser.
@@ -236,6 +237,35 @@ test.describe('page Content-Security-Policy', () => {
     await day.getByRole('checkbox').setChecked(false);
     await day.getByRole('button', { name: /^Öppnar/ }).click();
     await page.keyboard.press('Escape');
+    expect(await violations(page)).toEqual([]);
+  });
+
+  test('the order filters, an order, its menu and its tabs raise no violation', async ({
+    page,
+  }) => {
+    await recordViolations(page);
+    await login(page, '/admin/arbetsordrar?status=ALL');
+    await page.getByRole('button', { name: /^Filter/ }).click();
+    const filters = page.getByRole('dialog');
+    await filters.getByRole('combobox', { name: 'Filtrera på status' }).click();
+    await page.keyboard.press('Escape');
+    await filters.getByRole('button', { name: 'Visa arbetsordrar' }).click();
+    expect(await violations(page)).toEqual([]);
+
+    const { workOrder } = await createStartedOrder(page, 'policyn');
+    await page.goto(`/admin/arbetsordrar/${workOrder.id}`);
+    await page.getByRole('combobox', { name: 'Mekaniker' }).click();
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Fler åtgärder' }).click();
+    await page.getByRole('button', { name: 'Avbryt arbetsorder' }).click();
+    const question = page.getByRole('dialog', { name: 'Avbryt arbetsorder' });
+    await expect(question).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(question).toHaveCount(0);
+    for (const name of ['Dokument', 'Historik']) {
+      await page.getByRole('tab', { name }).click();
+      await expect(page.getByRole('tabpanel', { name })).toBeVisible();
+    }
     expect(await violations(page)).toEqual([]);
   });
 

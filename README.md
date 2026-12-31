@@ -129,11 +129,12 @@ As of **2026-12-30**:
 - The registration-number lookup against an external service was **removed on
   2026-12-30** because of its cost. Vehicles are entered by hand; partner links
   are kept. Service rules and advice are postponed.
-- Frontend: **74/101 milestones**, with **9/15 iterations done**. Staff
-  accounts (F11.2) and the arbetskvitto UI (F14) are built. Two of the twelve
-  F13 admin-redesign milestones are complete: the calendar (F13.5) and the
-  booking forms (F13.6). Its visual system, navigation shell, start page and
-  search are built too, but those milestones wait for other tasks.
+- Frontend: **77/101 milestones**, with **9/15 iterations done**. Staff
+  accounts (F11.2) and the arbetskvitto UI (F14) are built. Five of the
+  twelve F13 admin-redesign milestones are complete: its contracts (F13.1), the
+  start page (F13.4), the calendar (F13.5), the booking forms (F13.6) and the
+  work orders (F13.7). Its visual system, navigation shell and search are built
+  too, but those milestones wait for other tasks.
 - **Company details and special days** are edited by an administrator under
   Inställningar → Företagsuppgifter (F11.1, B16). A fresh install still shows
   built-in defaults, including a placeholder organisation number, until the

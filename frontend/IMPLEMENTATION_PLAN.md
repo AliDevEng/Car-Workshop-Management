@@ -41,7 +41,12 @@ from milestone completions only. Keep existing task IDs when adding new work.
 
 ## Status
 
-**Overall: 74/101 milestones complete; 9/15 iterations Done.**
+**Overall: 77/101 milestones complete; 9/15 iterations Done.**
+
+**2026-12-31 — work orders built: F13.1, F13.4 and F13.7 complete, 5/12.** F13.4
+waited for counts and linked lists to agree, which F13.1.5 made true. The record,
+with what is not tested, is
+[§18.9 of the brief](ADMIN_PANEL_REDESIGN.md#189-work-orders-2026-12-31).
 
 **2026-12-30 — calendar and booking built: F13.5 and F13.6 complete, 2/12.**
 The record, with what is not tested, is
@@ -134,7 +139,7 @@ every new mutation should use to declare what else it makes stale — see
 | [F9](#f9)   | Work orders                               | 4     | F4, B4, B5, B6                     | 7/7             | Done        |
 | [F10](#f10) | Quotes and service protocols              | 5     | F9, B7, B8                         | 5/6             | In progress |
 | [F11](#f11) | Settings, service rules and partner links | 6     | F4, B9, B10; settings contracts    | 2/7             | In progress |
-| [F13](#f13) | Admin workflow and visual redesign       | 8     | Implemented F4–F10 flows; scoped shared/backend work | 2/12 | In progress |
+| [F13](#f13) | Admin workflow and visual redesign       | 8     | Implemented F4–F10 flows; scoped shared/backend work | 5/12 | In progress |
 | [F14](#f14) | Arbetskvitto and per-line discount        | 5     | F9, F10, B15                       | 4/4             | Done        |
 | [F12](#f12) | Polish, accessibility and performance     | 8     | F0–F11, F13, B11, B12; B13 measurements | 0/8         | Not started |
 
@@ -3266,15 +3271,15 @@ desktop/tablet/mobile and both appearances meet the brief's acceptance criteria;
 quality/build/browser evidence is recorded and handed to F12. No feature is
 counted complete on the strength of a mock or placeholder.
 
-**Milestone checklist — 2/12 complete:**
+**Milestone checklist — 5/12 complete:**
 
-- [ ] **[F13.1](#f13-1)** — Baseline, URL state and contract groundwork
+- [x] **[F13.1](#f13-1)** — Baseline, URL state and contract groundwork
 - [ ] **[F13.2](#f13-2)** — Admin visual system and appearances
 - [ ] **[F13.3](#f13-3)** — Navigation, account controls and global search
-- [ ] **[F13.4](#f13-4)** — Actionable dashboard and role defaults
+- [x] **[F13.4](#f13-4)** — Actionable dashboard and role defaults
 - [x] **[F13.5](#f13-5)** — Calendar, agenda and unassigned planning
 - [x] **[F13.6](#f13-6)** — Request handling and telephone-booking forms
-- [ ] **[F13.7](#f13-7)** — Work-order lists and execution workspace
+- [x] **[F13.7](#f13-7)** — Work-order lists and execution workspace
 - [ ] **[F13.8](#f13-8)** — Contextual customer and vehicle workspaces
 - [ ] **[F13.9](#f13-9)** — Inventory alignment and feature hand-offs
 - [ ] **[F13.10](#f13-10)** — Cross-device, accessibility and copy verification
@@ -3539,8 +3544,10 @@ Brief reference: §8.
       field that failed keeps what was typed, is named in the header and blocks
       completion. Writes to one order wait for each other, so two quick edits no
       longer conflict with themselves; a colleague's change still does.
-- [ ] **F13.7.5** Verify completion requirements, single stock deduction,
+- [x] **F13.7.5** Verify completion requirements, single stock deduction,
       server-calculated totals, immutable PDFs and return-to-list context.
+      **Done 2026-12-31.** No server rule was changed. The tests that hold them are
+      listed in [§18.9 of the brief](ADMIN_PANEL_REDESIGN.md#189-work-orders-2026-12-31).
 
 <a id="f13-8"></a>
 

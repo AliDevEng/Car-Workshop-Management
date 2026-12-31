@@ -14,7 +14,7 @@ workspace's `shared` package.
 
 ## 🚦 Status
 
-**74/101 milestones complete · 9/15 iterations done**
+**77/101 milestones complete · 9/15 iterations done**
 
 | Remaining area | Progress | Blocker or next step |
 |---|---:|---|
@@ -22,13 +22,13 @@ workspace's `shared` package.
 | [F8 — Calendar](IMPLEMENTATION_PLAN.md#f8) | 6/8 | Complete remaining booking acceptance work |
 | [F10 — Documents](IMPLEMENTATION_PLAN.md#f10) | 5/6 | Add vehicle-scoped document listing |
 | [F11 — Settings](IMPLEMENTATION_PLAN.md#f11) | 2/7 | Users and company details done; checklists and price defaults remain, and rules, advice and partner-link settings wait |
-| [F13 — Admin redesign](IMPLEMENTATION_PLAN.md#f13) | 2/12 | Calendar and booking forms complete; visual system, shell, start page and search built; the other workflow milestones in the [design brief](ADMIN_PANEL_REDESIGN.md) remain |
+| [F13 — Admin redesign](IMPLEMENTATION_PLAN.md#f13) | 5/12 | Start page, calendar, booking forms and work orders complete; visual system, shell and search built; the other workflow milestones in the [design brief](ADMIN_PANEL_REDESIGN.md) remain |
 | [F12 — Polish](IMPLEMENTATION_PLAN.md#f12) | 0/8 | Accessibility, performance and production acceptance |
 
 See the plan's [status table](IMPLEMENTATION_PLAN.md#status) for the complete
 iteration map.
 
-F13 has twelve milestones, of which two are complete. The redesign
+F13 has twelve milestones, of which five are complete. The redesign
 brief records the 2026-09-23 browser observations, screen organization, the
 reference-led light palette, mobile behavior, shared/backend dependencies and
 acceptance journeys.
@@ -40,9 +40,10 @@ F13.3.1, F13.4.1 and F13.4.4. **Implemented on 2026-12-30:** search by order and
 quote number, and the actionable start page with its role defaults —
 F13.1.1–F13.1.4, F13.3.3, F13.4.2 and F13.4.3 — and the calendar with its
 `Ej tilldelade` queue and the booking forms, which complete **F13.5 and F13.6**.
-The other ten milestones wait for the remaining shared/backend contracts
-(F13.1.5, F13.1.6), the dark appearance preference, or the work-order, register
-and inventory workflow changes. A redesigned surface is not a delivered workflow.
+**Implemented on 2026-12-31:** the order list with server-side filters, and the
+order's header, tabs, history and save status, which complete **F13.1, F13.4 and
+F13.7**. The other seven milestones wait for the dark appearance preference, or
+the register and inventory workflow changes. A redesigned surface is not a delivered workflow.
 Iteration IDs are stable, so F13 intentionally precedes F12 acceptance.
 
 ## ✨ Experiences
