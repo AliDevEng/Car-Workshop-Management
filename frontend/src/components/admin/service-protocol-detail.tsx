@@ -19,6 +19,7 @@ import { StatusBadge } from '@/components/admin/status-badge';
 import { DetailSkeleton, ErrorState } from '@/components/admin/states';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { workOrderHref } from '@/lib/admin/admin-urls';
 import { ApiError } from '@/lib/api';
 import {
   useFinaliseServiceProtocol,
@@ -113,7 +114,7 @@ export function ServiceProtocolDetailPage({
           { label: 'Arbetsordrar', href: '/admin/arbetsordrar' },
           {
             label: protocol.workOrderNumber ?? 'Utkast',
-            href: `/admin/arbetsordrar/${protocol.workOrderId}`,
+            href: workOrderHref(protocol.workOrderId, 'dokument'),
           },
           { label: protocol.number ?? `Utkast v${String(protocol.revision)}` },
         ]}

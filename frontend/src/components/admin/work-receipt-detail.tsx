@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/textarea';
+import { workOrderHref } from '@/lib/admin/admin-urls';
 import { ApiError } from '@/lib/api';
 import {
   useCorrectWorkReceipt,
@@ -302,7 +303,7 @@ export function WorkReceiptDetailPage({
           { label: 'Arbetsordrar', href: '/admin/arbetsordrar' },
           {
             label: receipt.workOrderNumber ?? 'Arbetsorder',
-            href: `/admin/arbetsordrar/${receipt.workOrderId}`,
+            href: workOrderHref(receipt.workOrderId, 'dokument'),
           },
           { label },
         ]}

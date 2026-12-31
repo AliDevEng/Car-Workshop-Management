@@ -9,6 +9,7 @@ import {
   isWorkOrderLocked,
   WORK_ORDER_STATUS_LABELS,
   WORK_ORDER_STATUSES,
+  workOrderSteps,
   type WorkOrderStatus,
 } from '../src/work-order-state.js';
 
@@ -218,5 +219,27 @@ describe('active work', () => {
       'IN_PROGRESS',
       'READY_FOR_PICKUP',
     ]);
+  });
+});
+
+describe('the steps a screen offers', () => {
+  // By hand, for the same reason as the transition table.
+  it.each([
+    ['DRAFT', 'COMPLETED', [], true],
+    ['IN_PROGRESS', 'READY_FOR_PICKUP', ['AWAITING_PARTS', 'COMPLETED'], true],
+    ['AWAITING_PARTS', 'IN_PROGRESS', ['READY_FOR_PICKUP'], true],
+    ['READY_FOR_PICKUP', 'COMPLETED', ['IN_PROGRESS'], true],
+    ['COMPLETED', undefined, ['IN_PROGRESS'], false],
+    ['CANCELLED', undefined, [], false],
+  ] as const)('from %s: next %s, then %j', (from, next, others, canCancel) => {
+    expect(workOrderSteps(from)).toEqual({ next, others, canCancel });
+  });
+
+  it.each(WORK_ORDER_STATUSES)('offers only legal moves from %s', (from) => {
+    const { next, others } = workOrderSteps(from);
+    const offered = next === undefined ? others : [next, ...others];
+    for (const to of offered) {
+      expect(canTransition(from, to)).toBe(true);
+    }
   });
 });

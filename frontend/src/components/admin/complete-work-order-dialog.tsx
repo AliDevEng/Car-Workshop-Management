@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { WorkOrderDetail } from 'shared';
 import { isConflictError } from '@/components/admin/conflict';
 import {
@@ -20,6 +20,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Field, FieldLabel } from '@/components/ui/field';
+import { useReturnFocus } from '@/lib/admin/use-return-focus';
 import { useChangeWorkOrderStatus } from '@/lib/api/work-orders';
 import { formatQuantity } from '@/lib/format/quantity';
 
@@ -38,12 +39,16 @@ export function CompleteWorkOrderDialog({
   open,
   onOpenChange,
   onVersionConflict,
+  returnFocusTo,
 }: {
   readonly workOrder: WorkOrderDetail;
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
   readonly onVersionConflict: (change: WorkOrderConflictChange) => void;
+  /** Completing removes the button that opened this. */
+  readonly returnFocusTo: RefObject<HTMLElement | null>;
 }) {
+  const returnFocus = useReturnFocus(open, returnFocusTo);
   const [odometerKmOut, setOdometerKmOut] = useState<number | null>(
     workOrder.odometerKmOut,
   );
@@ -118,7 +123,7 @@ export function CompleteWorkOrderDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md" onCloseAutoFocus={returnFocus}>
         <DialogHeader>
           <DialogTitle>Slutför arbetsorder</DialogTitle>
           <DialogDescription>

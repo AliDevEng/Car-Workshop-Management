@@ -75,10 +75,9 @@ test.describe('work orders (F9)', () => {
     await page.getByLabel('Beskrivning').fill('E2E: service och bromsbyte');
     await page.getByRole('button', { name: 'Skapa arbetsorder' }).click();
     await expect(page).toHaveURL(/\/admin\/arbetsordrar\/.+/);
-    // A draft's title is 'Arbetsorder (utkast)', not the bare 'Utkast' the
-    // list and the breadcrumb already say (UI_UX_AUDIT W7).
+    // A draft has no number, and the badge beside the title says 'Utkast'.
     await expect(
-      page.getByRole('heading', { name: 'Arbetsorder (utkast)' }),
+      page.getByRole('heading', { level: 1, name: /· Arbetsorder$/ }),
     ).toBeVisible();
 
     // A labour line.
@@ -209,7 +208,7 @@ test.describe('work orders (F9)', () => {
 
       await pageB.goto(url);
       await expect(
-        pageB.getByRole('heading', { name: 'Arbetsorder (utkast)' }),
+        pageB.getByRole('heading', { level: 1, name: /· Arbetsorder$/ }),
       ).toBeVisible();
 
       // Tab A saves a header field first — the version it read is still

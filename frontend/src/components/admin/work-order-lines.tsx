@@ -43,9 +43,13 @@ import { cn } from '@/lib/utils';
  * against each other down the list (UI_UX_AUDIT W2). Every column but the
  * description is now a fixed width, which is what makes independent grids of
  * equal width line up exactly.
+ *
+ * The breakpoint is the list's own width, not the window's: beside the context
+ * column a 1280 px window leaves the lines less room than a tablet does, and
+ * the fixed columns then squeezed the description to nothing.
  */
 const LINE_GRID_COLUMNS =
-  'md:grid-cols-[16px_minmax(0,1fr)_112px_128px_128px_112px_36px]';
+  '@[45rem]:grid-cols-[16px_minmax(0,1fr)_104px_120px_120px_104px_36px]';
 
 function WorkOrderLineRow({
   workOrderId,
@@ -170,7 +174,7 @@ function WorkOrderLineRow({
     // Hidden outright on a locked order rather than rendered disabled: three
     // dead controls on every row read as "temporarily unavailable" and
     // invite clicking, when the order can never accept them again.
-    <div className="flex items-center gap-1 md:flex-col md:items-stretch">
+    <div className="flex items-center gap-1 @[45rem]:flex-col @[45rem]:items-stretch">
       <Button
         type="button"
         variant="ghost"
@@ -217,22 +221,22 @@ function WorkOrderLineRow({
       onDrop={onDrop}
       className={cn(
         'flex flex-col gap-2 border-b border-border py-3 last:border-b-0',
-        // Above `md` the row joins the shared column grid declared on the
+        // With room for it the row joins the shared column grid declared on the
         // list, so every row and the header line up. Below it the columns
         // cannot fit — 28 + 120 + 140 px of fixed width left the description
         // at zero — so the row becomes a stacked card instead.
-        'md:grid md:items-start md:gap-3',
+        '@[45rem]:grid @[45rem]:items-start @[45rem]:gap-3',
         LINE_GRID_COLUMNS,
       )}
     >
-      <div className="flex items-center justify-between gap-2 md:hidden">
+      <div className="flex items-center justify-between gap-2 @[45rem]:hidden">
         <span className="text-xs text-muted-foreground">
           {WORK_ORDER_LINE_TYPE_LABELS[line.type]}
         </span>
         {actions}
       </div>
 
-      <div className="hidden justify-center pt-2 text-muted-foreground md:flex">
+      <div className="hidden justify-center pt-2 text-muted-foreground @[45rem]:flex">
         {locked ? null : (
           <GripVerticalIcon
             aria-hidden="true"
@@ -254,12 +258,12 @@ function WorkOrderLineRow({
           }}
         />
         <p className="text-xs text-muted-foreground">
-          <span className="max-md:hidden">
+          <span className="@max-[45rem]:hidden">
             {WORK_ORDER_LINE_TYPE_LABELS[line.type]}
           </span>
           {priceDiffers && currentArticlePriceOre !== undefined ? (
             <>
-              <span className="max-md:hidden"> · </span>
+              <span className="@max-[45rem]:hidden"> · </span>
               Artikelns nuvarande pris är{' '}
               {formatCurrency(ore(currentArticlePriceOre))}. Radens pris
               behålls.
@@ -268,7 +272,7 @@ function WorkOrderLineRow({
         </p>
       </div>
 
-      <div className="grid grid-cols-2 gap-2 md:contents">
+      <div className="grid grid-cols-2 gap-2 @[45rem]:contents">
         <QuantityInput
           aria-label="Antal"
           unit={line.unit}
@@ -320,13 +324,13 @@ function WorkOrderLineRow({
       </div>
 
       <span className="pt-2 text-right font-medium tabular-nums">
-        <span className="text-xs font-normal text-muted-foreground md:hidden">
+        <span className="text-xs font-normal text-muted-foreground @[45rem]:hidden">
           Summa{' '}
         </span>
         {formatCurrency(ore(line.totals.grossOre))}
       </span>
 
-      <div className="hidden md:block">{actions}</div>
+      <div className="hidden @[45rem]:block">{actions}</div>
 
       <ConfirmDialog
         open={confirmDelete}
@@ -412,7 +416,7 @@ export function WorkOrderLines({
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="@container flex flex-col gap-4">
       <div className="flex items-center justify-between gap-2">
         {/* The lock is announced once, as a banner at the top of the page
             (`work-order-detail.tsx`), not repeated here. */}
@@ -429,12 +433,12 @@ export function WorkOrderLines({
       ) : (
         <>
           {/* Column headers, so "Antal" and "À-pris" are not guessed from
-              helper text under the inputs. Hidden below `md`, where the row
+              helper text under the inputs. Hidden without room for them, where the row
               is a stacked card with its own labels. */}
           <div
             aria-hidden="true"
             className={cn(
-              'hidden border-b border-border pb-2 text-xs font-medium text-muted-foreground md:grid md:gap-3',
+              'hidden border-b border-border pb-2 text-xs font-medium text-muted-foreground @[45rem]:grid @[45rem]:gap-3',
               LINE_GRID_COLUMNS,
             )}
           >

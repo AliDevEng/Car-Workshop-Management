@@ -56,6 +56,8 @@ export const queryKeys = {
   workOrders: <Params extends object>(params: Readonly<Params>) =>
     [...queryKeys.workOrdersRoot(), params] as const,
   workOrder: (id: string) => [...queryKeys.workOrdersRoot(), id] as const,
+  workOrderActivity: (id: string) =>
+    [...queryKeys.workOrdersRoot(), id, 'activity'] as const,
   vehicleWorkOrderHistory: <Params extends object>(
     vehicleId: string,
     params: Readonly<Params>,

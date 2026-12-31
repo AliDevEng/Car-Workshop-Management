@@ -6,6 +6,7 @@ import { notifyError, notifySuccess } from '@/components/admin/notify';
 import { PageHeader } from '@/components/admin/page-header';
 import { ServiceProtocolForm } from '@/components/admin/service-protocol-form';
 import { DetailSkeleton, ErrorState } from '@/components/admin/states';
+import { workOrderHref } from '@/lib/admin/admin-urls';
 import { ApiError } from '@/lib/api';
 import {
   useCorrectServiceProtocol,
@@ -90,7 +91,7 @@ export function NewServiceProtocolPage({
           { label: 'Arbetsordrar', href: '/admin/arbetsordrar' },
           {
             label: workOrder.number ?? 'Utkast',
-            href: `/admin/arbetsordrar/${workOrder.id}`,
+            href: workOrderHref(workOrder.id, 'dokument'),
           },
           {
             label:

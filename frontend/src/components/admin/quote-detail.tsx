@@ -15,6 +15,7 @@ import { DatePicker } from '@/components/form/date-picker';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Field, FieldLabel } from '@/components/ui/field';
+import { workOrderHref } from '@/lib/admin/admin-urls';
 import { ApiError } from '@/lib/api';
 import {
   useQuote,
@@ -155,7 +156,7 @@ export function QuoteDetailPage({ quoteId }: { readonly quoteId: string }) {
           { label: 'Arbetsordrar', href: '/admin/arbetsordrar' },
           {
             label: quote.workOrderNumber ?? 'Utkast',
-            href: `/admin/arbetsordrar/${quote.workOrderId}`,
+            href: workOrderHref(quote.workOrderId, 'dokument'),
           },
           { label: quote.number ?? `Utkast v${String(quote.revision)}` },
         ]}

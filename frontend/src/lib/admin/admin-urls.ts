@@ -209,14 +209,16 @@ export function parseWorkOrderTab(params: AdminSearchParams): WorkOrderTab {
   return WORK_ORDER_TABS.find((tab) => tab === flik) ?? 'arbete';
 }
 
+export function workOrderTabSearch(tab: WorkOrderTab): string {
+  return toSearch({ flik: tab === 'arbete' ? null : tab });
+}
+
 /** One order, on the tab that holds what is being linked to. */
 export function workOrderHref(
   id: string,
   tab: WorkOrderTab = 'arbete',
 ): string {
-  return `${WORK_ORDERS_PATH}/${id}${toSearch({
-    flik: tab === 'arbete' ? null : tab,
-  })}`;
+  return `${WORK_ORDERS_PATH}/${id}${workOrderTabSearch(tab)}`;
 }
 
 // --- Idag --------------------------------------------------------------------

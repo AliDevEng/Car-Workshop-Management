@@ -3524,10 +3524,15 @@ Brief reference: §8.
       **Done 2026-12-31.** The page is its address: view, filters and page number
       survive a reload, and the list opens where it was left after an order.
       The limit of the 100 newest orders and its warning are gone.
-- [ ] **F13.7.2** Create the compact sticky order header, productive next action
+- [x] **F13.7.2** Create the compact sticky order header, productive next action
       and secondary destructive-action menu.
-- [ ] **F13.7.3** Organize work/material, context/totals, documents and authorized
+      **Done 2026-12-31.** The next step comes from `workOrderSteps` in shared. An
+      order that is ready for pickup now offers completion; it used to offer going
+      back to work.
+- [x] **F13.7.3** Organize work/material, context/totals, documents and authorized
       activity history; retain nested document links and tab draft state.
+      **Done 2026-12-31.** `?flik=dokument` and `?flik=historik` are addresses. The
+      work tab is hidden rather than removed, so nothing typed there is lost.
 - [ ] **F13.7.4** Preserve truthful autosave/error feedback, version conflicts,
       line mutation semantics and locked completed/cancelled records.
 - [ ] **F13.7.5** Verify completion requirements, single stock deduction,

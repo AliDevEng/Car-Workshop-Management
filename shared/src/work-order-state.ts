@@ -121,6 +121,52 @@ export function isWorkOrderLocked(status: WorkOrderStatus): boolean {
   return LOCKED_WORK_ORDER_STATUSES.includes(status);
 }
 
+/** What a screen offers from a status: one next step, and the rest. */
+export type WorkOrderSteps = {
+  /** Undefined when every move left is a correction, not progress. */
+  readonly next: WorkOrderStatus | undefined;
+  readonly others: readonly WorkOrderStatus[];
+  readonly canCancel: boolean;
+};
+
+/**
+ * The usual next step. A draft is completed directly: the workshop writes the
+ * order up when the job is done (decision log 2026-12-21).
+ */
+const NEXT_STEP: Readonly<
+  Record<WorkOrderStatus, WorkOrderStatus | undefined>
+> = {
+  DRAFT: 'COMPLETED',
+  IN_PROGRESS: 'READY_FOR_PICKUP',
+  AWAITING_PARTS: 'IN_PROGRESS',
+  READY_FOR_PICKUP: 'COMPLETED',
+  COMPLETED: undefined,
+  CANCELLED: undefined,
+};
+
+/**
+ * Legal, but not offered. `IN_PROGRESS` from a draft would be a click to get
+ * past before writing up a finished job (same decision).
+ */
+const NOT_OFFERED: Readonly<
+  Partial<Record<WorkOrderStatus, readonly WorkOrderStatus[]>>
+> = { DRAFT: ['IN_PROGRESS'] };
+
+export function workOrderSteps(from: WorkOrderStatus): WorkOrderSteps {
+  const transitions = allowedTransitions(from);
+  const next = NEXT_STEP[from];
+  return {
+    next,
+    others: transitions.filter(
+      (status) =>
+        status !== next &&
+        status !== 'CANCELLED' &&
+        NOT_OFFERED[from]?.includes(status) !== true,
+    ),
+    canCancel: transitions.includes('CANCELLED'),
+  };
+}
+
 /**
  * Throws a `ConflictError` when the move is illegal. `409` is the right answer:
  * the request is well-formed, but the order is not in a state that allows it.

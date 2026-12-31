@@ -18,10 +18,13 @@ export function DetailLayout({
   main,
   aside,
   className,
+  asideClassName,
 }: {
   readonly main: ReactNode;
   readonly aside: ReactNode;
   readonly className?: string;
+  /** For a page with a sticky header of its own, which the aside must clear. */
+  readonly asideClassName?: string;
 }) {
   return (
     <div
@@ -31,7 +34,12 @@ export function DetailLayout({
       )}
     >
       <div className="min-w-0">{main}</div>
-      <aside className="min-w-0 lg:sticky lg:top-0 lg:self-start">
+      <aside
+        className={cn(
+          'min-w-0 lg:sticky lg:top-0 lg:self-start',
+          asideClassName,
+        )}
+      >
         {aside}
       </aside>
     </div>

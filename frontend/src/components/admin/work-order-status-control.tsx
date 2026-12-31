@@ -1,8 +1,9 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { EllipsisIcon } from 'lucide-react';
+import { useRef, useState, type RefObject } from 'react';
 import {
-  allowedTransitions,
+  workOrderSteps,
   type WorkOrderDetail,
   type WorkOrderStatus,
 } from 'shared';
@@ -15,10 +16,15 @@ import {
   notifyWarning,
 } from '@/components/admin/notify';
 import { workOrderStatus } from '@/components/admin/status';
-import { StatusBadge } from '@/components/admin/status-badge';
 import type { WorkOrderConflictChange } from '@/components/admin/work-order-conflict-dialog';
 import { Button } from '@/components/ui/button';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
 import { useChangeWorkOrderStatus } from '@/lib/api/work-orders';
+import { cn } from '@/lib/utils';
 
 const STATUS_ACTION_LABELS: Readonly<Record<WorkOrderStatus, string>> = {
   DRAFT: 'Sätt som utkast',
@@ -30,67 +36,125 @@ const STATUS_ACTION_LABELS: Readonly<Record<WorkOrderStatus, string>> = {
 };
 
 /**
- * The same move means different things depending on where the order is.
- * `IN_PROGRESS` from a draft is the normal next step; `IN_PROGRESS` from
- * `COMPLETED` is reopening a finished job, and labelling that "Påbörja
- * arbetet" invites it (UI_UX_AUDIT W3).
+ * The same move means different things depending on where the order is. Work
+ * that waited for a part goes on; a finished order is reopened, and calling
+ * that "Påbörja arbetet" would invite it (UI_UX_AUDIT W3).
  */
 function actionLabel(from: WorkOrderStatus, to: WorkOrderStatus): string {
-  if (to === 'IN_PROGRESS' && from === 'COMPLETED') {
-    return 'Återöppna arbetsorder';
+  if (to === 'IN_PROGRESS') {
+    if (from === 'COMPLETED') {
+      return 'Återöppna arbetsorder';
+    }
+    if (from === 'AWAITING_PARTS' || from === 'READY_FOR_PICKUP') {
+      return 'Fortsätt arbetet';
+    }
   }
   return STATUS_ACTION_LABELS[to];
 }
 
-/**
- * Which transition is *the* next step, and therefore the one primary button
- * on the screen. Anything else is secondary; cancelling is separated out
- * entirely below. Returning `undefined` (from `COMPLETED`, where every move
- * is a correction rather than progress) leaves the screen with no primary
- * action, which is the honest answer.
- *
- * A draft's next step is **completion** (decision log 2026-12-21). The
- * workshop writes the order up once the job is done, so "Påbörja arbetet" was
- * a click that recorded something untrue before the one that recorded the
- * truth.
- */
-function forwardTransition(
-  from: WorkOrderStatus,
-  transitions: readonly WorkOrderStatus[],
-): WorkOrderStatus | undefined {
-  if (from === 'COMPLETED') {
-    return undefined;
+/** The rarer moves. Cancelling is last and apart, and asks first. */
+function MoreActions({
+  from,
+  others,
+  canCancel,
+  disabled,
+  onChoose,
+}: {
+  readonly from: WorkOrderStatus;
+  readonly others: readonly WorkOrderStatus[];
+  readonly canCancel: boolean;
+  readonly disabled: boolean;
+  readonly onChoose: (status: WorkOrderStatus) => void;
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  // Acted on once the menu has closed and given focus back, so that a dialog
+  // it opens has somewhere to return focus to.
+  const chosen = useRef<WorkOrderStatus | null>(null);
+
+  function choose(status: WorkOrderStatus): void {
+    chosen.current = status;
+    setIsOpen(false);
   }
-  const preference: readonly WorkOrderStatus[] =
-    from === 'DRAFT'
-      ? ['COMPLETED']
-      : from === 'IN_PROGRESS'
-        ? ['READY_FOR_PICKUP', 'COMPLETED', 'AWAITING_PARTS']
-        : ['IN_PROGRESS', 'READY_FOR_PICKUP', 'COMPLETED'];
-  return preference.find((status) => transitions.includes(status));
+
+  return (
+    <Popover open={isOpen} onOpenChange={setIsOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          type="button"
+          variant="secondary"
+          size="icon-lg"
+          aria-label="Fler åtgärder"
+          disabled={disabled}
+        >
+          <EllipsisIcon aria-hidden="true" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        align="end"
+        aria-label="Fler åtgärder"
+        className="flex w-64 flex-col p-1"
+        onCloseAutoFocus={() => {
+          const status = chosen.current;
+          chosen.current = null;
+          if (status !== null) {
+            onChoose(status);
+          }
+        }}
+      >
+        {others.map((status) => (
+          <Button
+            key={status}
+            type="button"
+            variant="ghost"
+            size="lg"
+            className="justify-start px-3 text-sm"
+            onClick={() => {
+              choose(status);
+            }}
+          >
+            {actionLabel(from, status)}
+          </Button>
+        ))}
+        {canCancel ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="lg"
+            className={cn(
+              'justify-start px-3 text-sm text-destructive hover:text-destructive',
+              others.length > 0 && 'mt-1 border-t border-border',
+            )}
+            onClick={() => {
+              choose('CANCELLED');
+            }}
+          >
+            {STATUS_ACTION_LABELS.CANCELLED}
+          </Button>
+        ) : null}
+      </PopoverContent>
+    </Popover>
+  );
 }
 
 /**
- * F9.2.2 — offers only the transitions `shared`'s state machine allows from
- * the order's current status, so the UI cannot offer a move the API would
- * refuse. `COMPLETED` and `CANCELLED` open their own dialogs rather than
- * applying directly (F9.5.1 and, by the same "explain what happens before a
- * terminal move" reasoning, cancellation).
+ * F13.7.2 — the next step as one button, and everything else behind another.
+ *
+ * Which steps there are is `workOrderSteps` in `shared`, so this cannot offer
+ * a move the API would refuse. Completing and cancelling explain themselves in
+ * a dialog first.
  */
 export function WorkOrderStatusControl({
   workOrder,
   onVersionConflict,
+  returnFocusTo,
 }: {
   readonly workOrder: WorkOrderDetail;
   readonly onVersionConflict: (change: WorkOrderConflictChange) => void;
+  /** Where focus goes when the button that opened a dialog has disappeared. */
+  readonly returnFocusTo: RefObject<HTMLElement | null>;
 }) {
   const [confirmingCancel, setConfirmingCancel] = useState(false);
   const [completing, setCompleting] = useState(false);
-  // Which transition is in flight, so only its own button spins. The
-  // mutation's `isPending` is shared by every button that uses it.
-  const [pendingStatus, setPendingStatus] = useState<WorkOrderStatus | null>(
-    null,
-  );
   const changeStatus = useChangeWorkOrderStatus(workOrder.id);
   // One key per target status, held across a failed retry — a revert from
   // `COMPLETED` writes compensating `RETURN` stock movements (§6.4), so a
@@ -102,7 +166,6 @@ export function WorkOrderStatusControl({
   async function applyTransition(status: WorkOrderStatus): Promise<void> {
     const key = pendingKeysRef.current[status] ?? crypto.randomUUID();
     pendingKeysRef.current[status] = key;
-    setPendingStatus(status);
     try {
       const response = await changeStatus.mutateAsync({
         input: { status, version: workOrder.version },
@@ -126,8 +189,6 @@ export function WorkOrderStatusControl({
       }
       // The key is kept: a retry of this exact attempt must replay.
       notifyError(error);
-    } finally {
-      setPendingStatus(null);
     }
   }
 
@@ -143,89 +204,38 @@ export function WorkOrderStatusControl({
     void applyTransition(status);
   }
 
-  const transitions = allowedTransitions(workOrder.status);
-  const forward = forwardTransition(workOrder.status, transitions);
-  const canCancel = transitions.includes('CANCELLED');
-  // A draft offers completion and nothing else: `IN_PROGRESS` stays legal in
-  // the state machine — it is the only route to the waiting statuses — but it
-  // is reached from a reopened order, not from a button a mechanic has to get
-  // past to write up a finished job (decision log 2026-12-21).
-  const others =
-    workOrder.status === 'DRAFT'
-      ? []
-      : transitions.filter(
-          (status) => status !== forward && status !== 'CANCELLED',
-        );
+  const { next, others, canCancel } = workOrderSteps(workOrder.status);
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <StatusBadge status={workOrderStatus(workOrder.status)} />
-
-      {transitions.length === 0 ? (
-        <p className="text-xs text-muted-foreground">
-          Arbetsordern är avbruten. Inga fler ändringar kan göras.
-        </p>
-      ) : (
-        <>
-          {/*
-           * One primary action, the forward one. Cancellation is pushed to
-           * the far right as an outline button: filled red next to a small
-           * secondary "next step" made the destructive move the heaviest
-           * thing on the page, 8 px from the button a mechanic actually
-           * wants (UI_UX_AUDIT W3).
-           */}
-          {forward === undefined ? null : (
-            <Button
-              type="button"
-              size="sm"
-              isPending={pendingStatus === forward}
-              disabled={changeStatus.isPending && pendingStatus !== forward}
-              onClick={() => {
-                handleTransitionClick(forward);
-              }}
-            >
-              {actionLabel(workOrder.status, forward)}
-            </Button>
-          )}
-          {others.map((status) => (
-            <Button
-              key={status}
-              type="button"
-              variant="secondary"
-              size="sm"
-              // Only the clicked button spins. `changeStatus.isPending` on
-              // all of them made every transition look like it was running.
-              isPending={pendingStatus === status}
-              disabled={changeStatus.isPending && pendingStatus !== status}
-              onClick={() => {
-                handleTransitionClick(status);
-              }}
-            >
-              {actionLabel(workOrder.status, status)}
-            </Button>
-          ))}
-          {canCancel ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="ml-auto text-destructive hover:text-destructive"
-              isPending={pendingStatus === 'CANCELLED'}
-              disabled={changeStatus.isPending && pendingStatus !== 'CANCELLED'}
-              onClick={() => {
-                handleTransitionClick('CANCELLED');
-              }}
-            >
-              {STATUS_ACTION_LABELS.CANCELLED}
-            </Button>
-          ) : null}
-        </>
+    <>
+      {next === undefined ? null : (
+        <Button
+          type="button"
+          size="lg"
+          className="text-sm max-md:flex-1"
+          isPending={changeStatus.isPending}
+          onClick={() => {
+            handleTransitionClick(next);
+          }}
+        >
+          {actionLabel(workOrder.status, next)}
+        </Button>
+      )}
+      {others.length === 0 && !canCancel ? null : (
+        <MoreActions
+          from={workOrder.status}
+          others={others}
+          canCancel={canCancel}
+          disabled={changeStatus.isPending}
+          onChoose={handleTransitionClick}
+        />
       )}
 
       <ConfirmDialog
         open={confirmingCancel}
         onOpenChange={setConfirmingCancel}
         title="Avbryt arbetsorder"
+        returnFocusTo={returnFocusTo}
         description="Arbetsordern markeras som avbruten och kan inte skrivas till igen. Detta går inte att ångra — en ny arbetsorder kan skapas vid behov."
         confirmLabel="Avbryt arbetsorder"
         isPending={changeStatus.isPending}
@@ -239,7 +249,8 @@ export function WorkOrderStatusControl({
         open={completing}
         onOpenChange={setCompleting}
         onVersionConflict={onVersionConflict}
+        returnFocusTo={returnFocusTo}
       />
-    </div>
+    </>
   );
 }

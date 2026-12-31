@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 
 /**
  * Where focus goes when a dialog without a Radix trigger closes.
@@ -14,8 +14,14 @@ import { useEffect, useRef, useState } from 'react';
  * read when it opens, because by the time an effect runs Radix has already
  * moved focus. For a dialog that is mounted only while open there has been no
  * event to hear, so the element focused at the first render is used.
+ *
+ * What the dialog did can remove the control that opened it. `fallback` is
+ * where focus goes then.
  */
-export function useReturnFocus(isOpen: boolean): (event: Event) => void {
+export function useReturnFocus(
+  isOpen: boolean,
+  fallback?: RefObject<HTMLElement | null>,
+): (event: Event) => void {
   const [opener] = useState<Element | null>(() =>
     typeof document === 'undefined' ? null : document.activeElement,
   );
@@ -47,6 +53,8 @@ export function useReturnFocus(isOpen: boolean): (event: Event) => void {
     const target = lastFocused.current;
     if (target instanceof HTMLElement && target.isConnected) {
       target.focus();
+      return;
     }
+    fallback?.current?.focus();
   };
 }

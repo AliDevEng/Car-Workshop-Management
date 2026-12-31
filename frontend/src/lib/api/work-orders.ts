@@ -1,4 +1,5 @@
 import {
+  useInfiniteQuery,
   useMutation,
   useQuery,
   useQueryClient,
@@ -6,6 +7,7 @@ import {
 } from '@tanstack/react-query';
 import {
   IDEMPOTENCY_KEY_HEADER,
+  workOrderActivityResponseSchema,
   workOrderDetailSchema,
   workOrderHistoryResponseSchema,
   workOrderListResponseSchema,
@@ -253,6 +255,8 @@ export interface WorkOrderHistoryParams {
   readonly limit?: number;
 }
 
+const firstPage: string | null = null;
+
 function historyPath(base: string, params: WorkOrderHistoryParams): string {
   const search = new URLSearchParams();
   if (params.cursor !== undefined) {
@@ -263,6 +267,25 @@ function historyPath(base: string, params: WorkOrderHistoryParams): string {
   }
   const query = search.toString();
   return query === '' ? base : `${base}?${query}`;
+}
+
+const ACTIVITY_PAGE_SIZE = 25;
+
+/** What has happened to one order, a page at a time (F13.1.6). */
+export function useWorkOrderActivity(workOrderId: string) {
+  return useInfiniteQuery({
+    queryKey: queryKeys.workOrderActivity(workOrderId),
+    queryFn: ({ pageParam }) =>
+      apiFetch(
+        historyPath(`/work-orders/${workOrderId}/activity`, {
+          limit: ACTIVITY_PAGE_SIZE,
+          ...(pageParam === null ? {} : { cursor: pageParam }),
+        }),
+        workOrderActivityResponseSchema,
+      ),
+    initialPageParam: firstPage,
+    getNextPageParam: (page) => page.nextCursor,
+  });
 }
 
 /** The vehicle's newest-first service history (§6.3, B6.8) — survives a

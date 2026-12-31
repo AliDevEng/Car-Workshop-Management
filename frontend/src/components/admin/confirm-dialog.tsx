@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -39,6 +39,7 @@ export function ConfirmDialog({
   onConfirm,
   isPending = false,
   destructive = true,
+  returnFocusTo,
   children,
 }: {
   readonly open: boolean;
@@ -50,10 +51,12 @@ export function ConfirmDialog({
   readonly onConfirm: () => void;
   readonly isPending?: boolean;
   readonly destructive?: boolean;
+  /** Where focus goes if confirming removes the control that opened this. */
+  readonly returnFocusTo?: RefObject<HTMLElement | null>;
   /** An optional trigger. Omit when opening the dialog from elsewhere. */
   readonly children?: ReactNode;
 }) {
-  const returnFocus = useReturnFocus(open);
+  const returnFocus = useReturnFocus(open, returnFocusTo);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

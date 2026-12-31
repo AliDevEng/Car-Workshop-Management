@@ -108,6 +108,8 @@ async function createCompletedWorkOrder(
     .getByRole('button', { name: 'Slutför arbetsorder' })
     .click();
   await expect(page.getByText('Arbetsordern är slutförd.')).toBeVisible();
+  await page.getByRole('tab', { name: 'Dokument' }).click();
+  await expect(page).toHaveURL(/\?flik=dokument$/);
 }
 
 test.describe('quotes and service protocols (F10)', () => {
@@ -200,7 +202,11 @@ test.describe('quotes and service protocols (F10)', () => {
     ).toBeVisible();
 
     // Back on the work order, both versions are listed (F10.2.1).
-    await page.goto(page.url().replace(/\/offerter\/.+$/, ''));
+    await page
+      .getByRole('navigation', { name: 'Brödsmulor' })
+      .getByRole('link', { name: /^AO-/ })
+      .click();
+    await expect(page).toHaveURL(/\?flik=dokument$/);
     await expect(page.getByText(/Utkast v2/)).toBeVisible();
     await expect(page.getByText(/^OF-\d{4}-/)).toBeVisible();
   });
