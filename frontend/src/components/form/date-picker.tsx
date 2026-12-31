@@ -1,7 +1,7 @@
 'use client';
 
 import { CalendarDaysIcon, XIcon } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Calendar } from '@/components/form/calendar';
 import { Button } from '@/components/ui/button';
 import {
@@ -65,12 +65,14 @@ export function DatePicker({
   ...aria
 }: DatePickerProps) {
   const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   return (
     <div className={cn('flex min-w-0 items-center gap-1.5', className)}>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button
+            ref={triggerRef}
             id={id}
             type="button"
             variant={variant}
@@ -104,10 +106,12 @@ export function DatePicker({
         <Button
           type="button"
           variant="ghost"
-          size="icon"
+          size="icon-lg"
           aria-label="Rensa datum"
           onClick={() => {
             onChange(null);
+            // This button goes away with the date.
+            triggerRef.current?.focus();
           }}
         >
           <XIcon aria-hidden="true" />

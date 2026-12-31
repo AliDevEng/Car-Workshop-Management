@@ -1549,9 +1549,10 @@ contrast is recorded in `frontend/src/styles/globals.css` and re-measured live
 on `/admin/styleguide`. **Implemented on 2026-12-30:** search by order and quote
 number, the actionable start page and its role defaults (§§6.3, 6.8), the
 calendar and the booking forms. **Implemented on 2026-12-31:** complete
-active/date-filtered order lists, the work-order activity source (§6.5) and the
-work-order workspace. **Not implemented:** the dark appearance preference and the
-register and inventory workflow milestones. Those keep
+active/date-filtered order lists, the work-order activity source (§6.5), the
+work-order workspace and the customer and vehicle pages, from which a booking or
+an order is started. **Not implemented:** the dark appearance preference and the
+inventory workflow milestones. Those keep
 their unticked F13 tasks; the redesigned surface does not imply they are done.
 
 ---

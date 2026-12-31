@@ -342,6 +342,8 @@ test.describe('a vehicle', () => {
         .filter({ has: page.getByLabel(label) })
         .getByRole('button', { name: 'Rensa datum' })
         .click();
+      // The button that was pressed is gone.
+      await expect(page.getByLabel(label)).toBeFocused();
     }
     await expect(saved(page)).toBeVisible();
     await expect(overview(page).getByText('Ingen uppgift')).toBeVisible();

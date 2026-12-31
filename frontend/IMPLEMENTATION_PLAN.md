@@ -41,7 +41,22 @@ from milestone completions only. Keep existing task IDs when adding new work.
 
 ## Status
 
-**Overall: 77/101 milestones complete; 9/15 iterations Done.**
+**Overall: 78/101 milestones complete; 9/15 iterations Done.**
+
+**2026-12-31 — customer and vehicle pages built: F13.8 complete, 6/12.**
+
+- A booking or an order is started from the customer or the vehicle through its
+  address (`ny=1` with `customerId`, `vehicleId`). The form reads both from the
+  server. A vehicle without an owner makes the form ask for the customer.
+- Both pages share the order page's header, menu, save status and `Försök igen`.
+  Writes to one record are sent one at a time.
+- A customer's history is the jobs billed to them, and a vehicle's is every job
+  on it. Both can now be read past the newest ten. Each job links to its documents.
+- A model year that cannot be read is no longer saved as an empty one, and
+  clearing a date keeps the keyboard's place.
+- **Limits:** vehicles have no inactive state in the database, so there is none
+  to handle. Cancelling a form opened from a record ends in the list the form
+  belongs to. **Not run:** a screen reader, `axe` and a physical device.
 
 **2026-12-31 — work orders built: F13.1, F13.4 and F13.7 complete, 5/12.** F13.4
 waited for counts and linked lists to agree, which F13.1.5 made true. The record,
@@ -139,7 +154,7 @@ every new mutation should use to declare what else it makes stale — see
 | [F9](#f9)   | Work orders                               | 4     | F4, B4, B5, B6                     | 7/7             | Done        |
 | [F10](#f10) | Quotes and service protocols              | 5     | F9, B7, B8                         | 5/6             | In progress |
 | [F11](#f11) | Settings, service rules and partner links | 6     | F4, B9, B10; settings contracts    | 2/7             | In progress |
-| [F13](#f13) | Admin workflow and visual redesign       | 8     | Implemented F4–F10 flows; scoped shared/backend work | 5/12 | In progress |
+| [F13](#f13) | Admin workflow and visual redesign       | 8     | Implemented F4–F10 flows; scoped shared/backend work | 6/12 | In progress |
 | [F14](#f14) | Arbetskvitto and per-line discount        | 5     | F9, F10, B15                       | 4/4             | Done        |
 | [F12](#f12) | Polish, accessibility and performance     | 8     | F0–F11, F13, B11, B12; B13 measurements | 0/8         | Not started |
 
@@ -3271,7 +3286,7 @@ desktop/tablet/mobile and both appearances meet the brief's acceptance criteria;
 quality/build/browser evidence is recorded and handed to F12. No feature is
 counted complete on the strength of a mock or placeholder.
 
-**Milestone checklist — 5/12 complete:**
+**Milestone checklist — 6/12 complete:**
 
 - [x] **[F13.1](#f13-1)** — Baseline, URL state and contract groundwork
 - [ ] **[F13.2](#f13-2)** — Admin visual system and appearances
@@ -3280,7 +3295,7 @@ counted complete on the strength of a mock or placeholder.
 - [x] **[F13.5](#f13-5)** — Calendar, agenda and unassigned planning
 - [x] **[F13.6](#f13-6)** — Request handling and telephone-booking forms
 - [x] **[F13.7](#f13-7)** — Work-order lists and execution workspace
-- [ ] **[F13.8](#f13-8)** — Contextual customer and vehicle workspaces
+- [x] **[F13.8](#f13-8)** — Contextual customer and vehicle workspaces
 - [ ] **[F13.9](#f13-9)** — Inventory alignment and feature hand-offs
 - [ ] **[F13.10](#f13-10)** — Cross-device, accessibility and copy verification
 - [ ] **[F13.11](#f13-11)** — Production performance and loading behavior
@@ -3571,8 +3586,9 @@ Brief reference: §§9.1–9.2.
       **Done 2026-12-31**, before F13.8.1 and F13.8.2, whose buttons lead to it.
       One form each for bookings and work orders, opened by address. Records are
       read from the server. No API rule was changed.
-- [ ] **F13.8.4** Verify clearing optional fields, autosave recovery, owner change,
-      and persistent vehicle history.
+- [x] **F13.8.4** Verify clearing optional fields, autosave recovery, owner change,
+      and persistent vehicle history. **Done 2026-12-31** in
+      `e2e/record-pages.spec.ts`, `record-creation.spec.ts` and `csp.spec.ts`.
 
 <a id="f13-9"></a>
 

@@ -167,7 +167,7 @@ test('an unassigned booking is in the queue and nowhere else, in every view', as
   await block(page, untaken).click();
   const sheet = page.getByRole('dialog', { name: untaken.customer.name });
   await sheet.getByRole('combobox', { name: 'Mekaniker' }).click();
-  await page.getByRole('option', { name: 'E2E Mekaniker' }).last().click();
+  await page.getByRole('option', { name: other.name }).click();
   await sheet.getByRole('button', { name: 'Spara ändringar' }).click();
   await expect(sheet).toHaveCount(0);
   await expect(queue(page).getByText(untaken.customer.name)).toHaveCount(0);

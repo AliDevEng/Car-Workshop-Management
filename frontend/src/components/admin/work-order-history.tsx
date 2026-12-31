@@ -149,7 +149,7 @@ export function CustomerWorkOrderHistory({
     <HistoryCard
       query={useCustomerWorkOrderHistory(customerId)}
       title="Jobb som fakturerats kunden"
-      description="Jobben följer kunden, inte bilen. Här finns även jobb på bilar som har bytt ägare. En tidigare ägares jobb finns på fordonets egen sida."
+      description="Arbetsordrar som står på kunden, även pågående och på bilar som har bytt ägare. Tidigare ägares jobb finns på fordonets egen sida."
       emptyMessage="Inga jobb har fakturerats kunden än."
     />
   );

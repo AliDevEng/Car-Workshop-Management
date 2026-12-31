@@ -269,6 +269,47 @@ test.describe('page Content-Security-Policy', () => {
     expect(await violations(page)).toEqual([]);
   });
 
+  test('customer and vehicle pages, their menus and dialogs raise no violation', async ({
+    page,
+  }) => {
+    await recordViolations(page);
+    await login(page, '/admin');
+    const { customer, vehicle } = await createStartedOrder(page, 'policyn');
+
+    await page.goto(`/admin/kunder/${customer.id}`);
+    await page.getByRole('combobox', { name: 'Typ' }).click();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('option')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Fler åtgärder' }).click();
+    await page.getByRole('button', { name: 'Inaktivera kund' }).click();
+    await expect(
+      page.getByRole('dialog', { name: 'Inaktivera kund' }),
+    ).toBeVisible();
+    await page.keyboard.press('Escape');
+    expect(await violations(page)).toEqual([]);
+
+    await page.goto(`/admin/fordon/${vehicle.id}`);
+    await page.getByLabel('Första registrering').click();
+    await page.keyboard.press('Escape');
+    // A layer that is closing takes focus back, and that closes the next one.
+    await expect(page.getByRole('gridcell')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Fler åtgärder' }).click();
+    await page.getByRole('button', { name: 'Byt ägare' }).click();
+    await expect(page.getByRole('dialog', { name: 'Byt ägare' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Ny avläsning' }).click();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(await violations(page)).toEqual([]);
+
+    await page.getByRole('link', { name: 'Ny arbetsorder' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Ny arbetsorder' });
+    await sheet.getByRole('combobox').first().click();
+    await page.keyboard.press('Escape');
+    expect(await violations(page)).toEqual([]);
+  });
+
   test('a prefetch header does not get a document past the policy', async ({
     request,
   }) => {

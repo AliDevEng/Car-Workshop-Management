@@ -17,17 +17,20 @@ export async function csrfHeaders(page: Page): Promise<Record<string, string>> {
  */
 export async function createMechanic(page: Page): Promise<{
   readonly id: string;
+  /** Nobody else's, so that a list of mechanics can be chosen from. */
+  readonly name: string;
   readonly email: string;
   readonly password: string;
 }> {
   const stamp = `${Date.now().toString()}.${Math.random().toString(36).slice(2, 8)}`;
   const account = {
+    name: `E2E Mekaniker ${stamp}`,
     email: `e2e.mekaniker.${stamp}@mrautomotive.se`,
     password: `e2e-losenord-${stamp}`,
   };
   const response = await page.request.post('/api/users', {
     headers: await csrfHeaders(page),
-    data: { ...account, name: 'E2E Mekaniker', role: 'MECHANIC' },
+    data: { ...account, role: 'MECHANIC' },
   });
   expect(response.ok()).toBe(true);
   const { id } = z.object({ id: idSchema }).parse(await response.json());
