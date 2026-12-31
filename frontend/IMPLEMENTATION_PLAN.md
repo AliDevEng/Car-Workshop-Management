@@ -41,7 +41,11 @@ from milestone completions only. Keep existing task IDs when adding new work.
 
 ## Status
 
-**Overall: 72/101 milestones complete; 9/15 iterations Done.**
+**Overall: 74/101 milestones complete; 9/15 iterations Done.**
+
+**2026-12-30 — calendar and booking built: F13.5 and F13.6 complete, 2/12.**
+The record, with what is not tested, is
+[§18.8 of the brief](ADMIN_PANEL_REDESIGN.md#188-calendar-and-booking-2026-12-30).
 
 **2026-12-30 — search and start page built: F13.1.1–F13.1.4, F13.3.3, F13.4.2
 and F13.4.3.** F13.1.7 is done for this part only. **No milestone count
@@ -130,7 +134,7 @@ every new mutation should use to declare what else it makes stale — see
 | [F9](#f9)   | Work orders                               | 4     | F4, B4, B5, B6                     | 7/7             | Done        |
 | [F10](#f10) | Quotes and service protocols              | 5     | F9, B7, B8                         | 5/6             | In progress |
 | [F11](#f11) | Settings, service rules and partner links | 6     | F4, B9, B10; settings contracts    | 2/7             | In progress |
-| [F13](#f13) | Admin workflow and visual redesign       | 8     | Implemented F4–F10 flows; scoped shared/backend work | 0/12 | In progress |
+| [F13](#f13) | Admin workflow and visual redesign       | 8     | Implemented F4–F10 flows; scoped shared/backend work | 2/12 | In progress |
 | [F14](#f14) | Arbetskvitto and per-line discount        | 5     | F9, F10, B15                       | 4/4             | Done        |
 | [F12](#f12) | Polish, accessibility and performance     | 8     | F0–F11, F13, B11, B12; B13 measurements | 0/8         | Not started |
 
@@ -3262,14 +3266,14 @@ desktop/tablet/mobile and both appearances meet the brief's acceptance criteria;
 quality/build/browser evidence is recorded and handed to F12. No feature is
 counted complete on the strength of a mock or placeholder.
 
-**Milestone checklist — 0/12 complete:**
+**Milestone checklist — 2/12 complete:**
 
 - [ ] **[F13.1](#f13-1)** — Baseline, URL state and contract groundwork
 - [ ] **[F13.2](#f13-2)** — Admin visual system and appearances
 - [ ] **[F13.3](#f13-3)** — Navigation, account controls and global search
 - [ ] **[F13.4](#f13-4)** — Actionable dashboard and role defaults
-- [ ] **[F13.5](#f13-5)** — Calendar, agenda and unassigned planning
-- [ ] **[F13.6](#f13-6)** — Request handling and telephone-booking forms
+- [x] **[F13.5](#f13-5)** — Calendar, agenda and unassigned planning
+- [x] **[F13.6](#f13-6)** — Request handling and telephone-booking forms
 - [ ] **[F13.7](#f13-7)** — Work-order lists and execution workspace
 - [ ] **[F13.8](#f13-8)** — Contextual customer and vehicle workspaces
 - [ ] **[F13.9](#f13-9)** — Inventory alignment and feature hand-offs
@@ -3464,15 +3468,15 @@ Brief reference: §5.
 staff can plan by date/mechanic without a drag-only interaction.
 Brief reference: §§6.1–6.2, 11.
 
-- [ ] **F13.5.1** Separate `Kalender`/`Förfrågningar` from `Dag`/`Vecka`/`Lista`;
+- [x] **F13.5.1** Separate `Kalender`/`Förfrågningar` from `Dag`/`Vecka`/`Lista`;
       preserve old URLs, explicit view selection and back/forward behavior.
-- [ ] **F13.5.2** Provide the selected-range `Ej tilldelade` queue without
+- [x] **F13.5.2** Provide the selected-range `Ej tilldelade` queue without
       allocating fake mechanic capacity or double-counting bookings.
-- [ ] **F13.5.3** Implement readable overlap packing and an accessible overflow
+- [x] **F13.5.3** Implement readable overlap packing and an accessible overflow
       list; verify long identities and 6–10 overlapping unassigned fixtures.
-- [ ] **F13.5.4** Provide the mobile agenda and compact controls; keep a deliberate
+- [x] **F13.5.4** Provide the mobile agenda and compact controls; keep a deliberate
       grid mode, current-day/time cues and correct opening-hours context.
-- [ ] **F13.5.5** Preserve collision/past-slot rules, explicit non-drag moving,
+- [x] **F13.5.5** Preserve collision/past-slot rules, explicit non-drag moving,
       duration and rollback; verify against real scheduling endpoints.
 
 <a id="f13-6"></a>
@@ -3483,15 +3487,15 @@ Brief reference: §§6.1–6.2, 11.
 a request without losing identity, calendar context or input on failure.
 Brief reference: §§6.3, 7.
 
-- [ ] **F13.6.1** Use a desktop side sheet and mobile full-screen surface for
+- [x] **F13.6.1** Use a desktop side sheet and mobile full-screen surface for
       booking details, retaining correct focus/close/history behavior.
-- [ ] **F13.6.2** Make request inspection and confirmation one coherent flow,
+- [x] **F13.6.2** Make request inspection and confirmation one coherent flow,
       including explicit customer/vehicle matching and review before mutation.
-- [ ] **F13.6.3** Put customer/time before optional details in telephone booking;
+- [x] **F13.6.3** Put customer/time before optional details in telephone booking;
       keep vehicle optional and support existing/new/context-prefilled records.
-- [ ] **F13.6.4** Replace the long availability list with an honest summary and
+- [x] **F13.6.4** Replace the long availability list with an honest summary and
       expandable detail; unknown availability must not appear confirmed free.
-- [ ] **F13.6.5** Verify date/time pickers, dirty-close behavior, failure recovery,
+- [x] **F13.6.5** Verify date/time pickers, dirty-close behavior, failure recovery,
       pending submit, mobile keyboard/footer and cache/focus updates after success.
 
 <a id="f13-7"></a>

@@ -1,7 +1,7 @@
 # Admin panel redesign — implementation brief for F13
 
 **Recorded:** 2026-09-23. **Status:** accepted design direction; the visual
-system, shell and dashboard are implemented — see
+system, shell, dashboard, calendar and booking forms are implemented — see
 [§18](#18-implementation-record) for exactly what, and what is still only
 written down here. **Owner:**
 [F13 in the implementation plan](IMPLEMENTATION_PLAN.md#f13).
@@ -798,18 +798,22 @@ should. A value that is not understood is ignored, never an error.
 | --- | --- | --- |
 | `/admin` | `vy=mina\|verkstaden` | Whose work. Absent: the role's default (§5.2). |
 | | `date=YYYY-MM-DD` | The day whose bookings are shown. Absent: today in Stockholm. |
-| `/admin/bokningar` | `vy=vecka\|dag\|forfragningar` | The view. Absent: the day if there is a `date`, otherwise the week — or the day on a phone. |
-| | `date=YYYY-MM-DD` | The day, or a day in the week. |
-| | `status` | The inbox filter. Dropped on leaving the inbox. |
-| | `requestId` | The booking request to open on arrival. Dropped when it is closed. |
-| | `#booking-<id>` | The booking to scroll to. Kept until the view or the day changes. |
+| `/admin/bokningar` | `vy=dag\|vecka\|lista\|forfragningar` | The view, or the inbox. Absent: the list on a phone; otherwise the day if there is a `date`, else the week. |
+| | `date=YYYY-MM-DD` | The day, a day in the week, or the first of the list's seven. |
+| | `assignedUserId` | One mechanic's bookings. The unassigned queue is shown regardless. |
+| | `status` | The inbox filter, `ALL` for every status. Dropped on leaving the inbox. |
+| | `requestId` | The booking request that is open. |
+| | `bookingId` | The booking that is open. It is looked for in the period shown. |
+| | `ny=1`, with `customerId`, `vehicleId` | The booking form, and the records it starts from. |
+| | `#booking-<id>` | The booking to scroll to on arrival. |
 | `/admin/arbetsordrar` | `status` | One work-order status. Absent: active work. |
 | | `assignedUserId=<id>\|unassigned` | One mechanic's orders, or those nobody has taken. |
 | | `bookingId` and `#booking-<id>` | The orders of one booking, which can be several. |
 
 Changing view or day on `/admin` and `/admin/bokningar` replaces the address
 rather than adding to the history: Back leaves the page, and coming back shows
-the same view and day. Filters changed by hand in the order list are not written
+the same view and day. Opening a booking, a request or the booking form adds to
+the history, so Back closes it. Filters changed by hand in the order list are not written
 to the address yet; F13.7 owns that list.
 Customer/vehicle create links may carry IDs, but the destination validates them
 and loads authorized data; query strings do not grant access or override records.
@@ -845,8 +849,8 @@ required by `AGENTS.md`, especially request APIs and initial theme rendering.
 | Design primitives | `src/styles/tokens.css`, `globals.css`, `src/components/ui/`, admin `page-header.tsx`, `detail-layout.tsx`, `list-page.tsx` |
 | Search | `src/components/admin/global-search.tsx`, `global-search-results.tsx`, `src/lib/admin/search-results.ts`, `recent-searches.ts`, `../shared/src/schemas/search.ts`, `../backend/src/modules/search/` |
 | Dashboard | `src/components/admin/dashboard.tsx`, `dashboard/`, `src/lib/api/dashboard.ts`, shared dashboard schema, backend dashboard service |
-| Planning | `bookings-calendar-page.tsx`, `calendar-toolbar.tsx`, `calendar-grid.tsx`, `booking-block.tsx`, `src/lib/admin/admin-urls.ts`, `calendar.ts` |
-| Booking forms / inbox | `create-booking-dialog.tsx`, `booking-slot-availability.tsx`, `booking-request-inbox.tsx`, `confirm-booking-request-dialog.tsx`, `booking-detail-dialog.tsx` |
+| Planning | `planning/`, `src/lib/admin/admin-urls.ts`, `use-planning-url.ts`, `planning.ts`, `calendar.ts` |
+| Booking forms / inbox | `form-sheet.tsx`, `booking/`, `planning/booking-request-inbox.tsx`, `src/lib/admin/booking-form.ts`, `booking-slot.ts`, `slot-availability.ts`, `record-match.ts` |
 | Work orders | `work-order-list.tsx`, `work-order-detail.tsx`, `work-order-lines.tsx`, `work-order-status-control.tsx`, `work-order-totals-panel.tsx` |
 | Registers | `customer-detail.tsx`, `vehicle-detail.tsx`, `article-list.tsx`, `article-detail.tsx`, related create dialogs |
 | State / verification | `src/lib/api/keys.ts`, `src/lib/admin/search-params.ts`, `src/lib/contrast.ts`, `src/components/admin/styleguide.tsx`, `e2e/` |
@@ -1193,3 +1197,63 @@ the purpose.
   34 ms against 100, lists including the start page 37 ms against 200.
 - The captures are in the ignored `tmp/f13-start-page/`, not in the repository.
 - **Not run:** a screen reader, `axe`, and any physical device.
+
+### 18.8 Calendar and booking (2026-12-30)
+
+F13.5.1–F13.5.5 and F13.6.1–F13.6.5, which completes both milestones.
+
+**Built**
+
+- `Kalender` and `Förfrågningar` are sections; `Dag`, `Vecka` and `Lista` are
+  views of the first. What is shown, filtered and open is in the address (§12.2).
+- A booking is in exactly one place: its mechanic's day, or `Ej tilldelade`. The
+  mechanic filter never narrows the queue.
+- Overlapping bookings share a column's width down to 64 px each. The rest are
+  behind a button such as `+4 bokningar`, which lists everything in the interval.
+- A phone starts on the list. The grid can be chosen, and scrolls inside its box.
+- One panel, `FormSheet`, holds a booking, a request and the booking form: beside
+  the calendar on a desktop, the whole screen on a phone. It is one element at
+  every width, so a rotation never empties a form. Every way out asks before
+  something written is lost.
+- Day, time, length and mechanic are fields in the booking, so nothing requires
+  dragging. A drag the server refuses is put back, with the reason.
+- A request says which customer and vehicle will be used or created before it is
+  confirmed. The match follows the server's own rule, an exact number, and not
+  the first hit of the search.
+- The availability summary says `ledig` about a named mechanic, from an answer
+  the server gave. Without an answer, or offline, it says that it does not know.
+
+**Departures and limits**
+
+- A booking without a mechanic is never drawn on the grid, not even as a marker
+  (§6.2 allows one).
+- Finished, cancelled and missed bookings without a mechanic are listed under
+  the queue but not counted in it: nobody is waiting for them.
+- `bookingId` is looked for in the period on screen, because there is no route
+  that reads one booking. A link whose booking has been moved to another week
+  says so instead of opening it.
+- The inbox has no sorting. §6.3 allows it only with a server query, and there is
+  none.
+- A booking that has begun can now be given to somebody or annotated. The rule
+  against past times applies to changes of the time.
+
+**Verification** — Node 26.14.0, Chrome stable, Windows 11, on databases made for
+the purpose.
+
+- Unit and route tests: shared 399, frontend 397, backend 894 and one opt-in
+  skip. Typecheck and lint are clean.
+- Browser suite against a **production build**, `csp.spec.ts` included: 141 tests
+  and the 11 of `company-details`. The one failure was `staff-accounts.spec.ts`:
+  repeated runs had filled the test database with more than the 100 accounts the
+  staff list reads. It passed on its own afterwards, as did the test after it.
+- `planning.spec.ts` runs 6 and 10 simultaneous bookings, a collision the
+  database refuses, a refused drag, a calendar that cannot be read, and a lost
+  connection, against the real endpoints.
+- 390, 768, 1024, 1280 and 1440 px, both roles, six states each: no horizontal
+  scroll. With a mouse the breadcrumb and the panel's cross are under 44 px.
+- No database query was changed, so none was measured.
+- `type-coverage` read the repository without the frontend's `@/` paths and
+  counted what came through them as `any`. It now runs once per package, each
+  against 99.5 %: shared 100 %, backend 99.98 %, frontend 100 %.
+- **Not run:** a screen reader, `axe`, a physical device, and a real software
+  keyboard. The panel's scrolling and footer were checked in an emulated viewport.

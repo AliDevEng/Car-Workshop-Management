@@ -887,11 +887,15 @@ only if spam actually arrives.
 
 Staff side:
 - Inbox of pending requests with an unhandled count in the navigation.
-- Confirming opens a pre-filled dialog: pick date, time, duration, mechanic.
+- Confirming is a step in the panel the request is read in: pick date, time,
+  duration and mechanic, and see which customer and vehicle will be used or
+  created.
 - Conflict check runs **inside the transaction** that inserts the booking,
   against a Postgres exclusion constraint on overlapping ranges per mechanic.
   Checking before insert and hoping is a race condition; a constraint is not.
-- Week and day calendar views, drag to reschedule, colour-coded by status.
+- Day, week and list views, colour-coded by status. Drag to reschedule, or change
+  the same fields in the booking. Bookings without a mechanic are listed in a
+  queue of their own, never in a mechanic's column.
 
 ### 6.3 Customers and vehicles
 
